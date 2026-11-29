@@ -6,6 +6,12 @@
 - 2026-11-25 デプロイ。`scripts/smoke.ts` による E2E は成功。実クライアントでの検証は未実施。
 - `ADMIN_TOKEN` は Worker の Secret として設定済み（リポジトリには含めない）。
 
+## 本番
+
+- URL: https://mcp-quest.wagaya.org （MCP: `/mcp`、世界 `WORLD_INSTANCE=eldia-production`、Worker `mcp-quest-game-production`、カスタムドメイン）
+- 2026-11-29 初回デプロイ（人間の指示による）。`/healthz`・`/api/world`・OAuth メタデータ・未認証 `/mcp` の 401 を確認。
+- `scripts/smoke.ts` は本番 DB にテストアカウントを作るため未実行。`ADMIN_TOKEN` は人間が設定する。
+
 ## デプロイ手順
 
 1. KV ネームスペースを作成し、`apps/game/wrangler.jsonc` の `OAUTH_KV` の id を置き換える。

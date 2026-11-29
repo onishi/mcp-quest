@@ -40,3 +40,10 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - DSL に `goldGte` 条件を追加（所持金が足りないと買えない）。
 - ROADMAP.md を現状に更新。
 - 未検証: 新シナリオの人間によるプレイ。改修後の GM 指針への Claude の追従。
+
+## 2026-11-29 追記: 本番デプロイ
+
+- 人間の指示で本番（`--env production`）を https://mcp-quest.wagaya.org にデプロイ。本番用 KV `mcp-quest-production-oauth` を作成、`PUBLIC_ORIGIN` とカスタムドメインを設定。
+- 確認済み: `/healthz` 200、`/api/world`、OAuth メタデータの issuer が本番ドメイン、未認証 `/mcp` は 401。
+- 未実施: 本番 `ADMIN_TOKEN` の設定（招待コード発行に必要）、本番での smoke、実クライアントからの接続。
+- ブランチ `deploy-production-custom-domain`（main 未マージ）。

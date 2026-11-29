@@ -18,11 +18,12 @@
   "env": {
     "production": {
       "name": "mcp-quest-game-production",
-      "vars": { "WORLD_INSTANCE": "eldia-production" },
+      "vars": { "WORLD_INSTANCE": "eldia-production", "PUBLIC_ORIGIN": "https://mcp-quest.wagaya.org" },
+      "routes": [{ "pattern": "mcp-quest.wagaya.org", "custom_domain": true }],
       "durable_objects": {
         "bindings": [{ "name": "WORLD", "class_name": "WorldDO" }]
       },
-      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID" }]
+      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "2ad35117b83a4110856d6745fa85e30d" }]
     }
   }
 }
