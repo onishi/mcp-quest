@@ -8,7 +8,13 @@ import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchant];
+const lyingMerchantShared = {
+  ...lyingMerchant,
+  version: 2,
+  eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
+};
+
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared];
 
 export const eldiaWorld: WorldDef = {
   id: eldia.WORLD_ID,

@@ -872,10 +872,14 @@ export class Kernel {
     return st === "alive" || st === "present";
   }
 
+  private scenarioDecidedByWorld(s: CompiledScenario): boolean {
+    return s.eligibility.forbidsFacts.some((fact) => this.factEstablished(fact));
+  }
+
   private eligibility(c: CharacterSheet, s: CompiledScenario): { available: boolean; reason?: string } {
     if (c.level < s.eligibility.minLevel) return { available: false, reason: `レベル${s.eligibility.minLevel}以上が必要` };
     for (const f of s.eligibility.requiresFacts) if (!this.factEstablished(f)) return { available: false, reason: "前提となる出来事が起きていない" };
-    for (const f of s.eligibility.forbidsFacts) if (this.factEstablished(f)) return { available: false, reason: "世界の状況が変わり、この事件は既に決着している" };
+    if (this.scenarioDecidedByWorld(s)) return { available: false, reason: "世界の状況が変わり、この事件は既に決着している" };
     for (const d of s.dependencies) if (!this.dependencyOk(d)) return { available: false, reason: "関係者が不在のため、この事件は成立しない" };
     if (s.uniqueness !== "repeatable") {
       const done = one(
@@ -1278,14 +1282,19 @@ export class Kernel {
     const lost = this.sql
       .all<{ entity_id: string; predicate: string }>("SELECT entity_id, predicate FROM dependencies WHERE episode_id = ?", ep.episode_id)
       .filter((d) => !this.dependencyOk({ entity: d.entity_id, predicate: d.predicate }));
-    if (lost.length > 0) {
+    // Use current world eligibility even when this episode still runs on an older scenario version.
+    const currentScenario = this.latestScenario(ep.scenario_id) ?? s;
+    const decidedByWorld = this.scenarioDecidedByWorld(currentScenario);
+    if (lost.length > 0 || decidedByWorld) {
       const fb = s.fallbackPolicy.find((f) => f.when === "dependency_lost");
-      if (fb?.mode === "conclude" && fb.resolution && actionId !== "withdraw") {
+      if (fb?.mode === "conclude" && fb.resolution && (decidedByWorld || actionId !== "withdraw")) {
         const res = s.resolutions.find((r) => r.id === fb.resolution);
         if (res) {
           const out = emptyOutput();
-          out.texts.push("状況が変わった。この冒険の前提となる人物や物事が失われている。");
-          if (fb.followup === "daily_request") this.insertReplanRequest(accountId, ep, lost.map((l) => l.entity_id));
+          out.texts.push(decidedByWorld
+            ? "あなたが調査している間に、この事件はすでに決着した。"
+            : "状況が変わった。この冒険の前提となる人物や物事が失われている。");
+          if (!decidedByWorld && fb.followup === "daily_request") this.insertReplanRequest(accountId, ep, lost.map((l) => l.entity_id));
           return this.finishAct({ ep, s, st, c, dice, turn, actionId, params, out, check: [], combatLog: [], resolution: res, reason: "dependency_lost" });
         }
       }

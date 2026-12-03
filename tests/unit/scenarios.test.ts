@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
-import type { Kernel } from "@mcp-quest/kernel";
+import { compileWorld, Kernel } from "@mcp-quest/kernel";
+import { eldiaWorld } from "@mcp-quest/world";
+import merchantV1 from "../../world/scenarios/lying_merchant.json" with { type: "json" };
 
 function session(kernel: Kernel, acc: string, chr: string, adventure: string) {
   const s = kernel.call(acc, "start_adventure", { character_id: chr, adventure_id: adventure, request_id: rid() }) as any;
@@ -84,6 +86,49 @@ describe("glowing_well", () => {
 });
 
 describe("lying_merchant", () => {
+  it.each([1, 2])("shares the outcome across accounts with an in-progress v%i episode", async (version) => {
+    const { kernel, sql } = makeKernel({ seed: () => "merchant-1" });
+    const first = newPlayer(kernel);
+    const chr = newCharacter(kernel, first, "thief");
+    const second = newPlayer(kernel);
+    const otherChr = newCharacter(kernel, second);
+    let inProgress;
+    if (version === 1) {
+      // Start on the original published scenario, then submit the next action on the current runtime.
+      const world = { ...eldiaWorld, scenarios: [merchantV1] };
+      const old = new Kernel({ sql, world, scenarios: (await compileWorld(world)).scenarios });
+      old.init();
+      const legacy = session(old, second, otherChr, "lying_merchant");
+      inProgress = (action_id: string, parameters: Record<string, string>) => kernel.call(second, "act", {
+        episode_id: legacy.ep, action_id, parameters, expected_turn: 0, request_id: rid(),
+      }) as any;
+    } else {
+      inProgress = session(kernel, second, otherChr, "lying_merchant").go;
+    }
+    const investigator = session(kernel, first, chr, "lying_merchant");
+
+    investigator.go("move", { to: "inn" });
+    investigator.go("use_item", { item_id: "thieves_tools", target_id: "kass_room" });
+    investigator.go("move", { to: "highway_night" });
+    investigator.go("use_item", { item_id: "debt_letter", target_id: "bandits" });
+    const result = investigator.go("talk", { target_id: "kass_night" });
+    expect(result.conclusion.title).toBe("やり直しの行商人");
+
+    const newcomer = newPlayer(kernel);
+    const newChr = newCharacter(kernel, newcomer);
+    const offered = kernel.call(newcomer, "get_adventures", { character_id: newChr }) as any;
+    expect(offered.adventures).toContainEqual(expect.objectContaining({ adventure_id: "lying_merchant", available: false }));
+    expect(() => session(kernel, newcomer, newChr, "lying_merchant")).toThrow("この事件は既に決着している");
+    expect(inProgress("talk", { target_id: "kass" }).conclusion).toMatchObject({
+      outcome: "partial",
+      reason: "dependency_lost",
+    });
+    expect(kernel.featureRequests()).toHaveLength(0);
+    expect(sql.all("SELECT id FROM facts WHERE id IN ('fact_kass_redeemed', 'fact_kass_arrested', 'fact_kass_exposed')")).toEqual([
+      { id: "fact_kass_redeemed" },
+    ]);
+  });
+
   it("the thief route (pick the lock, confront the bandits, redeem Kass) is reachable", () => {
     const titles = new Set<string>();
     for (let seed = 1; seed <= 15; seed++) {
