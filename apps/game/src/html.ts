@@ -15,13 +15,15 @@ button.secondary{background:transparent;color:var(--muted);border:1px solid var(
 ul.timeline{list-style:none;padding:0}ul.timeline li{border-left:3px solid var(--line);padding:4px 12px;margin:8px 0}code{font-family:ui-monospace,monospace;background:var(--card);padding:1px 4px;border-radius:4px}
 `;
 
-export function page(title: string, body: string, status = 200): Response {
-  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body><main>${body}</main></body></html>`;
+export function page(title: string, body: string, status = 200, script?: string): Response {
+  const nonce = script ? crypto.randomUUID() : "";
+  const scriptTag = script ? `<script nonce="${nonce}">${script}</script>` : "";
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body><main>${body}</main>${scriptTag}</body></html>`;
   return new Response(html, {
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'",
+      "content-security-policy": `default-src 'none';${nonce ? ` script-src 'nonce-${nonce}';` : ""} style-src 'unsafe-inline'; form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'`,
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
     },

@@ -67,8 +67,28 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      <h2>確定した事実</h2><ul class="timeline">${facts}</ul>
      <section class="card"><h2>遊び方</h2>
        <p>現在は招待制です。招待コードをお持ちの方は、Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
-       <p><code>${escapeHtml(`${url.origin}/mcp`)}</code></p>
+       <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>
+         <span id="mcp-url-copy" hidden><button class="secondary" type="button">URL をコピー</button></span>
+         <span class="muted" id="mcp-url-status" role="status"></span></p>
        <p class="muted">冒険者 ${s.stats.accounts} 人 / 完了した冒険 ${s.stats.completed_adventures} 件</p></section>`,
+    200,
+    `
+      const copyControl = document.getElementById("mcp-url-copy");
+      const url = document.getElementById("mcp-url").textContent;
+      const status = document.getElementById("mcp-url-status");
+      if (navigator.clipboard?.writeText) {
+        copyControl.hidden = false;
+        copyControl.querySelector("button").addEventListener("click", async () => {
+          status.textContent = "";
+          try {
+            await navigator.clipboard.writeText(url);
+            status.textContent = "コピーしました";
+          } catch {
+            status.textContent = "URL を選択してコピーしてください";
+          }
+        });
+      }
+    `,
   );
 }
 
