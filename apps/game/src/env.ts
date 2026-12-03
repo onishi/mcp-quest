@@ -15,6 +15,12 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** Bearer token for the internal admin API (not an LLM credential). */
   ADMIN_TOKEN?: string;
+  /** Wagaya ID (upstream OIDC) issuer, e.g. https://auth.wagaya.org/api/auth. */
+  WAGAYA_ISSUER?: string;
+  /** Client ID of this gateway registered at Wagaya ID (public, set in vars). */
+  WAGAYA_CLIENT_ID?: string;
+  /** Client secret (Worker Secret only; never in git, logs or responses). */
+  WAGAYA_CLIENT_SECRET?: string;
 }
 
 export interface AuthProps {
@@ -28,6 +34,7 @@ export interface WorldApi {
   tool(accountId: string, name: string, input: unknown): Promise<RpcResult<Obj>>;
   resolveIdentity(issuer: string, subject: string): Promise<RpcResult<string | null>>;
   redeemInvite(input: { code: string; displayName: string; issuer: string; subject: string }): Promise<RpcResult<{ account_id: string }>>;
+  linkIdentity(input: { accountId: string; issuer: string; subject: string }): Promise<RpcResult<{ account_id: string }>>;
   accountStatus(accountId: string): Promise<RpcResult<string | null>>;
   admin(op: string, args: Obj): Promise<RpcResult<unknown>>;
   publicSnapshot(): Promise<

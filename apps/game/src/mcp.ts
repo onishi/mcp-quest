@@ -6,6 +6,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GM_INSTRUCTIONS, TOOLS } from "@mcp-quest/kernel";
+import { type OAuthResourceAuth, insufficientScope } from "@cloudflare/workers-oauth-provider";
+import { GAME_SCOPES } from "./auth.js";
 import { type AuthProps, type Env, worldStub } from "./env.js";
 
 export const SERVER_VERSION = "0.1.0";
@@ -68,8 +70,12 @@ function summarize(tool: string, r: Record<string, any>): string {
 
 export const mcpApiHandler = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const props = (ctx as ExecutionContext & { props?: AuthProps }).props;
-    if (!props?.accountId) return new Response("unauthorized", { status: 401 });
+    const { props, auth } = ctx as ExecutionContext & { props?: AuthProps; auth?: OAuthResourceAuth };
+    if (!props?.accountId || !auth) return new Response("unauthorized", { status: 401 });
+    // Gateway tokens only: bound to this MCP resource and carrying game:play.
+    const resource = `${env.PUBLIC_ORIGIN || new URL(request.url).origin}/mcp`;
+    if (auth.audience !== resource) return new Response("token audience mismatch", { status: 401, headers: { "www-authenticate": 'Bearer error="invalid_token"' } });
+    if (!GAME_SCOPES.every((s) => auth.scope.includes(s))) return insufficientScope(auth, GAME_SCOPES);
     if (request.method !== "POST") {
       return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed (stateless server)" }, id: null }), {
         status: 405,

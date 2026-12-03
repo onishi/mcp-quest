@@ -235,6 +235,35 @@ export class Kernel {
       ?.account_id;
   }
 
+  /**
+   * Bind an additional (issuer, subject) to an existing account. Callers must
+   * have verified both the new identity and the account's existing identity
+   * (e.g. a Wagaya ID login plus the old access key). Never re-binds.
+   */
+  linkIdentity(input: { accountId: string; issuer: string; subject: string }): { account_id: string } {
+    return this.sql.transaction(() => {
+      const acc = this.mustAccount(input.accountId);
+      if (acc.status !== "active") throw new GameError("FORBIDDEN", "このアカウントは現在利用できません。");
+      if (this.resolveIdentity(input.issuer, input.subject)) throw new GameError("CONFLICT", "この認証情報は既にアカウントに紐付いています。");
+      const existing = one<{ n: number }>(
+        this.sql,
+        "SELECT COUNT(*) AS n FROM identities WHERE account_id = ? AND issuer = ?",
+        input.accountId,
+        input.issuer,
+      );
+      if ((existing?.n ?? 0) > 0) throw new GameError("CONFLICT", "このアカウントには既に同じ発行元の ID が紐付いています。");
+      this.sql.run(
+        "INSERT INTO identities (issuer, subject, account_id, created_at) VALUES (?, ?, ?, ?)",
+        input.issuer,
+        input.subject,
+        input.accountId,
+        this.iso(),
+      );
+      this.audit(input.accountId, "identity.link", input.accountId, null, { issuer: input.issuer });
+      return { account_id: input.accountId };
+    });
+  }
+
   createInvite(input: { createdBy: string; maxUses?: number; expiresAt?: string; code?: string }): { code: string } {
     const code = input.code ?? randomId("inv").replace("inv_", "").toUpperCase();
     this.sql.transaction(() => {

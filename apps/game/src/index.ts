@@ -1,5 +1,6 @@
 import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { appHandler } from "./app.js";
+import { GAME_SCOPES } from "./auth.js";
 import type { Env } from "./env.js";
 import { mcpApiHandler } from "./mcp.js";
 
@@ -18,7 +19,8 @@ function providerFor(origin: string): OAuthProvider<Env> {
       authorizeEndpoint: "/authorize",
       tokenEndpoint: "/token",
       clientRegistrationEndpoint: "/register",
-      scopesSupported: ["game:play"],
+      scopesSupported: GAME_SCOPES,
+      requiredScopes: GAME_SCOPES,
       accessTokenTTL: 3600,
       resourceMetadata: { resource: `${origin}/mcp`, resource_name: "MCP Quest" },
     });

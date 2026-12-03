@@ -50,6 +50,21 @@ describe("accounts and invites", () => {
     expectError(() => kernel.redeemInvite({ code: c2, displayName: "A", issuer: "t", subject: "1" }), "CONFLICT");
   });
 
+  it("linkIdentity binds one new identity per issuer to an existing account", () => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const other = newPlayer(kernel);
+    const W = "https://auth.wagaya.org/api/auth";
+    expect(kernel.linkIdentity({ accountId: acc, issuer: W, subject: "u1" })).toEqual({ account_id: acc });
+    expect(kernel.resolveIdentity(W, "u1")).toBe(acc);
+    // the same Wagaya ID cannot be bound twice, nor can an account get a second Wagaya ID
+    expectError(() => kernel.linkIdentity({ accountId: other, issuer: W, subject: "u1" }), "CONFLICT");
+    expectError(() => kernel.linkIdentity({ accountId: acc, issuer: W, subject: "u2" }), "CONFLICT");
+    expectError(() => kernel.linkIdentity({ accountId: "acc_nobody", issuer: W, subject: "u3" }), "AUTH_REQUIRED");
+    kernel.setAccountStatus("admin", other, "suspended", "test");
+    expectError(() => kernel.linkIdentity({ accountId: other, issuer: W, subject: "u4" }), "FORBIDDEN");
+  });
+
   it("unknown account cannot call tools", () => {
     const { kernel } = makeKernel();
     expectError(() => kernel.call("acc_nobody", "get_my_account", {}), "AUTH_REQUIRED");

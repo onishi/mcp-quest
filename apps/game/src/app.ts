@@ -3,7 +3,7 @@
  * the internal admin API (M13). Admin requires a bearer token and every
  * mutating admin call needs a reason, which is written to the audit log.
  */
-import { handleAuthorize } from "./auth.js";
+import { CALLBACK_PATH, handleAuthorize, handleCallback } from "./auth.js";
 import { type Env, worldStub } from "./env.js";
 import { escapeHtml, page } from "./html.js";
 
@@ -66,7 +66,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      <h2>世界の出来事</h2><ul class="timeline">${recent || "<li class='muted'>まだ公開された出来事はありません。</li>"}</ul>
      <h2>確定した事実</h2><ul class="timeline">${facts}</ul>
      <section class="card"><h2>遊び方</h2>
-       <p>現在は招待制です。招待コードをお持ちの方は、Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。</p>
+       <p>現在は招待制です。招待コードをお持ちの方は、Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
        <p><code>${escapeHtml(`${url.origin}/mcp`)}</code></p>
        <p class="muted">冒険者 ${s.stats.accounts} 人 / 完了した冒険 ${s.stats.completed_adventures} 件</p></section>`,
   );
@@ -76,6 +76,7 @@ export const appHandler = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/authorize") return handleAuthorize(request, env);
+    if (url.pathname === CALLBACK_PATH) return handleCallback(request, env);
     if (url.pathname === "/healthz") return json({ ok: true });
     if (url.pathname === "/api/world" && request.method === "GET") {
       const res = await worldStub(env).publicSnapshot();

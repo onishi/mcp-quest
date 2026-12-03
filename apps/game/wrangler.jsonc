@@ -9,7 +9,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "vars": { "WORLD_INSTANCE": "dev" },
+  "vars": { "WORLD_INSTANCE": "dev", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "" },
   "durable_objects": {
     "bindings": [{ "name": "WORLD", "class_name": "WorldDO" }]
   },
@@ -18,7 +18,7 @@
   "env": {
     "production": {
       "name": "mcp-quest-game-production",
-      "vars": { "WORLD_INSTANCE": "eldia-production", "PUBLIC_ORIGIN": "https://mcp-quest.wagaya.org" },
+      "vars": { "WORLD_INSTANCE": "eldia-production", "PUBLIC_ORIGIN": "https://mcp-quest.wagaya.org", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "" },
       "routes": [{ "pattern": "mcp-quest.wagaya.org", "custom_domain": true }],
       "durable_objects": {
         "bindings": [{ "name": "WORLD", "class_name": "WorldDO" }]
