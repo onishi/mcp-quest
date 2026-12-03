@@ -80,12 +80,12 @@ async function consentPage(env: Env, authReq: AuthRequest): Promise<Response> {
   const client = escapeHtml(d.clientName ?? authReq.clientId);
   const body = `
     <h1>MCP Quest に接続</h1>
-    <p><strong>${client}</strong>（${escapeHtml(d.redirectHost)}）が、あなたのキャラクターとして冒険を進める権限（game:play）を求めています。</p>
+    <p><strong>${client}</strong>（${escapeHtml(d.redirectHost)}）を接続すると、AI チャットであなたのキャラクターの冒険を進め、その進行を MCP Quest に保存できます。</p>
     ${d.redirectIsLoopback ? `<p class="error">接続先はこのコンピューター上のアプリです。心当たりがなければ拒否してください。</p>` : ""}
     <form method="post">
       <input type="hidden" name="handle" value="${escapeHtml(handle)}">
       <input type="hidden" name="mode" value="wagaya">
-      <button type="submit">Wagaya ID でログインして許可</button>
+      <button type="submit">Wagaya ID で MCP Quest に接続</button>
     </form>
     <form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}"><input type="hidden" name="mode" value="deny"><button class="secondary" type="submit">拒否する</button></form>`;
   return withHeaders(page("MCP Quest に接続", body), headers);
