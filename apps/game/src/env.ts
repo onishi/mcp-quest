@@ -15,6 +15,8 @@ export interface Env {
   PUBLIC_ORIGIN?: string;
   /** Bearer token for the internal admin API (not an LLM credential). */
   ADMIN_TOKEN?: string;
+  /** Server-configured comma-separated internal account IDs exempt from adventure credits. */
+  UNLIMITED_ADVENTURE_ACCOUNT_IDS?: string;
   /** Wagaya ID (upstream OIDC) issuer, e.g. https://auth.wagaya.org/api/auth. */
   WAGAYA_ISSUER?: string;
   /** Client ID of this gateway registered at Wagaya ID (public, set in vars). */

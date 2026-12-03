@@ -43,7 +43,12 @@ export class WorldDO extends DurableObject<Env> {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       const { world, scenarios } = await compiled();
-      this.kernel = new Kernel({ sql: doSql(ctx.storage), world, scenarios });
+      this.kernel = new Kernel({
+        sql: doSql(ctx.storage),
+        world,
+        scenarios,
+        unlimitedAdventureAccountIds: env.UNLIMITED_ADVENTURE_ACCOUNT_IDS?.split(",").map((id) => id.trim()).filter(Boolean),
+      });
       this.kernel.init();
     });
   }

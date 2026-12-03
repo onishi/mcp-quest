@@ -62,6 +62,7 @@ function summarize(tool: string, r: Record<string, any>): string {
     case "observe":
       return `[turn ${r.turn}] ${r.scene?.name}: ${r.scene?.description}`;
     case "resume_game":
+      if (!r.character) return "このアカウントにはキャラクターがありません";
       return r.active_episode ? `進行中の冒険があります（episode_id=${r.active_episode.episode_id}）` : "進行中の冒険はありません";
     default:
       return `${tool} ok`;

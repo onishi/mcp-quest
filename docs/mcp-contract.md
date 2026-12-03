@@ -12,7 +12,7 @@
 | `get_my_account` | 読み取り | — | アカウント、制限、冒険権 |
 | `list_characters` | 読み取り | — | 自分のキャラクター |
 | `create_character` | 書き込み | name, race, class, background?, request_id | 1アカウント1キャラクター |
-| `resume_game` | 読み取り | character_id | 現状、進行中の冒険（あらすじ付き）、前回の結果、世界ニュース、GM 指針 |
+| `resume_game` | 読み取り | character_id?（省略時は認証済みアカウントのキャラクター） | 現状、進行中の冒険（あらすじ付き）、前回の結果、世界ニュース、GM 指針。キャラクター未作成なら `character: null` |
 | `get_adventures` | 読み取り | character_id | 冒険候補と参加可否・理由 |
 | `start_adventure` | 書き込み | character_id, adventure_id, request_id | 冒険権を1消費して開始 |
 | `observe` | 読み取り | episode_id | 場面、見えている対象、出口、戦闘、既知の手がかり、turn |

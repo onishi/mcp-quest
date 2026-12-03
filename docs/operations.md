@@ -24,6 +24,10 @@
 
 本番へのデプロイは人間が行う（AGENTS.md）。
 
+## 特別アカウント
+
+Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_account` が返す内部アカウント ID をカンマ区切りで設定すると、そのアカウントだけ冒険権の消費が免除される。
+
 ## 管理 API
 
 `Authorization: Bearer $ADMIN_TOKEN`。変更系は `reason`（3文字以上）が必須で、監査ログに記録される。`x-admin-actor` ヘッダで操作者名を残せる。

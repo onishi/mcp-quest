@@ -1,6 +1,6 @@
-import { DiceStream, GameError, type Kernel, nextDayBoundary, worldDay } from "@mcp-quest/kernel";
+import { DiceStream, GameError, Kernel, nextDayBoundary, worldDay } from "@mcp-quest/kernel";
 import { describe, expect, it } from "vitest";
-import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
+import { compiled, makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
 
 function expectError(fn: () => unknown, code: string) {
   try {
@@ -121,7 +121,52 @@ describe("characters", () => {
   });
 });
 
+describe("resume by account", () => {
+  it("restores progress without IDs and only loads the authenticated player's character", () => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const other = newPlayer(kernel);
+    expect(kernel.call(acc, "resume_game", {})).toMatchObject({ character: null, active_episode: null });
+    const chr = newCharacter(kernel, acc);
+    expect(kernel.call(acc, "resume_game", {})).toMatchObject({
+      character: { character_id: chr },
+      active_episode: null,
+    });
+    const ep = start(kernel, acc, chr);
+    act(kernel, acc, ep.episode_id, 0, "investigate", { target_id: "notice_board" });
+    expect(kernel.call(acc, "resume_game", {})).toEqual(kernel.call(acc, "resume_game", { character_id: chr }));
+    expect(kernel.call(acc, "resume_game", {})).toMatchObject({
+      active_episode: { episode_id: ep.episode_id, turn: 1 },
+      play_budget: { adventure_credits: 0 },
+    });
+    expect(kernel.call(other, "resume_game", {})).toMatchObject({ character: null, active_episode: null });
+    expectError(() => kernel.call(other, "resume_game", { character_id: chr }), "FORBIDDEN");
+  });
+});
+
 describe("adventure credits", () => {
+  it("allows only configured accounts to start repeatedly without consuming credits", () => {
+    const initial = makeKernel();
+    const special = newPlayer(initial.kernel);
+    const regular = newPlayer(initial.kernel);
+    const specialCharacter = newCharacter(initial.kernel, special);
+    const regularCharacter = newCharacter(initial.kernel, regular);
+    const configured = new Kernel({
+      sql: initial.sql,
+      world: initial.kernel.world,
+      scenarios: compiled.scenarios,
+      unlimitedAdventureAccountIds: [special],
+    });
+    expect(configured.playBudget(special)).toMatchObject({ unlimited_adventures: true, next_grant_at: null });
+    const first = start(configured, special, specialCharacter);
+    expectError(() => start(configured, special, specialCharacter), "CONFLICT");
+    act(configured, special, first.episode_id, 0, "withdraw");
+    expect(start(configured, special, specialCharacter).episode_id).not.toBe(first.episode_id);
+    const normal = start(configured, regular, regularCharacter);
+    act(configured, regular, normal.episode_id, 0, "withdraw");
+    expectError(() => start(configured, regular, regularCharacter), "NO_ADVENTURE_CREDIT");
+  });
+
   it("1 credit initially, consumed on start, granted daily up to 3, resume is free", () => {
     let now = new Date("2026-11-26T03:00:00Z");
     const { kernel } = makeKernel({ now: () => now });

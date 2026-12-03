@@ -50,6 +50,7 @@ export interface KernelOptions {
   world: WorldDef;
   scenarios: CompiledScenario[];
   now?: () => Date;
+  unlimitedAdventureAccountIds?: Iterable<string>;
   /** per-account tool calls per minute (technical rate limit, not game credits) */
   rateLimitPerMinute?: number;
   /** RNG seed source for new episodes (tests/simulation inject a fixed source). */
@@ -170,6 +171,7 @@ export class Kernel {
   private readonly rate = new Map<string, { windowStart: number; count: number }>();
   private readonly rateLimit: number;
   private readonly seedSource: () => string;
+  private readonly unlimitedAdventureAccountIds: ReadonlySet<string>;
 
   constructor(opts: KernelOptions) {
     this.sql = opts.sql;
@@ -177,6 +179,7 @@ export class Kernel {
     this.now = opts.now ?? (() => new Date());
     this.rateLimit = opts.rateLimitPerMinute ?? 120;
     this.seedSource = opts.seed ?? randomSeed;
+    this.unlimitedAdventureAccountIds = new Set(opts.unlimitedAdventureAccountIds);
     for (const s of opts.scenarios) this.scenarios.set(`${s.id}@${s.version}`, s);
     this.items = new Map(opts.world.items.map((i) => [i.id, i]));
     this.monsters = new Map(opts.world.monsters.map((m) => [m.id, m]));
@@ -458,7 +461,7 @@ export class Kernel {
       case "create_character":
         return this.idempotent(accountId, tool, input, () => this.createCharacter(accountId, input));
       case "resume_game":
-        return this.resumeGame(accountId, String(input.character_id));
+        return this.resumeGame(accountId, input.character_id as string | undefined);
       case "get_adventures":
         return this.getAdventures(accountId, String(input.character_id));
       case "start_adventure":
@@ -598,8 +601,19 @@ export class Kernel {
   }
 
   playBudget(accountId: string) {
+    if (this.unlimitedAdventureAccountIds.has(accountId)) {
+      return {
+        unlimited_adventures: true,
+        adventure_credits: null,
+        max_credits: null,
+        next_grant_at: null,
+        world_day: this.today(),
+        note: "このアカウントは冒険権を消費しません。参加可能な冒険を続けて開始できます。",
+      };
+    }
     const c = this.credits(accountId, false);
     return {
+      unlimited_adventures: false,
       adventure_credits: c.balance,
       max_credits: MAX_CREDITS,
       next_grant_at: nextDayBoundary(this.now()),
@@ -906,7 +920,7 @@ export class Kernel {
       next_step: open
         ? "進行中の冒険があります。resume_game で再開してください（新しい冒険は開始できません）。"
         : adventures.some((a) => a.available)
-          ? budget.adventure_credits > 0
+          ? budget.unlimited_adventures || (budget.adventure_credits ?? 0) > 0
             ? "プレイヤーに冒険を選んでもらい、start_adventure を呼んでください。"
             : "冒険権がありません。次回付与時刻を案内してください。"
           : "現在参加できる冒険がありません。休息して次回の候補を待つよう案内してください。",
@@ -922,13 +936,17 @@ export class Kernel {
     if (!s) throw new GameError("NOT_FOUND", "冒険が見つかりません。");
     const e = this.eligibility(c, s);
     if (!e.available) throw new GameError("INVALID_ACTION", `この冒険は開始できません: ${e.reason}`);
-    const credits = this.credits(accountId, true);
-    if (credits.balance < 1)
-      throw new GameError("NO_ADVENTURE_CREDIT", "冒険権がありません。", { next_grant_at: nextDayBoundary(this.now()) });
+    let creditsRemaining: number | null = null;
+    if (!this.unlimitedAdventureAccountIds.has(accountId)) {
+      const credits = this.credits(accountId, true);
+      if (credits.balance < 1)
+        throw new GameError("NO_ADVENTURE_CREDIT", "冒険権がありません。", { next_grant_at: nextDayBoundary(this.now()) });
+      creditsRemaining = credits.balance - 1;
+      this.sql.run("UPDATE adventure_credits SET balance = balance - 1, version = version + 1 WHERE account_id = ?", accountId);
+    }
     if (c.condition === "down") c.condition = "wounded";
     if (c.hp < 1) c.hp = 1;
 
-    this.sql.run("UPDATE adventure_credits SET balance = balance - 1, version = version + 1 WHERE account_id = ?", accountId);
     const episodeId = randomId("ep");
     const st = initialState(s);
     const seed = this.seedSource();
@@ -972,7 +990,7 @@ export class Kernel {
       status: "started",
       event_ids: [ev],
       hook: s.hook,
-      credits_remaining: credits.balance - 1,
+      credits_remaining: creditsRemaining,
       ...this.sceneView(c, s, st, episodeId, 0, "active"),
       narration_guidance: `導入を短く描写し（${s.hook.slice(0, 40)}…）、プレイヤーに最初の行動を尋ねる。${s.gmNotes ?? ""}`,
     };
@@ -1885,7 +1903,19 @@ export class Kernel {
     };
   }
 
-  private resumeGame(accountId: string, characterId: string) {
+  private resumeGame(accountId: string, requestedCharacterId?: string) {
+    const characterId = requestedCharacterId ?? this.listCharacters(accountId).characters[0]?.character_id;
+    if (!characterId) {
+      return {
+        character: null,
+        active_episode: null,
+        last_result: null,
+        play_budget: this.playBudget(accountId),
+        world_intro: this.world.intro,
+        gm_guidance: GM_INSTRUCTIONS,
+        next_step: "キャラクターを作成するか、まずプレイヤーに確認する。",
+      };
+    }
     const c = this.ownedCharacter(accountId, characterId);
     const ep = this.openEpisode(characterId);
     const last = one<EpisodeRow>(
