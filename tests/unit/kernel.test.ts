@@ -40,6 +40,20 @@ describe("time", () => {
 });
 
 describe("accounts and invites", () => {
+  it("provisions one playable account per verified identity without an invite", () => {
+    const { kernel } = makeKernel();
+    const issuer = "https://auth.wagaya.org/api/auth";
+    const identity = { issuer, subject: "first-player" };
+    const account = kernel.getOrCreateAccount(identity);
+    expect(kernel.getOrCreateAccount(identity)).toEqual(account);
+    expect(kernel.getOrCreateAccount({ ...identity, subject: "second-player" })).not.toEqual(account);
+    const character = newCharacter(kernel, account.account_id);
+    expect(start(kernel, account.account_id, character)).toBeDefined();
+    kernel.setAccountStatus("admin", account.account_id, "suspended", "test");
+    expect(kernel.getOrCreateAccount(identity)).toEqual(account);
+    expectError(() => kernel.call(account.account_id, "get_my_account", {}), "RESTRICTED");
+  });
+
   it("invites are single-use and identities are unique", () => {
     const { kernel } = makeKernel();
     const { code } = kernel.createInvite({ createdBy: "admin" });

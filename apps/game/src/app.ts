@@ -66,7 +66,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      <h2>世界の出来事</h2><ul class="timeline">${recent || "<li class='muted'>まだ公開された出来事はありません。</li>"}</ul>
      <h2>確定した事実</h2><ul class="timeline">${facts}</ul>
      <section class="card"><h2>遊び方</h2>
-       <p>現在は招待制です。招待コードをお持ちの方は、Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
+       <p>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
        <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>
          <span id="mcp-url-copy" hidden><button class="secondary" type="button">URL をコピー</button></span>
          <span class="muted" id="mcp-url-status" role="status"></span></p>

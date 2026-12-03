@@ -293,30 +293,43 @@ export class Kernel {
       if (!inv) throw new GameError("FORBIDDEN", "招待コードが無効です。");
       if (inv.uses >= inv.max_uses) throw new GameError("FORBIDDEN", "招待コードは使用済みです。");
       if (inv.expires_at && inv.expires_at < this.iso()) throw new GameError("FORBIDDEN", "招待コードの期限が切れています。");
-      const accountId = randomId("acc");
       this.sql.run("UPDATE invites SET uses = uses + 1 WHERE code = ?", input.code);
-      this.sql.run(
-        "INSERT INTO accounts (account_id, display_name, role, status, trust_level, created_at) VALUES (?, ?, ?, 'active', 'newcomer', ?)",
-        accountId,
-        name,
-        input.role ?? "player",
-        this.iso(),
-      );
-      this.sql.run(
-        "INSERT INTO identities (issuer, subject, account_id, created_at) VALUES (?, ?, ?, ?)",
-        input.issuer,
-        input.subject,
-        accountId,
-        this.iso(),
-      );
-      this.sql.run(
-        "INSERT INTO adventure_credits (account_id, balance, last_granted_day, version) VALUES (?, 1, ?, 0)",
-        accountId,
-        this.today(),
-      );
-      this.audit(accountId, "account.create", accountId, null, { invite: input.code });
-      return { account_id: accountId };
+      return this.insertAccount(input.issuer, input.subject, name, input.role ?? "player", { invite: input.code });
     });
+  }
+
+  /** Resolve or provision an account for an identity already verified by the caller. */
+  getOrCreateAccount(input: { issuer: string; subject: string }): { account_id: string } {
+    return this.sql.transaction(() => {
+      const existing = this.resolveIdentity(input.issuer, input.subject);
+      if (existing) return { account_id: existing };
+      return this.insertAccount(input.issuer, input.subject, "冒険者", "player", { issuer: input.issuer });
+    });
+  }
+
+  private insertAccount(issuer: string, subject: string, name: string, role: string, auditDetails: Record<string, string>): { account_id: string } {
+    const accountId = randomId("acc");
+    this.sql.run(
+      "INSERT INTO accounts (account_id, display_name, role, status, trust_level, created_at) VALUES (?, ?, ?, 'active', 'newcomer', ?)",
+      accountId,
+      name,
+      role,
+      this.iso(),
+    );
+    this.sql.run(
+      "INSERT INTO identities (issuer, subject, account_id, created_at) VALUES (?, ?, ?, ?)",
+      issuer,
+      subject,
+      accountId,
+      this.iso(),
+    );
+    this.sql.run(
+      "INSERT INTO adventure_credits (account_id, balance, last_granted_day, version) VALUES (?, 1, ?, 0)",
+      accountId,
+      this.today(),
+    );
+    this.audit(accountId, "account.create", accountId, null, auditDetails);
+    return { account_id: accountId };
   }
 
   // --------------------------------------------------------------- admin

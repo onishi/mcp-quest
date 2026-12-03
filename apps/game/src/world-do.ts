@@ -64,15 +64,10 @@ export class WorldDO extends DurableObject<Env> {
   }
 
   // Auth
-  resolveIdentity(issuer: string, subject: string) {
-    return this.wrap(() => this.kernel.resolveIdentity(issuer, subject) ?? null);
+  getOrCreateAccount(input: { issuer: string; subject: string }) {
+    return this.wrap(() => this.kernel.getOrCreateAccount(input));
   }
-  redeemInvite(input: { code: string; displayName: string; issuer: string; subject: string }) {
-    return this.wrap(() => this.kernel.redeemInvite(input));
-  }
-  linkIdentity(input: { accountId: string; issuer: string; subject: string }) {
-    return this.wrap(() => this.kernel.linkIdentity(input));
-  }
+
   accountStatus(accountId: string) {
     return this.wrap(() => this.kernel.listAccounts().find((a) => a.account_id === accountId)?.status ?? null);
   }

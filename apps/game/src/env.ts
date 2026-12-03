@@ -32,9 +32,7 @@ type Obj = Record<string, any>;
 /** Typed view of the World DO RPC surface (see world-do.ts). */
 export interface WorldApi {
   tool(accountId: string, name: string, input: unknown): Promise<RpcResult<Obj>>;
-  resolveIdentity(issuer: string, subject: string): Promise<RpcResult<string | null>>;
-  redeemInvite(input: { code: string; displayName: string; issuer: string; subject: string }): Promise<RpcResult<{ account_id: string }>>;
-  linkIdentity(input: { accountId: string; issuer: string; subject: string }): Promise<RpcResult<{ account_id: string }>>;
+  getOrCreateAccount(input: { issuer: string; subject: string }): Promise<RpcResult<{ account_id: string }>>;
   accountStatus(accountId: string): Promise<RpcResult<string | null>>;
   admin(op: string, args: Obj): Promise<RpcResult<unknown>>;
   publicSnapshot(): Promise<

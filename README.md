@@ -12,7 +12,7 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 | 範囲 | 状態 |
 |---|---|
 | Player MCP 16ツール（stateless Streamable HTTP） | 実装済み・ローカルで E2E 確認 |
-| OAuth（DCR + PKCE、招待コード登録 + アクセスキー） | 実装済み・ローカルで確認。Google OIDC は未実装 |
+| OAuth（DCR + PKCE、Wagaya ID） | 初回ログインでアカウントを作成 |
 | World Durable Object + SQLite、イベント・receipt・outbox | 実装済み |
 | 冒険権（1日1回付与・最大3・JST 4:00 境界） | 実装済み |
 | Scenario DSL（スキーマ・コンパイラ・実行器） | 実装済み |
@@ -48,17 +48,13 @@ npm run ci            # typecheck + LLM-free check + scenario compile + tests
 echo 'ADMIN_TOKEN=dev-admin-token' > apps/game/.dev.vars
 npm run dev           # http://127.0.0.1:8787
 
-# 別ターミナルで E2E スモーク（招待 → OAuth → MCP → 別セッション再開 → 停止）
-BASE_URL=http://127.0.0.1:8787 ADMIN_TOKEN=dev-admin-token npx tsx scripts/smoke.ts
 ```
 
-### 遊び方（ローカル）
+### 遊び方
 
-1. 招待コードを発行する:
-   `curl -X POST -H 'authorization: Bearer dev-admin-token' http://127.0.0.1:8787/admin/invites -d '{}'`
-2. MCP クライアント（例: MCP Inspector `npx @modelcontextprotocol/inspector`）で `http://127.0.0.1:8787/mcp` に接続する。
-3. 認可画面で招待コードと表示名を入力するとアカウントが作られ、**アクセスキーが一度だけ表示される**。以後の接続はアクセスキーでログインする。
-4. AI に「冒険を始めたい」と話しかける。サーバー指示（GM 指針）に従い `resume_game` → `create_character` → `get_adventures` → `start_adventure` → `get_actions` / `act` と進む。
+1. MCP クライアントに `https://mcp-quest.wagaya.org/mcp` を追加する。
+2. 「Wagaya ID で MCP Quest に接続」を押してログインする。初回はゲームアカウントが自動で作られる。
+3. AI に「冒険を始めたい」と話しかける。サーバー指示（GM 指針）に従い `resume_game` → `create_character` → `get_adventures` → `start_adventure` → `get_actions` / `act` と進む。
 
 Claude 等の実クライアントから接続するには公開 HTTPS の URL が必要（デプロイ手順は [`docs/operations.md`](docs/operations.md)）。
 
