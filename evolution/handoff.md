@@ -56,3 +56,11 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 保護は Cloudflare Access。Worker も Access JWT を検証し、`ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` 未設定なら 404（`tests/security/console-access.test.ts`）。
 - 確認済み: CI（61 件）、wrangler dev で `/`・`/api/world` が概要のみ、Access 未設定の `/console` が 404、テスト世界での描画とエスケープ。
 - 未実施: Cloudflare Access アプリの作成（人間）、AUD・チームドメインの設定、ステージング／本番での表示確認。
+
+## 2026-12-04 追記: 運営コンソールの本番化と次のフェーズ
+
+- 人間が Cloudflare Access アプリ（`mcp-quest.wagaya.org/console`）を作成。本番に `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` を設定してデプロイ。人間がログイン後の表示を確認済み。`/console/*` も Access の対象（未ログインは 302）。
+- コンソールをダッシュボード（`/console`、件数と各項目の最新5件）と項目別ページ（`/console/episodes` など7つ）に分割して本番デプロイ。
+- `/admin` は Access の対象外で、本番は `ADMIN_TOKEN` 未設定のため常に 401（実質未使用）。
+- 次のフェーズ（ROADMAP「v0.1.0 完了までの次の作業」）: 1. プレイ計測をコンソールに追加 → 2. 複数人の再プレイテスト → 3. 運営操作をコンソールへ → 4. smoke の作り直し。次回は 1 から。
+- 未対応: ステージングの `WAGAYA_CLIENT_ID` が空（人間からクライアント ID 待ち）。ゴブリンのシナリオの扱いは人間と相談中。
