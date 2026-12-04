@@ -9,7 +9,7 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "vars": { "WORLD_INSTANCE": "dev", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
+  "vars": { "WORLD_INSTANCE": "dev", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "kxdHAlxtvwTUhuQWWxTINWmIavAvldfJ", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
   "durable_objects": {
     "bindings": [{ "name": "WORLD", "class_name": "WorldDO" }]
   },
