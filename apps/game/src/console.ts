@@ -8,6 +8,7 @@
 import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
 import { escapeHtml, page } from "./html.js";
+import { IDLE_GAP_MS, type PlaySummary, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, playMetrics } from "./play-metrics.js";
 
 const CONSOLE_STYLE = `
 main{max-width:1200px}
@@ -49,9 +50,60 @@ function table(headers: string[], rows: string[][], empty = "まだありませ�
     .join("")}</tbody></table></div>`;
 }
 
-type Section = { id: string; title: string; headers: string[]; rows: (s: ConsoleSnapshot) => string[][]; count: (s: ConsoleSnapshot) => string };
+type Section = {
+  id: string;
+  title: string;
+  headers: string[];
+  rows: (s: ConsoleSnapshot) => string[][];
+  count: (s: ConsoleSnapshot) => string;
+  /** Extra content above the table on the section page and in place of the preview table on the dashboard. */
+  lead?: (s: ConsoleSnapshot) => string;
+};
+
+const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
+const fmt = (v: number | null, unit = "") => (v === null ? "—" : `${v}${unit}`);
+
+function summaryTiles(m: PlaySummary): string {
+  const outcomes = Object.entries(m.outcomes).map(([k, v]) => `${OUTCOME_LABELS[k] ?? k} ${v}`).join("・") || "—";
+  const tiles: Array<[string, string]> = [
+    ["完了した冒険", String(m.completed)],
+    ["プレイ時間（中央値）", fmt(m.median_play_minutes, " 分")],
+    [`${TARGET_MINUTES[0]}〜${TARGET_MINUTES[1]} 分に収まった割合`, fmt(m.within_target_minutes, "%")],
+    ["行動回数（中央値）", fmt(m.median_actions, " 回")],
+    [`${TARGET_ACTIONS[0]}〜${TARGET_ACTIONS[1]} 回に収まった割合`, fmt(m.within_target_actions, "%")],
+    ["撤退率", fmt(m.withdrawn_rate, "%")],
+    ["進行中（うち 3 日以上放置）", `${m.in_progress}（${m.stale}）`],
+    [`評価（平均・${m.rated} 件）`, fmt(m.average_rating, " / 5")],
+  ];
+  return `<div class="tiles">${tiles.map(([k, v]) => `<div class="tile"><span class="muted">${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("")}</div>
+    <p class="muted">結果: ${escapeHtml(outcomes)}</p>`;
+}
+
+const PLAY_NOTE = `<p class="muted">プレイ時間は、冒険の開始と各行動の記録の間隔を足したものです。${IDLE_GAP_MS / 60000} 分を超える間隔は中断として数えず、別のセッションとします。冒険を始める前と最後の行動のあとの時間は含みません。割合と中央値は完了した冒険だけで計算します。目標は spec §17.2（中央値 ${TARGET_MINUTES[0]}〜${TARGET_MINUTES[1]} 分、${TARGET_ACTIONS[0]}〜${TARGET_ACTIONS[1]} 回）。放置は最後の行動から ${STALE_MS / 86400000} 日以上。</p>`;
 
 const SECTIONS: Section[] = [
+  {
+    id: "play",
+    title: "プレイ計測",
+    count: (s) => `最新 ${s.plays.length} 件の冒険`,
+    lead: (s) => summaryTiles(playMetrics(s.plays).summary),
+    headers: ["開始", "プレイヤー", "キャラクター", "シナリオ", "状態", "結果", "行動", "ターン", "プレイ時間", "経過", "セッション", "評価"],
+    rows: (s) =>
+      playMetrics(s.plays).plays.map((p) => [
+        time(p.started_at),
+        cell(p.account_name),
+        cell(p.character_name),
+        `<span class="mono">${cell(p.scenario_id)}</span>`,
+        `${badge(p.status)}${p.stale ? ` <span class="badge">放置</span>` : ""}`,
+        cell(p.outcome ? (OUTCOME_LABELS[p.outcome] ?? p.outcome) : null),
+        `<span class="num">${p.actions}</span>`,
+        `<span class="num">${p.turns}</span>`,
+        `<span class="num">${p.play_minutes} 分</span>`,
+        `<span class="num">${p.elapsed_minutes} 分</span>`,
+        `<span class="num">${p.sessions}</span>`,
+        cell(p.rating),
+      ]),
+  },
   {
     id: "episodes",
     title: "冒険",
@@ -129,6 +181,21 @@ const SECTIONS: Section[] = [
 
 const PREVIEW_ROWS = 5;
 
+function scenarioTable(s: ConsoleSnapshot): string {
+  return table(
+    ["シナリオ", "完了", "進行中", "プレイ時間（中央値）", "行動（中央値）", "撤退率", "評価"],
+    playMetrics(s.plays).scenarios.map((r) => [
+      `<span class="mono">${cell(r.scenario_id)}</span>`,
+      cell(r.completed),
+      cell(r.in_progress),
+      cell(fmt(r.median_play_minutes, " 分")),
+      cell(fmt(r.median_actions, " 回")),
+      cell(fmt(r.withdrawn_rate, "%")),
+      cell(r.rated ? `${fmt(r.average_rating)}（${r.rated} 件）` : null),
+    ]),
+  );
+}
+
 function header(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string, current?: string): string {
   const links = [`<a href="/console"${current ? "" : ' aria-current="page"'}>概要</a>`]
     .concat(SECTIONS.map((x) => `<a href="/console/${x.id}"${current === x.id ? ' aria-current="page"' : ""}>${escapeHtml(x.title)}</a>`))
@@ -144,6 +211,7 @@ export function renderDashboard(s: ConsoleSnapshot, viewer: AccessIdentity, inst
     .map(([k, v]) => `<div class="tile"><span class="muted">${escapeHtml(STAT_LABELS[k] ?? k)}</span><b>${escapeHtml(String(v))}</b></div>`)
     .join("");
   const previews = SECTIONS.map((x) => {
+    if (x.lead) return `<section id="${x.id}"><h2><a href="/console/${x.id}">${escapeHtml(x.title)}</a></h2>${x.lead(s)}<p><a href="/console/${x.id}">詳しく見る →</a></p></section>`;
     const rows = x.rows(s);
     const more = rows.length > PREVIEW_ROWS ? `<p><a href="/console/${x.id}">すべて見る（${escapeHtml(x.count(s))}）→</a></p>` : "";
     return `<section id="${x.id}"><h2><a href="/console/${x.id}">${escapeHtml(x.title)}</a></h2>${table(x.headers, rows.slice(0, PREVIEW_ROWS))}${more}</section>`;
@@ -154,7 +222,8 @@ export function renderDashboard(s: ConsoleSnapshot, viewer: AccessIdentity, inst
 export function renderSection(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string, id: string): string | undefined {
   const x = SECTIONS.find((y) => y.id === id);
   if (!x) return undefined;
-  return `<style>${CONSOLE_STYLE}</style><h1>${escapeHtml(x.title)}</h1>${header(s, viewer, instance, x.id)}<p class="muted">${escapeHtml(x.count(s))}</p>${table(x.headers, x.rows(s))}`;
+  const extra = x.id === "play" ? `${x.lead?.(s) ?? ""}${PLAY_NOTE}<h2>シナリオ別</h2>${scenarioTable(s)}<h2>冒険ごと</h2>` : (x.lead?.(s) ?? "");
+  return `<style>${CONSOLE_STYLE}</style><h1>${escapeHtml(x.title)}</h1>${header(s, viewer, instance, x.id)}${extra}<p class="muted">${escapeHtml(x.count(s))}</p>${table(x.headers, x.rows(s))}`;
 }
 
 export function sectionTitle(id: string): string | undefined {

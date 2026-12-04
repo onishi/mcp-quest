@@ -14,6 +14,11 @@ const snap: ConsoleSnapshot = {
   accounts: [],
   feature_requests: [],
   audit: [],
+  plays: [
+    { episode_id: "e1", scenario_id: "goblin_village", status: "completed", outcome: "success", turn: 3, started_at: "2026-12-01T00:00:00Z",
+      completed_at: "2026-12-01T00:20:00Z", account_name: evil, character_name: "c", rating: 4,
+      action_times: ["2026-12-01T00:05:00Z", "2026-12-01T00:12:00Z", "2026-12-01T00:20:00Z"] },
+  ],
 };
 const viewer = { sub: "u", email: "ops@example.com" };
 
@@ -34,6 +39,17 @@ describe("operator console pages", () => {
     expect(html).not.toContain(evil);
     expect(html).toContain("&lt;script&gt;");
     expect(renderSection(snap, viewer, "dev", "facts")).not.toContain(evil);
+  });
+
+  it("play metrics page shows the summary, per-scenario and per-adventure numbers", () => {
+    const html = renderSection(snap, viewer, "dev", "play") ?? "";
+    expect(html).toContain("プレイ時間（中央値）");
+    expect(html).toContain("20 分");
+    expect(html).toContain("シナリオ別");
+    expect(html).not.toContain(evil);
+    const dash = renderDashboard(snap, viewer, "dev");
+    expect(dash).toContain(`href="/console/play"`);
+    expect(dash).toContain("完了した冒険");
   });
 
   it("unknown sections are not pages", () => {

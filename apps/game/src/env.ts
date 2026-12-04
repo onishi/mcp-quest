@@ -62,6 +62,21 @@ export interface ConsoleSnapshot {
   accounts: Row[];
   feature_requests: Row[];
   audit: Row[];
+  plays: PlayTimeline[];
+}
+
+export interface PlayTimeline {
+  episode_id: string;
+  scenario_id: string;
+  status: string;
+  outcome: string | null;
+  turn: number;
+  started_at: string;
+  completed_at: string | null;
+  account_name: string | null;
+  character_name: string | null;
+  rating: number | null;
+  action_times: string[];
 }
 
 export function worldStub(env: Env): WorldApi {

@@ -434,7 +434,7 @@ export class Kernel {
    * including private/secret ones, so it must only be served behind operator
    * authentication. Excludes rng_seed, episode state and auth identities.
    */
-  consoleSnapshot(limits: { events?: number; episodes?: number } = {}) {
+  consoleSnapshot(limits: { events?: number; episodes?: number; plays?: number } = {}) {
     const count = (q: string, ...args: SqlValue[]) => one<{ n: number }>(this.sql, q, ...args)?.n ?? 0;
     const summaryOf = (payload: string) => {
       try {
@@ -492,7 +492,39 @@ export class Kernel {
       ),
       feature_requests: this.featureRequests(30),
       audit: this.auditLog(30),
+      plays: this.playTimelines(limits.plays ?? 200),
     };
+  }
+
+  /**
+   * Per-episode timelines for play metrics: start/completion times and the
+   * time of every resolved action (timestamps only: no payloads, no secrets).
+   */
+  private playTimelines(limit: number) {
+    const eps = this.sql.all<{
+      episode_id: string; scenario_id: string; status: string; outcome: string | null; turn: number;
+      started_at: string; completed_at: string | null; account_name: string | null; character_name: string | null; rating: number | null;
+    }>(
+      `SELECT e.episode_id, e.scenario_id, e.status, e.outcome, e.turn, e.started_at, e.completed_at,
+         a.display_name AS account_name, c.name AS character_name, r.score AS rating
+       FROM episodes e
+       LEFT JOIN accounts a ON a.account_id = e.account_id
+       LEFT JOIN entities c ON c.id = e.character_id
+       LEFT JOIN ratings r ON r.episode_id = e.episode_id
+       ORDER BY e.started_at DESC LIMIT ?`,
+      limit,
+    );
+    if (eps.length === 0) return [];
+    const actions = new Map<string, string[]>(eps.map((e) => [e.episode_id, []]));
+    const rows = this.sql.all<{ episode_id: string; created_at: string }>(
+      `SELECT w.episode_id, w.created_at FROM world_events w
+       JOIN (SELECT episode_id FROM episodes ORDER BY started_at DESC LIMIT ?) e ON e.episode_id = w.episode_id
+       WHERE w.type = 'episode.action_resolved'
+       ORDER BY w.seq`,
+      limit,
+    );
+    for (const r of rows) actions.get(r.episode_id)?.push(r.created_at);
+    return eps.map((e) => ({ ...e, action_times: actions.get(e.episode_id) ?? [] }));
   }
 
   // ----------------------------------------------------------- dispatch
