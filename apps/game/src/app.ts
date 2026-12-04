@@ -101,9 +101,9 @@ export const appHandler = {
       const res = await worldStub(env).publicSnapshot();
       return json(res.ok ? res.result : { error: res.error }, res.ok ? 200 : 503);
     }
-    if (url.pathname === "/console" || url.pathname === "/console/") {
+    if (url.pathname === "/console" || url.pathname.startsWith("/console/")) {
       const access = await verifyAccess(request, env);
-      return access.ok ? handleConsole(request, env, access.identity) : consoleDenied(access.reason);
+      return access.ok ? handleConsole(request, env, access.identity, url.pathname) : consoleDenied(access.reason);
     }
     if (url.pathname.startsWith("/admin")) return handleAdmin(request, env, url);
     if (url.pathname === "/" && request.method === "GET") return publicHome(env, url);

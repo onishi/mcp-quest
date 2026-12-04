@@ -23,6 +23,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .badge.secret{border-color:var(--err);color:var(--err)}
 .badge.private{border-color:var(--accent);color:var(--accent)}
 nav a{margin-right:12px}
+nav a[aria-current]{font-weight:700;text-decoration:none}
+h2 a{color:inherit;text-decoration:none}
 .mono{font-family:ui-monospace,monospace;font-size:.8rem}
 `;
 
@@ -47,94 +49,116 @@ function table(headers: string[], rows: string[][], empty = "まだありませ�
     .join("")}</tbody></table></div>`;
 }
 
-export function renderConsole(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string): string {
+type Section = { id: string; title: string; headers: string[]; rows: (s: ConsoleSnapshot) => string[][]; count: (s: ConsoleSnapshot) => string };
+
+const SECTIONS: Section[] = [
+  {
+    id: "episodes",
+    title: "冒険",
+    count: (s) => `最新 ${s.episodes.length} 件`,
+    headers: ["更新", "プレイヤー", "キャラクター", "シナリオ", "状態", "ターン", "結果", "評価", "要約"],
+    rows: (s) =>
+      s.episodes.map((e) => [
+        time(e.updated_at),
+        cell(e.account_name),
+        cell(e.character_name),
+        `${cell(e.scenario_id)}@${cell(e.scenario_version)}`,
+        badge(e.status),
+        `<span class="num">${cell(e.turn)}</span>`,
+        cell([e.outcome, e.resolution_id].filter(Boolean).join(" / ")),
+        cell(e.rating),
+        cell(e.summary),
+      ]),
+  },
+  {
+    id: "events",
+    title: "ワールドイベント",
+    count: (s) => `最新 ${s.events.length} 件`,
+    headers: ["#", "日時", "世界日", "種類", "公開範囲", "プレイヤー", "キャラクター", "内容"],
+    rows: (s) =>
+      s.events.map((e) => [
+        `<span class="mono">${cell(e.seq)}</span>`,
+        time(e.created_at),
+        cell(e.world_day),
+        `<span class="mono">${cell(e.type)}</span>`,
+        badge(e.visibility),
+        cell(e.account_name),
+        cell(e.character_name),
+        cell(e.summary),
+      ]),
+  },
+  {
+    id: "facts",
+    title: "世界の事実",
+    count: (s) => `${s.facts.length} 件、非公開を含む`,
+    headers: ["確定", "ID", "公開範囲", "状態", "内容"],
+    rows: (s) => s.facts.map((f) => [time(f.established_at), `<span class="mono">${cell(f.id)}</span>`, badge(f.visibility), cell(f.status), cell(f.text)]),
+  },
+  {
+    id: "scenarios",
+    title: "シナリオ在庫",
+    count: (s) => `${s.scenarios.length} 本`,
+    headers: ["ID", "版", "状態", "登録", "冒険数", "完了"],
+    rows: (s) =>
+      s.scenarios.map((r) => [`<span class="mono">${cell(r.id)}</span>`, cell(r.version), badge(r.status), time(r.registered_at), cell(r.episodes), cell(r.completed)]),
+  },
+  {
+    id: "accounts",
+    title: "アカウント",
+    count: (s) => `${s.accounts.length} 件`,
+    headers: ["作成", "表示名", "ID", "役割", "状態", "信頼度", "冒険権"],
+    rows: (s) =>
+      s.accounts.map((a) => [time(a.created_at), cell(a.display_name), `<span class="mono">${cell(a.account_id)}</span>`, cell(a.role), badge(a.status), cell(a.trust_level), cell(a.credits)]),
+  },
+  {
+    id: "feature-requests",
+    title: "機能要望",
+    count: (s) => `最新 ${s.feature_requests.length} 件、プレイヤー由来の信頼できない入力`,
+    headers: ["日時", "世界日", "状態", "内容"],
+    rows: (s) => s.feature_requests.map((r) => [time(r.created_at), cell(r.world_day), badge(r.status), `<span class="mono">${cell(r.structured_intent)}</span>`]),
+  },
+  {
+    id: "audit",
+    title: "監査ログ",
+    count: (s) => `最新 ${s.audit.length} 件`,
+    headers: ["日時", "操作者", "操作", "対象", "理由"],
+    rows: (s) =>
+      s.audit.map((r) => [time(r.created_at), cell(r.actor), `<span class="mono">${cell(r.action)}</span>`, `<span class="mono">${cell(r.target)}</span>`, cell(r.reason)]),
+  },
+];
+
+const PREVIEW_ROWS = 5;
+
+function header(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string, current?: string): string {
+  const links = [`<a href="/console"${current ? "" : ' aria-current="page"'}>概要</a>`]
+    .concat(SECTIONS.map((x) => `<a href="/console/${x.id}"${current === x.id ? ' aria-current="page"' : ""}>${escapeHtml(x.title)}</a>`))
+    .join("");
+  return `<p class="muted">${escapeHtml(s.world.name)}（世界 <code>${escapeHtml(instance)}</code>）・世界日 ${escapeHtml(s.world.day)}・Kernel ${escapeHtml(s.world.kernel_version)}・閲覧者 ${cell(viewer.email ?? viewer.sub)}</p>
+    <p class="muted">非公開の事実やプレイヤーの行動記録を含みます。共有やスクリーンショットの扱いに注意してください。時刻は UTC です。</p>
+    <nav>${links}</nav>`;
+}
+
+/** Dashboard: headline numbers plus the latest few rows of each section. */
+export function renderDashboard(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string): string {
   const tiles = Object.entries(s.stats)
     .map(([k, v]) => `<div class="tile"><span class="muted">${escapeHtml(STAT_LABELS[k] ?? k)}</span><b>${escapeHtml(String(v))}</b></div>`)
     .join("");
-  const sections: Array<[string, string, string]> = [
-    [
-      "episodes",
-      `冒険（最新 ${s.episodes.length} 件）`,
-      table(
-        ["更新", "プレイヤー", "キャラクター", "シナリオ", "状態", "ターン", "結果", "評価", "要約"],
-        s.episodes.map((e) => [
-          time(e.updated_at),
-          cell(e.account_name),
-          cell(e.character_name),
-          `${cell(e.scenario_id)}@${cell(e.scenario_version)}`,
-          badge(e.status),
-          `<span class="num">${cell(e.turn)}</span>`,
-          cell([e.outcome, e.resolution_id].filter(Boolean).join(" / ")),
-          cell(e.rating),
-          cell(e.summary),
-        ]),
-      ),
-    ],
-    [
-      "events",
-      `ワールドイベント（最新 ${s.events.length} 件）`,
-      table(
-        ["#", "日時", "世界日", "種類", "公開範囲", "プレイヤー", "キャラクター", "内容"],
-        s.events.map((e) => [
-          `<span class="mono">${cell(e.seq)}</span>`,
-          time(e.created_at),
-          cell(e.world_day),
-          `<span class="mono">${cell(e.type)}</span>`,
-          badge(e.visibility),
-          cell(e.account_name),
-          cell(e.character_name),
-          cell(e.summary),
-        ]),
-      ),
-    ],
-    [
-      "facts",
-      `世界の事実（${s.facts.length} 件、非公開を含む）`,
-      table(
-        ["確定", "ID", "公開範囲", "状態", "内容"],
-        s.facts.map((f) => [time(f.established_at), `<span class="mono">${cell(f.id)}</span>`, badge(f.visibility), cell(f.status), cell(f.text)]),
-      ),
-    ],
-    [
-      "scenarios",
-      "シナリオ在庫",
-      table(
-        ["ID", "版", "状態", "登録", "冒険数", "完了"],
-        s.scenarios.map((r) => [`<span class="mono">${cell(r.id)}</span>`, cell(r.version), badge(r.status), time(r.registered_at), cell(r.episodes), cell(r.completed)]),
-      ),
-    ],
-    [
-      "accounts",
-      `アカウント（${s.accounts.length} 件）`,
-      table(
-        ["作成", "表示名", "ID", "役割", "状態", "信頼度", "冒険権"],
-        s.accounts.map((a) => [time(a.created_at), cell(a.display_name), `<span class="mono">${cell(a.account_id)}</span>`, cell(a.role), badge(a.status), cell(a.trust_level), cell(a.credits)]),
-      ),
-    ],
-    [
-      "feature-requests",
-      "機能要望（プレイヤー由来の信頼できない入力）",
-      table(
-        ["日時", "世界日", "状態", "内容"],
-        s.feature_requests.map((r) => [time(r.created_at), cell(r.world_day), badge(r.status), `<span class="mono">${cell(r.structured_intent)}</span>`]),
-      ),
-    ],
-    [
-      "audit",
-      "監査ログ（最新 30 件）",
-      table(
-        ["日時", "操作者", "操作", "対象", "理由"],
-        s.audit.map((r) => [time(r.created_at), cell(r.actor), `<span class="mono">${cell(r.action)}</span>`, `<span class="mono">${cell(r.target)}</span>`, cell(r.reason)]),
-      ),
-    ],
-  ];
-  return `<style>${CONSOLE_STYLE}</style>
-    <h1>運営コンソール</h1>
-    <p class="muted">${escapeHtml(s.world.name)}（世界 <code>${escapeHtml(instance)}</code>）・世界日 ${escapeHtml(s.world.day)}・Kernel ${escapeHtml(s.world.kernel_version)}・閲覧者 ${cell(viewer.email ?? viewer.sub)}</p>
-    <p class="muted">非公開の事実やプレイヤーの行動記録を含みます。共有やスクリーンショットの扱いに注意してください。時刻は UTC です。</p>
-    <nav>${sections.map(([id, title]) => `<a href="#${id}">${escapeHtml(title.replace(/（.*$/, ""))}</a>`).join("")}</nav>
-    <div class="tiles">${tiles}</div>
-    ${sections.map(([id, title, body]) => `<section id="${id}"><h2>${escapeHtml(title)}</h2>${body}</section>`).join("")}`;
+  const previews = SECTIONS.map((x) => {
+    const rows = x.rows(s);
+    const more = rows.length > PREVIEW_ROWS ? `<p><a href="/console/${x.id}">すべて見る（${escapeHtml(x.count(s))}）→</a></p>` : "";
+    return `<section id="${x.id}"><h2><a href="/console/${x.id}">${escapeHtml(x.title)}</a></h2>${table(x.headers, rows.slice(0, PREVIEW_ROWS))}${more}</section>`;
+  }).join("");
+  return `<style>${CONSOLE_STYLE}</style><h1>運営コンソール</h1>${header(s, viewer, instance)}<div class="tiles">${tiles}</div>${previews}`;
+}
+
+export function renderSection(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string, id: string): string | undefined {
+  const x = SECTIONS.find((y) => y.id === id);
+  if (!x) return undefined;
+  return `<style>${CONSOLE_STYLE}</style><h1>${escapeHtml(x.title)}</h1>${header(s, viewer, instance, x.id)}<p class="muted">${escapeHtml(x.count(s))}</p>${table(x.headers, x.rows(s))}`;
+}
+
+export function sectionTitle(id: string): string | undefined {
+  return SECTIONS.find((x) => x.id === id)?.title;
 }
 
 function privateHeaders(res: Response): Response {
@@ -143,11 +167,16 @@ function privateHeaders(res: Response): Response {
   return res;
 }
 
-export async function handleConsole(request: Request, env: Env, identity: AccessIdentity): Promise<Response> {
+export async function handleConsole(request: Request, env: Env, identity: AccessIdentity, pathname = "/console"): Promise<Response> {
   if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
+  const id = pathname.replace(/^\/console\/?/, "").replace(/\/+$/, "");
+  if (id && !sectionTitle(id)) return privateHeaders(new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } }));
   const res = await worldStub(env).consoleSnapshot();
   if (!res.ok || !res.result) return privateHeaders(page("運営コンソール", `<h1>運営コンソール</h1><p class="error">世界の情報を取得できませんでした。</p>`, 503));
-  return privateHeaders(page("運営コンソール | MCP Quest", renderConsole(res.result, identity, env.WORLD_INSTANCE || "dev")));
+  const instance = env.WORLD_INSTANCE || "dev";
+  const body = id ? (renderSection(res.result, identity, instance, id) ?? "") : renderDashboard(res.result, identity, instance);
+  const title = id ? `${sectionTitle(id)} | 運営コンソール` : "運営コンソール | MCP Quest";
+  return privateHeaders(page(title, body));
 }
 
 export function consoleDenied(reason: "not_configured" | "missing" | "invalid"): Response {
