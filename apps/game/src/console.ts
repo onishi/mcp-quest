@@ -1,5 +1,6 @@
 /**
- * Operator console (read-only): detailed world state and logs for operators.
+ * Operator console: detailed world state and logs for operators, plus the
+ * audited account operations in console-ops.ts.
  * Served at /console only after Cloudflare Access verification (access.ts).
  * Contains private/secret facts and per-player activity: never link it from
  * public pages and never cache it. Player-written text (names, feature
@@ -7,6 +8,7 @@
  */
 import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
+import { ACCOUNT_STYLE, accountPage, handleConsoleAction } from "./console-ops.js";
 import { escapeHtml, page } from "./html.js";
 import { IDLE_GAP_MS, type PlaySummary, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, playMetrics } from "./play-metrics.js";
 
@@ -160,7 +162,7 @@ const SECTIONS: Section[] = [
     count: (s) => `${s.accounts.length} 件`,
     headers: ["作成", "表示名", "ID", "役割", "状態", "信頼度", "冒険権"],
     rows: (s) =>
-      s.accounts.map((a) => [time(a.created_at), cell(a.display_name), `<span class="mono">${cell(a.account_id)}</span>`, cell(a.role), badge(a.status), cell(a.trust_level), cell(a.credits)]),
+      s.accounts.map((a) => [time(a.created_at), `<a href="/console/accounts/${encodeURIComponent(String(a.account_id))}">${cell(a.display_name)}</a>`, `<span class="mono">${cell(a.account_id)}</span>`, cell(a.role), badge(a.status), cell(a.trust_level), cell(a.credits)]),
   },
   {
     id: "feature-requests",
@@ -236,8 +238,18 @@ function privateHeaders(res: Response): Response {
   return res;
 }
 
+function navOnly(): string {
+  return `<nav><a href="/console">概要</a>${SECTIONS.map((x) => `<a href="/console/${x.id}">${escapeHtml(x.title)}</a>`).join("")}</nav>`;
+}
+
 export async function handleConsole(request: Request, env: Env, identity: AccessIdentity, pathname = "/console"): Promise<Response> {
+  const url = new URL(request.url);
+  if (request.method === "POST" && pathname.startsWith("/console/accounts/")) return handleConsoleAction(request, env, identity, pathname);
   if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
+  if (/^\/console\/accounts\/[^/]+\/?$/.test(pathname))
+    return accountPage(env, pathname, url, (title, body) =>
+      privateHeaders(page(title, `<style>${CONSOLE_STYLE}${ACCOUNT_STYLE}</style>${navOnly()}${body}<p class="muted">閲覧者 ${cell(identity.email ?? identity.sub)}・時刻は UTC</p>`)),
+    );
   const id = pathname.replace(/^\/console\/?/, "").replace(/\/+$/, "");
   if (id && !sectionTitle(id)) return privateHeaders(new Response("not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } }));
   const res = await worldStub(env).consoleSnapshot();
