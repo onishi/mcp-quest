@@ -18,7 +18,7 @@
   "env": {
     "production": {
       "name": "mcp-quest-game-production",
-      "vars": { "WORLD_INSTANCE": "eldia-production", "PUBLIC_ORIGIN": "https://mcp-quest.wagaya.org", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "BBiYTcTomtAwORtCqMNRVWjefsseUnRx", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
+      "vars": { "WORLD_INSTANCE": "eldia-production", "PUBLIC_ORIGIN": "https://mcp-quest.wagaya.org", "WAGAYA_ISSUER": "https://auth.wagaya.org/api/auth", "WAGAYA_CLIENT_ID": "BBiYTcTomtAwORtCqMNRVWjefsseUnRx", "ACCESS_TEAM_DOMAIN": "cinema-timetable.cloudflareaccess.com", "ACCESS_AUD": "b3f5f074a7553708ef45cff98acdc6cfe84f9d7c7908abd84e8f4bd25b07a612" },
       "routes": [{ "pattern": "mcp-quest.wagaya.org", "custom_domain": true }],
       "durable_objects": {
         "bindings": [{ "name": "WORLD", "class_name": "WorldDO" }]
