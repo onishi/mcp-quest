@@ -64,3 +64,11 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - `/admin` は Access の対象外で、本番は `ADMIN_TOKEN` 未設定のため常に 401（実質未使用）。
 - 次のフェーズ（ROADMAP「v0.1.0 完了までの次の作業」）: 1. プレイ計測をコンソールに追加 → 2. 複数人の再プレイテスト → 3. 運営操作をコンソールへ → 4. smoke の作り直し。次回は 1 から。
 - 未対応: ステージングの `WAGAYA_CLIENT_ID` が空（人間からクライアント ID 待ち）。ゴブリンのシナリオの扱いは人間と相談中。
+
+## 2026-12-05 追記: プレイ計測と運営操作
+
+- 人間の指示で、ステージングに Wagaya ID のクライアント ID を設定してデプロイ。同意画面から auth.wagaya.org への転送（client_id・callback・PKCE・state・nonce）を確認。実ログイン → ツール実行は人間の確認待ち。
+- フェーズ1-1 プレイ計測: `/console/play` とダッシュボードの要約。Kernel は冒険ごとの開始・完了時刻と行動の時刻だけを返す（`playTimelines`、スキーマ変更なし）。集計は `apps/game/src/play-metrics.ts`（15 分超の間隔は中断）。main 取り込み・ステージング／本番デプロイ済み。ログイン後の表示は人間の確認待ち。
+- フェーズ1-3 運営操作: ブランチ `console-operations`（main 未取り込み・未デプロイ）。`/console/accounts/:id` で停止・再開・制限・解除・冒険権返却。理由必須、操作者は `access:<email>`、POST は Access JWT + 同一オリジン検査。Kernel は変更なし（既存の管理操作を World DO の `admin` RPC 経由で呼ぶ）。テスト `tests/security/console-ops.test.ts`（CSRF 拒否、他アカウントの制限解除の拒否、監査記録）。
+- 文書更新: README（現状表）、ROADMAP（M03・M13・M15・M17、フェーズ1の進捗表）、docs/operations.md（環境ごとの Secret、コンソールのページと操作、旧管理 API の位置付け、デプロイ手順）。
+- 次: `console-operations` の人間レビュー → 取り込み → 本番で操作確認（テスト用アカウントで停止・再開など）。その後フェーズ1-4 smoke の作り直し。フェーズ1-2 の複数人プレイテストは人間が実施。

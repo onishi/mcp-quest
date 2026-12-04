@@ -2,27 +2,32 @@
 
 ## ステージング
 
-- URL: https://mcp-quest-game.wagaya.workers.dev （MCP: `/mcp`、世界 `WORLD_INSTANCE=dev`）
-- 2026-11-25 デプロイ。`scripts/smoke.ts` による E2E は成功。実クライアントでの検証は未実施。
-- `ADMIN_TOKEN` は Worker の Secret として設定済み（リポジトリには含めない）。
+- URL: https://mcp-quest-game.wagaya.workers.dev （MCP: `/mcp`、世界 `WORLD_INSTANCE=dev`、Worker `mcp-quest-game`）
+- ログイン: Wagaya ID（`WAGAYA_CLIENT_ID` は `wrangler.jsonc`、`WAGAYA_CLIENT_SECRET` は Secret）。2026-12-05 設定。実ログイン → ツール実行は未確認。
+- Secret: `ADMIN_TOKEN`、`WAGAYA_CLIENT_SECRET`。
+- 運営コンソール: Access 未設定のため `/console` は 404（意図どおり閉じている）。
+- `scripts/smoke.ts` は旧招待方式のままで、現在は動かない（作り直し予定、ROADMAP フェーズ1-4）。
 
 ## 本番
 
 - URL: https://mcp-quest.wagaya.org （MCP: `/mcp`、世界 `WORLD_INSTANCE=eldia-production`、Worker `mcp-quest-game-production`、カスタムドメイン）
-- 2026-11-29 初回デプロイ（人間の指示による）。`/healthz`・`/api/world`・OAuth メタデータ・未認証 `/mcp` の 401 を確認。
-- `scripts/smoke.ts` は本番 DB にテストアカウントを作るため未実行。`ADMIN_TOKEN` は人間が設定する。
+- ログイン: Wagaya ID（招待なし）。Secret: `WAGAYA_CLIENT_SECRET`、`UNLIMITED_ADVENTURE_ACCOUNT_IDS`。`ADMIN_TOKEN` は未設定（`/admin/*` は常に 401）。
+- 運営コンソール: `/console`（Cloudflare Access、チーム `cinema-timetable.cloudflareaccess.com`）。2026-12-04 から稼働。
+- デプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。デプロイ後は `/healthz` 200、`/api/world` 200、未認証 `/mcp` 401、未ログイン `/console` が Access へ 302 になることを確認する。
 
 ## デプロイ手順
 
+新しい環境を作るとき:
+
 1. KV ネームスペースを作成し、`apps/game/wrangler.jsonc` の `OAUTH_KV` の id を置き換える。
    `npx wrangler kv namespace create OAUTH_KV`
-2. 管理トークンを設定する（LLM 用の Secret は**設定しない**）。
-   `npx wrangler secret put ADMIN_TOKEN`
-3. 必要なら `PUBLIC_ORIGIN` を vars に設定する（OAuth の resource 識別子に使う）。
-4. `npx wrangler deploy`（本番は `--env production`。世界は `WORLD_INSTANCE` で分離される）。
-5. Claude の「カスタムコネクタ」に `https://<host>/mcp` を登録し、M02 の検証項目（認可、書き込み、確認ダイアログの頻度、別チャットからの再開）を記録する。
+2. Wagaya ID にアプリを登録し、クライアント ID を `WAGAYA_CLIENT_ID`（vars）に、シークレットを Worker の Secret `WAGAYA_CLIENT_SECRET` に設定する。登録とシークレット設定は wagaya-auth の provisioning CLI（`scripts/provision-app.mjs`）で一度に行える。シークレットはチャット・ログ・git に出さない。LLM 用の Secret は**設定しない**。
+3. `PUBLIC_ORIGIN` を vars に設定する（OAuth の resource 識別子とコールバック URL に使う）。
+4. 運営コンソールを使う場合は Cloudflare Access を設定する（下記「運営コンソール」）。
+5. `npx wrangler deploy`（本番は `--env production`。世界は `WORLD_INSTANCE` で分離される）。
+6. Claude の「カスタムコネクタ」に `https://<host>/mcp` を登録し、ログイン → ツール実行、別チャットからの再開を確認する。
 
-本番へのデプロイは人間が行う（AGENTS.md）。
+本番へのデプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。
 
 ## 特別アカウント
 
@@ -30,22 +35,33 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 
 ## 運営コンソール（/console）
 
-ブラウザーで世界の詳細（全事実・全ワールドイベント・冒険・アカウント・シナリオ在庫・機能要望・監査ログ）を読むページ。読み取り専用。公開トップページと `/api/world` は世界の概要と件数だけを返す。
+運営者がブラウザーで世界の詳細を読み、アカウントを操作するページ。公開トップページと `/api/world` は世界の概要と件数だけを返す。
 
-- Cloudflare Access で保護する。Worker も `Cf-Access-Jwt-Assertion` を検証する（署名・issuer・AUD・期限）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` が未設定なら 404 で閉じる。
+| パス | 内容 |
+|---|---|
+| `/console` | ダッシュボード: 件数、プレイ計測の要約、各項目の最新5件 |
+| `/console/play` | プレイ計測: 冒険ごとのプレイ時間・行動回数・結末・セッション数・評価、シナリオ別、spec §17.2 の目標に収まった割合 |
+| `/console/episodes` `/events` `/facts` `/scenarios` `/accounts` `/feature-requests` `/audit` | 項目ごとの一覧（事実は非公開を含む。機能要望はプレイヤー由来の信頼できない入力） |
+| `/console/accounts/:id` | アカウント詳細と操作（停止・再開・制限の追加と解除・冒険権の返却） |
+
+- **プレイ時間の数え方**: 冒険の開始と各行動の記録の間隔を足す。15 分を超える間隔は中断として数えず、別のセッションとする。冒険を始める前と最後の行動のあとは含まない。
+- **アカウント操作**: すべて理由（3〜500 文字）が必須で、監査ログに `access:<メールアドレス>` を操作者として記録する。POST は Access の検証に加えて同一オリジン（`Origin`・`Sec-Fetch-Site`）を検査する。制限の範囲は `game:play`（プレイ＝書き込みを禁止）と `all`（すべて禁止）、期限は なし / 1・3・7・30 日。冒険権の返却は上限 3。
+- **保護**: Cloudflare Access。Worker も `Cf-Access-Jwt-Assertion` を検証する（署名・issuer・AUD・期限）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` が未設定なら 404 で閉じる。`/console/*` 全体が Access の対象（パスの下位も含まれる）。
 - 設定手順（インフラ変更なので人間が行う）:
-  1. Cloudflare Zero Trust → Access → Applications で Self-hosted アプリを作成し、`mcp-quest.wagaya.org/console` を対象にする。許可ポリシーは運営者のメールアドレスだけにする。
+  1. Cloudflare Zero Trust → Access → Applications で Self-hosted アプリを作成し、`<host>/console` を対象にする。許可ポリシーは運営者のメールアドレスだけにする。
   2. アプリの Application Audience (AUD) Tag と、チームドメイン（`<team>.cloudflareaccess.com`）を `apps/game/wrangler.jsonc` の該当環境の `ACCESS_AUD`・`ACCESS_TEAM_DOMAIN` に設定してデプロイする（どちらも秘密情報ではない）。
   3. 未ログインのブラウザーで `/console` を開き、Access のログイン画面になること、ログイン後に表示されること、許可していないアカウントで拒否されることを確認する。
-- 管理 API（`/admin/*`、Bearer）とは別のパス。Access の対象に `/admin` を含めない（API が使えなくなる）。
+- 時刻は UTC 表示。共有やスクリーンショットの扱いに注意する（非公開の事実やプレイヤーの行動記録を含む）。
 
-## 管理 API
+## 管理 API（旧・Bearer）
+
+本番では `ADMIN_TOKEN` を設定していないため使えない。運営操作は運営コンソールで行う。ステージングでスクリプトから使う場合のみ。Access の対象に含めると Bearer だけでは届かなくなる（含める場合は Access のサービストークンを使う）。
 
 `Authorization: Bearer $ADMIN_TOKEN`。変更系は `reason`（3文字以上）が必須で、監査ログに記録される。`x-admin-actor` ヘッダで操作者名を残せる。
 
 | メソッド | パス | 内容 |
 |---|---|---|
-| POST | `/admin/invites` | 招待コード発行 `{maxUses?, expiresAt?}` |
+| POST | `/admin/invites` | 招待コード発行 `{maxUses?, expiresAt?}`（現在のログインでは使わない） |
 | GET | `/admin/accounts` | アカウント一覧 |
 | GET | `/admin/accounts/:id` | アカウント・制限・最近のイベント |
 | POST | `/admin/accounts/:id/suspend` | 停止（即時反映） |
@@ -63,5 +79,5 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 |---|---|
 | AI クライアントの切断・再送 | 同じ request_id の再送で保存済み結果が返る。`resume_game` で状態を再取得 |
 | 日次処理・LLM の停止 | Runtime は影響を受けない（LLM 非依存）。既存シナリオで開始・完了・再開できる |
-| 悪用 | `restrictions` で操作範囲ごとに制限、または `suspend`。いずれも次の呼び出しから即時反映 |
-| シナリオの不具合 | 修正版を `version` を上げて公開。進行中のエピソードは旧版で継続。冒険権は `refund` で返却 |
+| 悪用 | `/console/accounts/:id` から制限（範囲・期限付き）または停止。いずれも次の呼び出しから即時反映 |
+| シナリオの不具合 | 修正版を `version` を上げて公開。進行中のエピソードは旧版で継続。冒険権は `/console/accounts/:id` から返却 |

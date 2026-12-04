@@ -11,23 +11,24 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 
 | 範囲 | 状態 |
 |---|---|
-| Player MCP 16ツール（stateless Streamable HTTP） | 実装済み・ローカルで E2E 確認 |
-| OAuth（DCR + PKCE、Wagaya ID） | 初回ログインでアカウントを作成 |
+| Player MCP 16ツール（stateless Streamable HTTP） | 実装済み。本番で稼働 |
+| OAuth ゲートウェイ（DCR + PKCE、上流は Wagaya ID） | 招待なし、初回ログインでアカウントを作成 |
 | World Durable Object + SQLite、イベント・receipt・outbox | 実装済み |
 | 冒険権（1日1回付与・最大3・JST 4:00 境界） | 実装済み |
 | Scenario DSL（スキーマ・コンパイラ・実行器） | 実装済み |
-| シナリオ | 3本（ゴブリンたちの村 / 消えた薬草採り / 最後の一杯） |
-| 管理 API（招待・停止・制限・返却・監査） | 実装済み |
+| シナリオ | 5本（ゴブリンたちの村 / 消えた薬草採り / 最後の一杯 / 夜になると光る古井戸 / 嘘つきの商人） |
+| 共有世界 | 「嘘つきの商人」の決着を全プレイヤーで共有 |
+| 運営コンソール `/console`（Cloudflare Access） | ダッシュボード、プレイ計測、冒険・イベント・事実・アカウント・監査。アカウント操作（停止・制限・返却）は実装中 |
 | LLM 非依存の機械的検査（CI） | 実装済み |
-| 実機の Claude / ChatGPT での接続検証（M02） | **未検証** |
-| 人間によるプレイテスト（M15） | **未実施** |
+| 実機の Claude での接続（M02） | 確認済み（2026-11-25、ステージング）。ChatGPT は未検証 |
+| 人間によるプレイテスト（M15） | 1回実施。改修後の複数人テストは未実施 |
 
-詳細な進捗は [`ROADMAP.md`](ROADMAP.md)、次の作業は [`evolution/handoff.md`](evolution/handoff.md)。
+公開 URL: https://mcp-quest.wagaya.org （MCP は `/mcp`）。詳細な進捗と次の作業は [`ROADMAP.md`](ROADMAP.md)、作業の引き継ぎは [`evolution/handoff.md`](evolution/handoff.md)。
 
 ## 構成
 
 ```text
-apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, admin API, 公開ページ
+apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, 運営コンソール, 公開ページ
 packages/kernel/        World Kernel（状態・ルール・コマンド処理）。LLM なし・ネットワークなし
 packages/scenario-dsl/  Scenario DSL のスキーマ・コンパイラ・実行器
 world/                  初期世界（エルディア / リーフェン村）とシナリオ JSON
@@ -62,5 +63,5 @@ Claude 等の実クライアントから接続するには公開 HTTPS の URL �
 
 - [`docs/mcp-contract.md`](docs/mcp-contract.md) — ツール・行動・エラー契約
 - [`docs/scenario-dsl.md`](docs/scenario-dsl.md) — シナリオの書き方と検証項目
-- [`docs/operations.md`](docs/operations.md) — デプロイ、管理 API、障害時の対応
+- [`docs/operations.md`](docs/operations.md) — デプロイ、運営コンソール、障害時の対応
 - [`AGENTS.md`](AGENTS.md) — AI 開発エージェント向けの規約
