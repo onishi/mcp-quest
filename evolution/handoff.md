@@ -47,3 +47,12 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 確認済み: `/healthz` 200、`/api/world`、OAuth メタデータの issuer が本番ドメイン、未認証 `/mcp` は 401。
 - 未実施: 本番 `ADMIN_TOKEN` の設定（招待コード発行に必要）、本番での smoke、実クライアントからの接続。
 - ブランチ `deploy-production-custom-domain`（main 未マージ）。
+
+## 2026-12-04 追記: 公開ページの縮小と運営コンソール
+
+- 人間の依頼。ブランチ `admin-console`（main 未マージ・未デプロイ）。
+- 公開トップページと `/api/world` から、確定した事実の一覧と出来事の時系列を外し、世界の紹介・世界日・件数・遊び方だけにした（`Kernel.publicSnapshot`）。
+- `/console` に読み取り専用の運営コンソールを追加（`Kernel.consoleSnapshot`: 全事実・最新ワールドイベント 100・冒険 50・アカウント・シナリオ在庫・機能要望・監査ログ。rng_seed・エピソード状態・認証 ID は含めない）。
+- 保護は Cloudflare Access。Worker も Access JWT を検証し、`ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` 未設定なら 404（`tests/security/console-access.test.ts`）。
+- 確認済み: CI（61 件）、wrangler dev で `/`・`/api/world` が概要のみ、Access 未設定の `/console` が 404、テスト世界での描画とエスケープ。
+- 未実施: Cloudflare Access アプリの作成（人間）、AUD・チームドメインの設定、ステージング／本番での表示確認。

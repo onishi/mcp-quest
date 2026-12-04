@@ -1,9 +1,12 @@
 /**
- * Non-MCP routes: OAuth authorize UI, public world page (M17), health, and
+ * Non-MCP routes: OAuth authorize UI, public world page (M17, overview only),
+ * the operator console (/console, behind Cloudflare Access), health, and
  * the internal admin API (M13). Admin requires a bearer token and every
  * mutating admin call needs a reason, which is written to the audit log.
  */
+import { verifyAccess } from "./access.js";
 import { CALLBACK_PATH, handleAuthorize, handleCallback } from "./auth.js";
+import { consoleDenied, handleConsole } from "./console.js";
 import { type Env, worldStub } from "./env.js";
 import { escapeHtml, page } from "./html.js";
 
@@ -56,15 +59,11 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
   const res = await worldStub(env).publicSnapshot();
   const s = res.result;
   if (!res.ok || !s) return page("MCP Quest", `<h1>MCP Quest</h1><p class="error">現在、世界の情報を取得できません。プレイには影響しない場合があります。</p>`, 503);
-  const facts = s.facts.map((f) => `<li>${escapeHtml(f.text)} <span class="muted">${escapeHtml(f.established_at.slice(0, 10))}</span></li>`).join("");
-  const recent = s.recent.map((r) => `<li>${escapeHtml(String(r.summary ?? ""))} <span class="muted">${escapeHtml(r.world_day)}</span></li>`).join("");
   return page(
     "MCP Quest",
     `<h1>MCP Quest</h1>
      <p class="muted">一日一話、あなたの冒険が世界の歴史になる。</p>
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
-     <h2>世界の出来事</h2><ul class="timeline">${recent || "<li class='muted'>まだ公開された出来事はありません。</li>"}</ul>
-     <h2>確定した事実</h2><ul class="timeline">${facts}</ul>
      <section class="card"><h2>遊び方</h2>
        <p>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
        <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>
@@ -101,6 +100,10 @@ export const appHandler = {
     if (url.pathname === "/api/world" && request.method === "GET") {
       const res = await worldStub(env).publicSnapshot();
       return json(res.ok ? res.result : { error: res.error }, res.ok ? 200 : 503);
+    }
+    if (url.pathname === "/console" || url.pathname === "/console/") {
+      const access = await verifyAccess(request, env);
+      return access.ok ? handleConsole(request, env, access.identity) : consoleDenied(access.reason);
     }
     if (url.pathname.startsWith("/admin")) return handleAdmin(request, env, url);
     if (url.pathname === "/" && request.method === "GET") return publicHome(env, url);

@@ -28,6 +28,17 @@
 
 Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_account` が返す内部アカウント ID をカンマ区切りで設定すると、そのアカウントだけ冒険権の消費が免除される。
 
+## 運営コンソール（/console）
+
+ブラウザーで世界の詳細（全事実・全ワールドイベント・冒険・アカウント・シナリオ在庫・機能要望・監査ログ）を読むページ。読み取り専用。公開トップページと `/api/world` は世界の概要と件数だけを返す。
+
+- Cloudflare Access で保護する。Worker も `Cf-Access-Jwt-Assertion` を検証する（署名・issuer・AUD・期限）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` が未設定なら 404 で閉じる。
+- 設定手順（インフラ変更なので人間が行う）:
+  1. Cloudflare Zero Trust → Access → Applications で Self-hosted アプリを作成し、`mcp-quest.wagaya.org/console` を対象にする。許可ポリシーは運営者のメールアドレスだけにする。
+  2. アプリの Application Audience (AUD) Tag と、チームドメイン（`<team>.cloudflareaccess.com`）を `apps/game/wrangler.jsonc` の該当環境の `ACCESS_AUD`・`ACCESS_TEAM_DOMAIN` に設定してデプロイする（どちらも秘密情報ではない）。
+  3. 未ログインのブラウザーで `/console` を開き、Access のログイン画面になること、ログイン後に表示されること、許可していないアカウントで拒否されることを確認する。
+- 管理 API（`/admin/*`、Bearer）とは別のパス。Access の対象に `/admin` を含めない（API が使えなくなる）。
+
 ## 管理 API
 
 `Authorization: Bearer $ADMIN_TOKEN`。変更系は `reason`（3文字以上）が必須で、監査ログに記録される。`x-admin-actor` ヘッダで操作者名を残せる。

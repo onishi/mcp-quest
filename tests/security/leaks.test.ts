@@ -34,10 +34,34 @@ describe("player responses never leak server-only data", () => {
     expect(text).not.toContain("r_victory");
   });
 
-  it("the public snapshot only contains public facts", () => {
+  it("the public snapshot is an overview only: no facts, events or per-player detail", () => {
     const { kernel } = makeKernel();
-    const snap = JSON.stringify(kernel.publicSnapshot());
-    for (const secret of SECRET_STRINGS) expect(snap).not.toContain(secret);
+    const acc = newPlayer(kernel, "公開されない名前");
+    newCharacter(kernel, acc);
+    const snap = kernel.publicSnapshot();
+    expect(Object.keys(snap).sort()).toEqual(["stats", "world"]);
+    const text = JSON.stringify(snap);
+    for (const secret of SECRET_STRINGS) expect(text).not.toContain(secret);
+    for (const f of eldiaWorld.facts) expect(text).not.toContain(f.text);
+    expect(text).not.toContain("公開されない名前");
+    expect(text).not.toContain("アリア");
+  });
+
+  it("the operator console snapshot never includes rng seeds, episode state or identities", () => {
+    const { kernel, sql } = makeKernel();
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc);
+    kernel.call(acc, "start_adventure", { character_id: chr, adventure_id: "goblin_village", request_id: rid() });
+    const snap = kernel.consoleSnapshot();
+    const text = JSON.stringify(snap);
+    expect(text).not.toContain("rng_seed");
+    expect(text).not.toContain('"state"');
+    expect(text).not.toContain("subject");
+    expect(snap.episodes[0]).toMatchObject({ account_id: acc, character_name: "アリア", status: "active" });
+    expect(snap.stats).toMatchObject({ accounts: 1, characters: 1, episodes_in_progress: 1, episodes_today: 1 });
+    expect(snap.events.some((e) => e.type === "episode.started" && e.character_name === "アリア")).toBe(true);
+    // the console lists every established fact, whatever its visibility
+    expect(snap.facts.map((f) => f.id).sort()).toEqual(sql.all<{ id: string }>("SELECT id FROM facts").map((f) => f.id).sort());
   });
 
   it("tool input cannot carry an account id (identity comes from auth only)", () => {

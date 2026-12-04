@@ -26,7 +26,7 @@ import {
 } from "@mcp-quest/scenario-dsl";
 import type { ClassId, ItemDef, MonsterDef, Race, SpellDef, WorldDef } from "@mcp-quest/world";
 import { z } from "zod";
-import { KERNEL_VERSION, type Sql, migrate, one } from "./db.js";
+import { KERNEL_VERSION, type Sql, type SqlValue, migrate, one } from "./db.js";
 import { GameError } from "./errors.js";
 import {
   type CharacterSheet,
@@ -418,21 +418,80 @@ export class Kernel {
     );
   }
 
+  /** Public read model: world overview and counts only (no facts, events or per-player detail). */
   publicSnapshot() {
     return {
       world: { id: this.world.id, name: this.world.name, intro: this.world.intro, day: this.today() },
-      facts: this.sql.all<{ id: string; text: string; established_at: string }>(
-        "SELECT id, text, established_at FROM facts WHERE visibility = 'public' ORDER BY established_at DESC",
-      ),
-      recent: this.sql
-        .all<{ payload: string; world_day: string; type: string }>(
-          "SELECT payload, world_day, type FROM world_events WHERE visibility = 'public' ORDER BY seq DESC LIMIT 20",
-        )
-        .map((r) => ({ type: r.type, world_day: r.world_day, summary: (JSON.parse(r.payload) as Json).summary })),
       stats: {
         accounts: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM accounts")?.n ?? 0,
         completed_adventures: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'")?.n ?? 0,
       },
+    };
+  }
+
+  /**
+   * Operator console read model (read-only). Contains every fact and event,
+   * including private/secret ones, so it must only be served behind operator
+   * authentication. Excludes rng_seed, episode state and auth identities.
+   */
+  consoleSnapshot(limits: { events?: number; episodes?: number } = {}) {
+    const count = (q: string, ...args: SqlValue[]) => one<{ n: number }>(this.sql, q, ...args)?.n ?? 0;
+    const summaryOf = (payload: string) => {
+      try {
+        const p = JSON.parse(payload) as Json;
+        return typeof p.summary === "string" ? p.summary : null;
+      } catch {
+        return null;
+      }
+    };
+    return {
+      world: { id: this.world.id, name: this.world.name, day: this.today(), kernel_version: KERNEL_VERSION },
+      stats: {
+        accounts: count("SELECT COUNT(*) AS n FROM accounts"),
+        active_accounts: count("SELECT COUNT(*) AS n FROM accounts WHERE status = 'active'"),
+        characters: count("SELECT COUNT(*) AS n FROM entities WHERE type = 'character'"),
+        episodes_in_progress: count("SELECT COUNT(*) AS n FROM episodes WHERE status IN ('active', 'paused')"),
+        episodes_completed: count("SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'"),
+        episodes_today: count("SELECT COUNT(*) AS n FROM world_events WHERE type = 'episode.started' AND world_day = ?", this.today()),
+        queued_feature_requests: count("SELECT COUNT(*) AS n FROM feature_requests WHERE status = 'queued'"),
+      },
+      scenarios: this.sql.all<{ id: string; version: number; status: string; registered_at: string; episodes: number; completed: number }>(
+        `SELECT s.id, s.version, s.status, s.registered_at,
+           (SELECT COUNT(*) FROM episodes e WHERE e.scenario_id = s.id AND e.scenario_version = s.version) AS episodes,
+           (SELECT COUNT(*) FROM episodes e WHERE e.scenario_id = s.id AND e.scenario_version = s.version AND e.status = 'completed') AS completed
+         FROM scenarios s ORDER BY s.id, s.version DESC`,
+      ),
+      facts: this.sql.all<{ id: string; text: string; status: string; visibility: string; established_at: string }>(
+        "SELECT id, text, status, visibility, established_at FROM facts ORDER BY established_at DESC",
+      ),
+      episodes: this.sql.all<Record<string, unknown>>(
+        `SELECT e.episode_id, e.scenario_id, e.scenario_version, e.status, e.phase, e.turn, e.outcome, e.resolution_id, e.summary,
+           e.started_at, e.updated_at, e.completed_at, a.display_name AS account_name, e.account_id, c.name AS character_name,
+           r.score AS rating
+         FROM episodes e
+         LEFT JOIN accounts a ON a.account_id = e.account_id
+         LEFT JOIN entities c ON c.id = e.character_id
+         LEFT JOIN ratings r ON r.episode_id = e.episode_id
+         ORDER BY e.updated_at DESC LIMIT ?`,
+        limits.episodes ?? 50,
+      ),
+      events: this.sql
+        .all<{ seq: number; type: string; world_day: string; visibility: string; payload: string; created_at: string; account_name: string | null; character_name: string | null; episode_id: string | null }>(
+          `SELECT w.seq, w.type, w.world_day, w.visibility, w.payload, w.created_at, w.episode_id,
+             a.display_name AS account_name, c.name AS character_name
+           FROM world_events w
+           LEFT JOIN accounts a ON a.account_id = w.account_id
+           LEFT JOIN entities c ON c.id = w.character_id
+           ORDER BY w.seq DESC LIMIT ?`,
+          limits.events ?? 100,
+        )
+        .map(({ payload, ...r }) => ({ ...r, summary: summaryOf(payload) })),
+      accounts: this.sql.all<Record<string, unknown>>(
+        `SELECT a.account_id, a.display_name, a.role, a.status, a.trust_level, a.created_at, c.balance AS credits
+         FROM accounts a LEFT JOIN adventure_credits c ON c.account_id = a.account_id ORDER BY a.created_at DESC`,
+      ),
+      feature_requests: this.featureRequests(30),
+      audit: this.auditLog(30),
     };
   }
 

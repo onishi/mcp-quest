@@ -23,6 +23,10 @@ export interface Env {
   WAGAYA_CLIENT_ID?: string;
   /** Client secret (Worker Secret only; never in git, logs or responses). */
   WAGAYA_CLIENT_SECRET?: string;
+  /** Cloudflare Access team domain for the operator console, e.g. example.cloudflareaccess.com. */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Application Audience (AUD) tag of the Access application that protects /console. */
+  ACCESS_AUD?: string;
 }
 
 export interface AuthProps {
@@ -40,11 +44,24 @@ export interface WorldApi {
   publicSnapshot(): Promise<
     RpcResult<{
       world: { id: string; name: string; intro: string; day: string };
-      facts: Array<{ id: string; text: string; established_at: string }>;
-      recent: Array<{ type: string; world_day: string; summary: unknown }>;
       stats: { accounts: number; completed_adventures: number };
     }>
   >;
+  /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
+  consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
+}
+
+type Row = Record<string, string | number | null>;
+export interface ConsoleSnapshot {
+  world: { id: string; name: string; day: string; kernel_version: string };
+  stats: Record<string, number>;
+  scenarios: Row[];
+  facts: Array<{ id: string; text: string; status: string; visibility: string; established_at: string }>;
+  episodes: Row[];
+  events: Row[];
+  accounts: Row[];
+  feature_requests: Row[];
+  audit: Row[];
 }
 
 export function worldStub(env: Env): WorldApi {

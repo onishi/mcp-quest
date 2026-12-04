@@ -120,4 +120,9 @@ export class WorldDO extends DurableObject<Env> {
   publicSnapshot() {
     return this.wrap(() => this.kernel.publicSnapshot());
   }
+
+  // Operator console read model (the Worker serves it only after Cloudflare Access verification)
+  consoleSnapshot() {
+    return this.wrap(() => this.kernel.consoleSnapshot());
+  }
 }
