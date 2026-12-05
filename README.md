@@ -16,7 +16,7 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 | World Durable Object + SQLite、イベント・receipt・outbox | 実装済み |
 | 冒険権（1日1回付与・最大3・JST 4:00 境界） | 実装済み |
 | Scenario DSL（スキーマ・コンパイラ・実行器） | 実装済み |
-| シナリオ | 5本（ゴブリンたちの村 / 消えた薬草採り / 最後の一杯 / 夜になると光る古井戸 / 嘘つきの商人） |
+| シナリオ | 6本（ゴブリンたちの村 / 消えた薬草採り / 最後の一杯 / 夜になると光る古井戸 / 嘘つきの商人 / 鐘の鳴らない教会） |
 | 共有世界 | 「嘘つきの商人」の決着を全プレイヤーで共有 |
 | 運営コンソール `/console`（Cloudflare Access） | ダッシュボード、プレイ計測、冒険・イベント・事実・アカウント・監査。アカウント操作（停止・制限・返却、監査付き） |
 | LLM 非依存の機械的検査（CI） | 実装済み |
@@ -63,5 +63,7 @@ Claude 等の実クライアントから接続するには公開 HTTPS の URL �
 
 - [`docs/mcp-contract.md`](docs/mcp-contract.md) — ツール・行動・エラー契約
 - [`docs/scenario-dsl.md`](docs/scenario-dsl.md) — シナリオの書き方と検証項目
+- [`docs/scenario-authoring.md`](docs/scenario-authoring.md) — シナリオの企画とチェックリスト、成績表の読み方
+- [`docs/phase2-design.md`](docs/phase2-design.md) — フェーズ2の設計と決定事項
 - [`docs/operations.md`](docs/operations.md) — デプロイ、運営コンソール、障害時の対応
 - [`AGENTS.md`](AGENTS.md) — AI 開発エージェント向けの規約
