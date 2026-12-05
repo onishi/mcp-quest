@@ -61,6 +61,21 @@ function withHeaders(res: Response, headers: Headers): Response {
   return res;
 }
 
+/**
+ * Why a consent / upstream transaction was refused, for the operator log and
+ * an actionable message. The library's descriptions carry no secrets (no
+ * handle, cookie or token values).
+ */
+export function transactionFailure(e: unknown, step: "consent" | "callback"): { log: string; message: string } {
+  const description = e instanceof Error ? String((e as Error & { description?: string }).description ?? e.message) : String(e);
+  const log = `${step} rejected: ${description}`.slice(0, 300);
+  if (/not started in this browser|different browser session/i.test(description))
+    return { log, message: "この接続は別のブラウザー（またはプライベートウィンドウ）で始められたか、Cookie が届きませんでした。AI クライアントから接続を始めたのと同じブラウザーで開いてください。" };
+  if (/expired or was already used/i.test(description))
+    return { log, message: "この画面の有効期限（10 分）が切れたか、すでに一度送信されています。" };
+  return { log, message: step === "consent" ? "フォームの有効期限が切れました。" : "ログインの有効期限が切れたか、別のブラウザーで開かれました。" };
+}
+
 function errorPage(message: string, status = 400): Response {
   return page("エラー", `<h1>接続できませんでした</h1><p class="error">${escapeHtml(message)}</p><p class="muted">AIクライアントから接続をやり直してください。</p>`, status);
 }
@@ -79,7 +94,12 @@ async function consentPage(env: Env, authReq: AuthRequest): Promise<Response> {
       <button type="submit">Wagaya ID で MCP Quest に接続</button>
     </form>
     <form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}"><input type="hidden" name="mode" value="deny"><button class="secondary" type="submit">拒否する</button></form>`;
-  return withHeaders(page("MCP Quest に接続", body), headers);
+  // Disable both buttons after the first submit: the consent transaction is
+  // single-use, so a double click would show an "expired" error.
+  const guard = `document.querySelectorAll("form").forEach((f) => f.addEventListener("submit", () => {
+    document.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  }));`;
+  return withHeaders(page("MCP Quest に接続", body, 200, guard), headers);
 }
 
 // ------------------------------------------------------------ completion
@@ -121,8 +141,10 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
     try {
       const denied = await env.OAUTH_PROVIDER.denyConsent(request, handle);
       return new Response(null, { status: 302, headers: denied.headers });
-    } catch {
-      return errorPage("フォームの有効期限が切れました。");
+    } catch (e) {
+      const f = transactionFailure(e, "consent");
+      console.warn(f.log);
+      return errorPage(f.message);
     }
   }
 
@@ -131,8 +153,10 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
   let approved: Awaited<ReturnType<Env["OAUTH_PROVIDER"]["approveConsent"]>>;
   try {
     approved = await env.OAUTH_PROVIDER.approveConsent(request, handle, { scope: GAME_SCOPES });
-  } catch {
-    return errorPage("フォームの有効期限が切れました。");
+  } catch (e) {
+    const f = transactionFailure(e, "consent");
+    console.warn(f.log);
+    return errorPage(f.message);
   }
   const authReq = approved.request;
 
@@ -165,8 +189,10 @@ export async function handleCallback(request: Request, env: Env): Promise<Respon
   let resumed: Awaited<ReturnType<typeof env.OAUTH_PROVIDER.finishUpstream<{ verifier: string; nonce: string }>>>;
   try {
     resumed = await env.OAUTH_PROVIDER.finishUpstream<{ verifier: string; nonce: string }>(request);
-  } catch {
-    return errorPage("ログインの有効期限が切れたか、別のブラウザーで開かれました。");
+  } catch (e) {
+    const f = transactionFailure(e, "callback");
+    console.warn(f.log);
+    return errorPage(f.message);
   }
   const { request: authReq, data, headers } = resumed;
   const current = new URL(request.url);
