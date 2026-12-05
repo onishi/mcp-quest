@@ -72,3 +72,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - フェーズ1-3 運営操作: ブランチ `console-operations`（main 未取り込み・未デプロイ）。`/console/accounts/:id` で停止・再開・制限・解除・冒険権返却。理由必須、操作者は `access:<email>`、POST は Access JWT + 同一オリジン検査。Kernel は変更なし（既存の管理操作を World DO の `admin` RPC 経由で呼ぶ）。テスト `tests/security/console-ops.test.ts`（CSRF 拒否、他アカウントの制限解除の拒否、監査記録）。
 - 文書更新: README（現状表）、ROADMAP（M03・M13・M15・M17、フェーズ1の進捗表）、docs/operations.md（環境ごとの Secret、コンソールのページと操作、旧管理 API の位置付け、デプロイ手順）。
 - 次: `console-operations` の人間レビュー → 取り込み → 本番で操作確認（テスト用アカウントで停止・再開など）。その後フェーズ1-4 smoke の作り直し。フェーズ1-2 の複数人プレイテストは人間が実施。
+- 2026-12-05 追記: 人間がレビューし `console-operations` を main に取り込み、ステージング・本番にデプロイ（本番 `98a84d7a`）。確認済み: 本番 `/healthz`・`/api/world` 200、未認証 `/mcp` 401、未ログインの `/console/accounts/:id` GET・POST とも Access へ 302、ステージングの `/console/*` は 404。未確認: ブラウザーでの実操作（フォーム送信、Origin、操作後の戻り）。
