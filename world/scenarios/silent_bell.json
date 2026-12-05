@@ -1,0 +1,1283 @@
+{
+  "id": "silent_bell",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "鐘の鳴らない教会",
+  "kind": "drama",
+  "difficulty": 1,
+  "targetTurns": 12,
+  "maxTurns": 20,
+  "region": "riefen",
+  "hook": "光の教会の神官アランが、困ったように鐘楼を見上げていた。「三日後の収穫祭で、長老が鐘を鳴らしてほしいと仰るのです。十年ぶりに。……ですが鐘楼の梯子は朽ちていて、それに、鐘には鳴らすための舌がないのです。手を貸していただけませんか」",
+  "publicSummary": "十年鳴っていない教会の鐘を、収穫祭までに鳴らす。村の人々のわだかまりをほどく、短い人間ドラマ。",
+  "gmNotes": "十年前の嵐の夜、アランは鐘を打ち鳴らして村に危険を知らせ、そのとき鐘の舌にひびが入った。アランは舌を外して鍛冶師ブランに修理を頼んだが、その冬に重い病に伏せ、教会の蓄えは薬代に消えた。代金を払えないことを恥じたアランは鍛冶屋に足を向けられなくなり、ブランは『神官は俺の仕事が気に入らなかった』と思い込んだ。修理済みの舌は十年間、鍛冶屋の奥の棚で布にくるまれている。鐘楼にはメンフクロウの一家が巣を作っており、雛がいる。今鳴らせば親鳥は巣を捨てる。誤解を解く・代金を払う・こっそり持ち出す・舌なしで叩く、のいずれでも鐘は鳴らせる。雛のために鐘を待つという選択もある。",
+  "tags": [
+    "drama",
+    "festival",
+    "beginner"
+  ],
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_father_alan",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_why",
+      "text": "鐘が十年鳴らなかった理由を知る",
+      "required": false,
+      "doneWhen": {
+        "clue": "c_crack_story"
+      }
+    },
+    {
+      "id": "o_bell",
+      "text": "収穫祭の鐘をどうするか決着をつける",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "bell_rung"
+          },
+          {
+            "flag": "bell_postponed"
+          },
+          {
+            "flag": "struck_once"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "chapel",
+  "nodes": [
+    {
+      "id": "chapel",
+      "name": "光の教会",
+      "location": "loc_chapel",
+      "description": "小さな礼拝堂。祭壇の脇から鐘楼へ続く梯子は、途中の段がいくつも抜け落ちている。天井の穴から垂れた鐘の綱は、手の届かない高さで千切れていた。",
+      "targets": [
+        {
+          "id": "alan",
+          "name": "神官アラン",
+          "kind": "npc",
+          "entity": "npc_father_alan",
+          "description": "穏やかな中年の神官。鐘の話になると、少しだけ目を逸らす。"
+        },
+        {
+          "id": "ladder",
+          "name": "朽ちた梯子",
+          "kind": "feature",
+          "description": "鐘楼へ続く木の梯子。足をかければ折れそうな段がいくつもある。"
+        },
+        {
+          "id": "stair_door",
+          "name": "鐘楼の石段の扉",
+          "kind": "feature",
+          "description": "礼拝堂の裏手にある小さな鉄の扉。外側から錠が下ろされている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "belfry",
+          "label": "鐘楼に上がる",
+          "requires": {
+            "flag": "belfry_open"
+          },
+          "lockedText": "梯子は今にも崩れそうで、裏手の石段の扉には錠が下りている。登る方法を考える必要がある。"
+        },
+        {
+          "to": "square",
+          "label": "村の広場へ行く"
+        },
+        {
+          "to": "smithy",
+          "label": "ブランの鍛冶屋へ行く"
+        }
+      ]
+    },
+    {
+      "id": "belfry",
+      "name": "鐘楼",
+      "location": "loc_chapel",
+      "description": "風の吹き抜ける狭い鐘楼。青銅の鐘が静かに吊られている。梁の隅には藁と羽毛が積もり、暗がりから小さな寝息のような音が聞こえる。",
+      "targets": [
+        {
+          "id": "bell",
+          "name": "青銅の鐘",
+          "kind": "object",
+          "description": "人の背丈ほどもある古い鐘。内側を覗くと、舌を吊るす鉤だけが残っている。"
+        },
+        {
+          "id": "owl_nest",
+          "name": "梁の隅の巣",
+          "kind": "feature",
+          "description": "藁と羽毛を集めた巣。白い顔の鳥が、じっとこちらを見ている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "chapel",
+          "label": "礼拝堂へ降りる"
+        }
+      ]
+    },
+    {
+      "id": "square",
+      "name": "村の広場",
+      "location": "loc_square",
+      "description": "収穫祭の飾りつけが始まった広場。麦の穂を編んだ輪が家々の軒に下がり、長老ウェンが若者たちに指図している。薬草籠を抱えたトビが、その横で飾りを手伝っていた。",
+      "targets": [
+        {
+          "id": "wen",
+          "name": "長老ウェン",
+          "kind": "npc",
+          "entity": "npc_old_wen",
+          "description": "白い顎髭の老人。今年の祭りを楽しみにしている。"
+        },
+        {
+          "id": "tobi",
+          "name": "トビ",
+          "kind": "npc",
+          "entity": "npc_tobi",
+          "description": "薬草採りの少年。森や生き物のことに詳しい。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "chapel",
+          "label": "教会へ戻る"
+        },
+        {
+          "to": "smithy",
+          "label": "ブランの鍛冶屋へ行く"
+        }
+      ]
+    },
+    {
+      "id": "smithy",
+      "name": "ブランの鍛冶屋",
+      "location": "loc_smithy",
+      "description": "炉の火が赤々と燃える鍛冶場。槌の音の合間に、ドワーフの鍛冶師ブランがこちらをじろりと見た。奥の棚には、布にくるまれた品がいくつも埃をかぶっている。",
+      "targets": [
+        {
+          "id": "bran",
+          "name": "鍛冶師ブラン",
+          "kind": "npc",
+          "entity": "npc_bran",
+          "description": "腕は確かだが口の悪いドワーフ。教会の名を出すと、槌を握る手に力がこもる。"
+        },
+        {
+          "id": "back_shelf",
+          "name": "奥の棚",
+          "kind": "object",
+          "description": "引き取り手のない品が並ぶ棚。どれも丁寧に油を引かれ、布でくるまれている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "chapel",
+          "label": "教会へ戻る"
+        },
+        {
+          "to": "square",
+          "label": "村の広場へ行く"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_ten_years",
+      "text": "鐘が最後に鳴ったのは十年前の嵐の夜。アランが鐘を打ち鳴らして村に危険を知らせ、川の氾濫から皆を救った。それきり鐘は沈黙している。"
+    },
+    {
+      "id": "c_hook",
+      "text": "鐘の内側の鉤には、留め金を丁寧に外した跡がある。舌は壊れて落ちたのではなく、誰かが外して持ち出したのだ。"
+    },
+    {
+      "id": "c_crack_story",
+      "text": "嵐の夜に鐘の舌にひびが入り、アランは自ら外してブランに修理を頼んだ。だが、それきり受け取りに行っていない。"
+    },
+    {
+      "id": "c_winter",
+      "text": "嵐のあとの冬、アランは重い病に伏せ、教会の蓄えはすべて薬代に消えた。修理の代金を払えないことを、アランは誰にも言えずにいた。"
+    },
+    {
+      "id": "c_bran_pride",
+      "text": "ブランは十年前に舌の修理を終えていた。神官が取りに来ないのは、ドワーフの仕事が気に入らなかったからだと思い込んでいる。"
+    },
+    {
+      "id": "c_clapper",
+      "text": "奥の棚の布包みの中身は、ひびを継いで磨き上げられた鐘の舌だった。札には『教会』とだけ刻まれている。"
+    },
+    {
+      "id": "c_owls",
+      "text": "鐘楼の巣はメンフクロウの一家のもので、雛が三羽いる。トビによれば、巣立ちまであと半月。今、頭の上で鐘が鳴れば、親鳥は巣を捨ててしまう。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "festival",
+      "name": "収穫祭まで",
+      "max": 5,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "広場から笛の音が聞こえ始めた。収穫祭の前夜祭だ。鐘をどうするか、もう決めなければならない。"
+        },
+        {
+          "op": "set_flag",
+          "id": "festival_eve"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_alan_first",
+      "action": "talk",
+      "target": "alan",
+      "when": {
+        "not": {
+          "clue": "c_ten_years"
+        }
+      },
+      "once": true,
+      "text": "「最後に鳴らしたのは十年前の嵐の夜です。川があふれそうで、夢中で打ち鳴らしました。……それきりです」アランはそこで言葉を切り、鐘楼を見上げた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ten_years"
+        }
+      ]
+    },
+    {
+      "id": "t_alan_key",
+      "action": "talk",
+      "target": "alan",
+      "when": {
+        "all": [
+          {
+            "clue": "c_ten_years"
+          },
+          {
+            "not": {
+              "flag": "belfry_open"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "text": "「裏の石段の鍵です。嵐の後、あそこにはなるべく上がらないようにしていました」アランは小さな鉄の鍵を差し出した。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "belfry_open"
+        }
+      ]
+    },
+    {
+      "id": "t_alan_truth",
+      "action": "attempt",
+      "target": "alan",
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_crack_story"
+        }
+      },
+      "gmHint": "アランが言葉を濁す理由を探る・正直に話してほしいと頼む・舌の行方を尋ねる",
+      "accepts": [
+        {
+          "skill": "insight",
+          "difficulty": 10
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 11
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_crack_story"
+        }
+      ],
+      "successText": "アランは長く息を吐いた。「舌にひびが入ったので、私が外してブランさんに修理をお願いしたのです。……それきり、取りに行けていません。恥ずかしい話です」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "「祭りの準備がありますので」アランは穏やかに微笑み、話を切り上げた。"
+    },
+    {
+      "id": "t_alan_hook",
+      "action": "talk",
+      "target": "alan",
+      "when": {
+        "all": [
+          {
+            "clue": "c_hook"
+          },
+          {
+            "not": {
+              "clue": "c_crack_story"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "text": "鉤の跡のことを伝えると、アランは観念したように目を伏せた。「ええ、外したのは私です。ひびが入って、ブランさんに修理をお願いして……それきり、取りに行けていないのです」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_crack_story"
+        }
+      ]
+    },
+    {
+      "id": "t_alan_reconcile",
+      "action": "interact",
+      "target": "alan",
+      "option": "tell_alan",
+      "label": "ブランが十年待っていたことをアランに伝える",
+      "when": {
+        "all": [
+          {
+            "flag": "bran_softened"
+          },
+          {
+            "not": {
+              "flag": "reconciled"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "text": "話を聞いたアランは、しばらく黙って祭壇の灯を見つめていた。「……私は、あの方に謝りに行かなければなりませんね」その夕方、アランは十年ぶりに鍛冶屋の戸を叩いた。二人が何を話したのかは分からない。ただ、戻ってきたブランは黙って鐘の舌を担ぎ、鐘楼に上がっていった。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "reconciled"
+        },
+        {
+          "op": "set_flag",
+          "id": "clapper_installed"
+        },
+        {
+          "op": "set_flag",
+          "id": "belfry_open"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_father_alan",
+          "delta": 5
+        },
+        {
+          "op": "relation",
+          "npc": "npc_bran",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_alan_postpone",
+      "action": "interact",
+      "target": "alan",
+      "option": "postpone",
+      "label": "雛の巣立ちまで鐘を待とうとアランに提案する",
+      "when": {
+        "clue": "c_owls"
+      },
+      "once": true,
+      "text": "フクロウの雛のことを話すと、アランは目を細めた。「十年待ったのです。あと半月くらい、どうということはありません。……祭りの日には、皆で鐘楼を見上げることにしましょう」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "bell_postponed"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_father_alan",
+          "delta": 3
+        },
+        {
+          "op": "relation",
+          "npc": "npc_tobi",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_ladder_rope",
+      "action": "use_item",
+      "item": "rope",
+      "target": "ladder",
+      "once": true,
+      "text": "抜けた段のところにロープを渡して結び、手すり代わりにした。これなら慎重に登れる。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "belfry_open"
+        }
+      ]
+    },
+    {
+      "id": "t_ladder_climb",
+      "action": "attempt",
+      "target": "ladder",
+      "when": {
+        "not": {
+          "flag": "belfry_open"
+        }
+      },
+      "gmHint": "朽ちた梯子を慎重に登る・壁の出っ張りを伝う・段を補強してから登る",
+      "accepts": [
+        {
+          "skill": "acrobatics",
+          "difficulty": 10
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 11
+        },
+        {
+          "skill": "perception",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "belfry_open"
+        }
+      ],
+      "successText": "体重のかけ方を選びながら一段ずつ登り、鐘楼の床に手をかけた。",
+      "onFailure": [
+        {
+          "op": "damage",
+          "amount": "1d3"
+        },
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "足をかけた段が乾いた音を立てて折れ、あなたは床に尻もちをついた。"
+    },
+    {
+      "id": "t_ladder_look",
+      "action": "investigate",
+      "target": "ladder",
+      "once": true,
+      "text": "抜け落ちた段は古く、腐って崩れたものだ。梯子を登るなら、ロープで手すりを作るか、慎重に体重を散らす必要がある。裏手の石段なら安全だろうが、扉には錠が下りている。"
+    },
+    {
+      "id": "t_stair_pick",
+      "action": "use_item",
+      "item": "thieves_tools",
+      "target": "stair_door",
+      "once": true,
+      "check": {
+        "skill": "acrobatics",
+        "difficulty": 10
+      },
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "belfry_open"
+        }
+      ],
+      "successText": "錆びた錠は細工道具に素直に応えた。石段が鐘楼へと続いている。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "錆が詰まっていて、思うように回らない。"
+    },
+    {
+      "id": "t_stair_look",
+      "action": "investigate",
+      "target": "stair_door",
+      "once": true,
+      "text": "錠は古いが手入れはされている。鍵を持っているのは神官だけだろう。",
+      "effects": []
+    },
+    {
+      "id": "t_bell_look",
+      "action": "investigate",
+      "target": "bell",
+      "once": true,
+      "text": "鐘の内側を覗くと、舌を吊るす鉤だけが残っている。留め金はきれいに外されていた。壊れて落ちたのではない。誰かが外したのだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_hook"
+        }
+      ]
+    },
+    {
+      "id": "t_bell_install",
+      "action": "use_item",
+      "item": "bell_clapper",
+      "target": "bell",
+      "when": {
+        "not": {
+          "flag": "clapper_installed"
+        }
+      },
+      "check": {
+        "skill": "athletics",
+        "difficulty": 9
+      },
+      "onSuccess": [
+        {
+          "op": "take_item",
+          "item": "bell_clapper",
+          "qty": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "clapper_installed"
+        }
+      ],
+      "successText": "重い舌を鉤に掛け、留め金を締めた。鐘が小さく揺れ、かすかに唸った。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "舌は思った以上に重く、鉤に掛ける前に腕が震えた。もう一度だ。"
+    },
+    {
+      "id": "t_bell_ring",
+      "action": "interact",
+      "target": "bell",
+      "option": "ring",
+      "label": "鐘を鳴らす",
+      "when": {
+        "all": [
+          {
+            "flag": "clapper_installed"
+          },
+          {
+            "not": {
+              "flag": "bell_postponed"
+            }
+          },
+          {
+            "flag": "owls_safe"
+          }
+        ]
+      },
+      "once": true,
+      "text": "鐘を大きく揺らす。一瞬の静けさのあと、深い音が鐘楼を震わせ、村じゅうに広がっていった。軒下の籠の中で、フクロウの親子は身を寄せ合ったまま動かない。広場で誰かが歓声を上げる。十年ぶりの鐘の音だった。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "bell_rung"
+        }
+      ]
+    },
+    {
+      "id": "t_bell_ring_owls",
+      "action": "interact",
+      "target": "bell",
+      "option": "ring",
+      "label": "鐘を鳴らす",
+      "when": {
+        "all": [
+          {
+            "flag": "clapper_installed"
+          },
+          {
+            "not": {
+              "flag": "bell_postponed"
+            }
+          },
+          {
+            "not": {
+              "flag": "owls_safe"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "text": "鐘を大きく揺らす。深い音が鐘楼を震わせ、村じゅうに広がっていった。十年ぶりの鐘の音だ。その瞬間、梁の隅から白い影が二つ飛び出し、空へ消えていった。残された巣の中で、雛たちが細い声で鳴いている。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "bell_rung"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_tobi",
+          "delta": -3
+        }
+      ]
+    },
+    {
+      "id": "t_bell_strike",
+      "action": "attempt",
+      "target": "bell",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "clapper_installed"
+        }
+      },
+      "gmHint": "舌がないまま、槌や杖で鐘を外から叩いて鳴らす",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 12
+        },
+        {
+          "skill": "lore",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "struck_once"
+        }
+      ],
+      "successText": "手近な木槌を振りかぶり、鐘の縁を打った。鈍く、それでも確かな音が一度だけ村に響いた。",
+      "onFailure": [
+        {
+          "op": "damage",
+          "amount": "1"
+        },
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "打った手が痺れただけで、鐘は低く唸るばかりだった。"
+    },
+    {
+      "id": "t_nest_look",
+      "action": "investigate",
+      "target": "owl_nest",
+      "once": true,
+      "text": "白いハート形の顔の鳥が、身じろぎもせずにこちらを見ている。羽毛の下から、小さな頭が三つ覗いた。雛だ。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "saw_owls"
+        }
+      ]
+    },
+    {
+      "id": "t_nest_move",
+      "action": "attempt",
+      "target": "owl_nest",
+      "once": true,
+      "when": {
+        "clue": "c_owls"
+      },
+      "gmHint": "巣を鐘から離れた軒下へそっと移す・巣箱を作って移す・親鳥を驚かさないよう静かに作業する",
+      "accepts": [
+        {
+          "skill": "medicine",
+          "difficulty": 11
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 11
+        },
+        {
+          "skill": "perception",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "owls_safe"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_tobi",
+          "delta": 3
+        }
+      ],
+      "successText": "トビに教わったとおり、巣を藁ごと籠に移し、鐘から離れた軒下に据えた。親鳥はしばらく首を傾げていたが、やがて籠の縁に降り立った。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "手を伸ばした途端、親鳥が鋭く鳴いて羽を広げた。今は近づかない方がいい。"
+    },
+    {
+      "id": "t_wen",
+      "action": "talk",
+      "target": "wen",
+      "once": true,
+      "text": "「十年前の嵐の夜、アランが鐘を打ち鳴らしてくれなんだら、川沿いの家は皆流されておった。あれ以来、あの男は鐘の話をせん。……その冬は、ひどく患っておったからのう」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ten_years"
+        },
+        {
+          "op": "set_flag",
+          "id": "heard_winter"
+        }
+      ]
+    },
+    {
+      "id": "t_wen_winter",
+      "action": "talk",
+      "target": "wen",
+      "when": {
+        "flag": "heard_winter"
+      },
+      "once": true,
+      "text": "長老は飾りの指図の合間に、声を落とした。「教会の蓄えは、みな薬代に消えたと聞く。あの男は誰にも借りを作りたがらん。鍛冶屋にも、何か払いそびれておるのかもしれんな」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_winter"
+        },
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_tobi",
+      "action": "talk",
+      "target": "tobi",
+      "when": {
+        "flag": "saw_owls"
+      },
+      "once": true,
+      "text": "「鐘楼のフクロウ？　メンフクロウだよ、きっと！　雛がいるなら、巣立ちまであと半月くらい。今、すぐ上で鐘がガーンって鳴ったら、親は逃げちゃうよ。巣を軒下に移せば大丈夫かもしれないけど……そーっとね」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_owls"
+        }
+      ]
+    },
+    {
+      "id": "t_tobi_chat",
+      "action": "talk",
+      "target": "tobi",
+      "when": {
+        "not": {
+          "flag": "saw_owls"
+        }
+      },
+      "once": true,
+      "text": "「教会の鐘、鳴るの？　僕、鳴ってるの聞いたことないんだ！　あ、でも鐘楼って夜になると、ホーホーって声がするんだよ」",
+      "effects": []
+    },
+    {
+      "id": "t_bran_first",
+      "action": "talk",
+      "target": "bran",
+      "when": {
+        "not": {
+          "clue": "c_bran_pride"
+        }
+      },
+      "once": true,
+      "text": "「教会だぁ？」ブランは槌を置いた。「十年前に預かった鐘の舌なら、とっくに直してある。取りに来ねえのは向こうだ。ドワーフの仕事なんぞ気に入らなかったんだろうよ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_bran_pride"
+        }
+      ]
+    },
+    {
+      "id": "t_bran_winter",
+      "action": "interact",
+      "target": "bran",
+      "option": "tell_winter",
+      "label": "アランが病で代金を払えず、恥じていたことを伝える",
+      "when": {
+        "all": [
+          {
+            "clue": "c_winter"
+          },
+          {
+            "clue": "c_bran_pride"
+          }
+        ]
+      },
+      "once": true,
+      "text": "ブランはしばらく炉の火を見つめていた。「……あの冬か。神官が寝込んでたのは知ってた。金のことなんざ、一言言やあ済んだもんを」彼は奥の棚から布包みを下ろし、埃を払った。「代金はいらねえ。だが、取りに来るのはあいつ本人だ。そう伝えろ」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "bran_softened"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_clapper"
+        }
+      ]
+    },
+    {
+      "id": "t_bran_persuade",
+      "action": "attempt",
+      "target": "bran",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_bran_pride"
+          },
+          {
+            "not": {
+              "flag": "bran_softened"
+            }
+          },
+          {
+            "not": {
+              "hasItem": "bell_clapper"
+            }
+          }
+        ]
+      },
+      "gmHint": "神官にも事情があったはずだと説く・祭りのために舌を譲ってほしいと頼む",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 14
+        },
+        {
+          "skill": "insight",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "bran_softened"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_clapper"
+        }
+      ],
+      "successText": "「……ちっ。祭りに鐘がねえのは、確かに寂しいわな」ブランは奥の棚から布包みを下ろした。「代金はいらねえ。だが、取りに来るのは神官本人だ」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "「余所者が口を出すこっちゃねえ」ブランは槌を振るい始めた。"
+    },
+    {
+      "id": "t_bran_pay",
+      "action": "interact",
+      "target": "bran",
+      "option": "pay",
+      "label": "修理の代金20ゴールドを肩代わりして舌を受け取る",
+      "when": {
+        "all": [
+          {
+            "clue": "c_bran_pride"
+          },
+          {
+            "goldGte": 20
+          },
+          {
+            "not": {
+              "hasItem": "bell_clapper"
+            }
+          },
+          {
+            "not": {
+              "flag": "clapper_installed"
+            }
+          },
+          {
+            "not": {
+              "flag": "bran_softened"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "text": "「金さえ払えば文句はねえ」ブランは布包みを放ってよこした。ずしりと重い。受け取るとき、彼は小さく付け加えた。「……神官に、達者でいろと言っとけ」",
+      "effects": [
+        {
+          "op": "gold",
+          "amount": -20
+        },
+        {
+          "op": "give_item",
+          "item": "bell_clapper",
+          "qty": 1
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_clapper"
+        }
+      ]
+    },
+    {
+      "id": "t_shelf_look",
+      "action": "investigate",
+      "target": "back_shelf",
+      "once": true,
+      "text": "札のついた布包みが並んでいる。その一つに『教会』と刻まれた札があった。形からすると、大きな鐘の舌だ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_clapper"
+        }
+      ]
+    },
+    {
+      "id": "t_shelf_take",
+      "action": "attempt",
+      "target": "back_shelf",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "hasItem": "bell_clapper"
+            }
+          },
+          {
+            "not": {
+              "flag": "clapper_installed"
+            }
+          },
+          {
+            "not": {
+              "flag": "bran_softened"
+            }
+          }
+        ]
+      },
+      "gmHint": "ブランが炉に向かっている隙に布包みを持ち出す・用事を装って奥へ入る",
+      "accepts": [
+        {
+          "skill": "stealth",
+          "difficulty": 12
+        },
+        {
+          "skill": "deception",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "give_item",
+          "item": "bell_clapper",
+          "qty": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "clapper_taken"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_bran",
+          "delta": -5
+        }
+      ],
+      "successText": "槌の音に紛れて布包みを抱え、戸口を出た。ずしりと重い。背中に、炉の熱とは違う何かを感じた。",
+      "onFailure": [
+        {
+          "op": "relation",
+          "npc": "npc_bran",
+          "delta": -3
+        },
+        {
+          "op": "advance_clock",
+          "id": "festival",
+          "amount": 1
+        }
+      ],
+      "failureText": "「おい、何してやがる」ブランの太い声が飛んだ。あなたは慌てて手を引っ込めた。"
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_alan_eyes",
+      "text": "鐘の話をするたび、アランの視線が一瞬だけ鍛冶屋の方角へ逸れる。",
+      "when": {
+        "node": "chapel"
+      },
+      "until": {
+        "clue": "c_crack_story"
+      }
+    },
+    {
+      "id": "h_ladder",
+      "text": "梯子の脇に、古いロープの切れ端が落ちている。誰かが以前、手すりを作ろうとしたのかもしれない。",
+      "when": {
+        "node": "chapel"
+      },
+      "until": {
+        "flag": "belfry_open"
+      }
+    },
+    {
+      "id": "h_hoot",
+      "text": "鐘楼の暗がりから、ホー、と低い声がした。",
+      "when": {
+        "node": "belfry"
+      },
+      "until": {
+        "flag": "saw_owls"
+      }
+    },
+    {
+      "id": "h_tobi",
+      "text": "そういえば、生き物のことなら広場で飾りを手伝っていたトビが詳しそうだ。",
+      "when": {
+        "all": [
+          {
+            "flag": "saw_owls"
+          },
+          {
+            "not": {
+              "clue": "c_owls"
+            }
+          }
+        ]
+      },
+      "until": {
+        "clue": "c_owls"
+      }
+    },
+    {
+      "id": "h_wen",
+      "text": "長老ウェンが、教会の方を見ながら独り言のように呟く。「あの冬のことを、まだ気に病んでおるのかのう」",
+      "when": {
+        "node": "square"
+      },
+      "until": {
+        "clue": "c_winter"
+      }
+    },
+    {
+      "id": "h_bran",
+      "text": "ブランが槌を振るう合間に、奥の棚の布包みへちらりと目をやった。",
+      "when": {
+        "node": "smithy"
+      },
+      "until": {
+        "clue": "c_clapper"
+      }
+    },
+    {
+      "id": "h_eve",
+      "text": "前夜祭の灯が広場にともり始めた。鐘を鳴らすのか、待つのか。",
+      "when": {
+        "flag": "festival_eve"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "bell_rung"
+          },
+          {
+            "flag": "bell_postponed"
+          }
+        ]
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_postponed",
+      "when": {
+        "flag": "bell_postponed"
+      },
+      "outcome": "success",
+      "title": "巣立ちを待つ鐘",
+      "epilogue": "収穫祭の日、鐘は鳴らなかった。けれど村人たちは鐘楼を見上げ、梁の隅から顔を出すフクロウの雛に手を振った。半月後の静かな夕暮れ、巣立ちを見届けたアランが鳴らした鐘の音を、村の誰もが足を止めて聞いた。",
+      "rewards": {
+        "xp": 45,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_belfry_owls"
+        }
+      ]
+    },
+    {
+      "id": "r_reconciled",
+      "when": {
+        "all": [
+          {
+            "flag": "bell_rung"
+          },
+          {
+            "flag": "reconciled"
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "十年ぶりの鐘",
+      "epilogue": "収穫祭の朝、十年ぶりの鐘が村に響いた。鐘楼の下では、神官アランと鍛冶師ブランが並んで空を見上げていた。祭りの夜、二人が眠れる竜亭で同じ卓を囲んでいたと、ヒルダが村じゅうに触れ回った。",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_chapel_bell_rings"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_alan_bran_reconciled"
+        }
+      ]
+    },
+    {
+      "id": "r_rung",
+      "when": {
+        "flag": "bell_rung"
+      },
+      "outcome": "success",
+      "title": "収穫祭の鐘",
+      "epilogue": "収穫祭の朝、鐘は十年ぶりに鳴り響き、村人たちは歓声を上げた。アランは深く頭を下げて礼を言った。ただ、鍛冶屋の前を通るとき、彼はまだ少しだけ足を速める。",
+      "rewards": {
+        "xp": 40,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_chapel_bell_rings"
+        }
+      ]
+    },
+    {
+      "id": "r_one_strike",
+      "when": {
+        "flag": "struck_once"
+      },
+      "outcome": "partial",
+      "title": "一打の鐘",
+      "epilogue": "舌のない鐘が、祭りの朝に一度だけ鈍く鳴った。村人たちは笑い、それでも拍手をした。アランは『来年こそは』と呟き、鍛冶屋の方角を長いあいだ見つめていた。",
+      "rewards": {
+        "xp": 25,
+        "gold": 10,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "手を引いた依頼",
+      "epilogue": "あなたは鐘の件から手を引いた。収穫祭は鐘の音のないまま、いつもどおり賑やかに過ぎていった。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "鐘のない収穫祭",
+      "epilogue": "支度の整わないまま祭りの日が来た。鐘は今年も鳴らなかったが、アランは『あなたが動いてくれただけで十分です』と微笑んだ。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "鐘楼の下で",
+      "epilogue": "あなたは怪我をして寝込み、祭りの賑わいを宿の窓から聞くことになった。見舞いに来たアランは、鐘のことは気にしないでくださいと言った。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "主のいない教会",
+      "epilogue": "教会を守る者がいなくなり、鐘の依頼は宙に浮いた。鐘楼は今も静まり返っている。",
+      "rewards": {
+        "xp": 15,
+        "gold": 5,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 50,
+    "maxGold": 20
+  }
+}

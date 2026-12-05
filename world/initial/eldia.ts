@@ -66,6 +66,7 @@ export const items: ItemDef[] = [
   { id: "spirit_charm", name: "精霊のお守り", kind: "treasure", description: "微かに温かい木の実のお守り。", value: 0 },
   { id: "guild_badge", name: "ギルド認定章", kind: "treasure", description: "リーフェン支部の認定冒険者の証。", value: 0 },
   { id: "fake_elixir", name: "「王都の霊薬」", kind: "quest", description: "鮮やかな青い液体の入った小瓶。甘い匂いがする。", value: 0 },
+  { id: "bell_clapper", name: "鐘の舌", kind: "quest", description: "ひびを継いで磨き上げられた青銅の鐘の舌。ずしりと重い。", value: 0 },
   { id: "debt_letter", name: "督促状", kind: "quest", description: "乱暴な字で書かれた借金の取り立ての手紙。", value: 0 },
   { id: "seal_prayer", name: "封印の祈りの写し", kind: "quest", description: "教会の古い記録から書き写した祈りの文句。", value: 0 },
   { id: "tobis_satchel", name: "トビの採集袋", kind: "quest", description: "薬草が半分ほど入った小さな袋。", value: 0 },
@@ -114,6 +115,9 @@ export const facts: FactDef[] = [
   { id: "fact_highway_bandits_driven", text: "街道で行商人を脅していた盗賊の一味が追い払われた。", visibility: "public" },
   { id: "fact_kass_coerced", text: "行商人カスは街道の盗賊に借金で脅され、偽薬を売らされていた。", visibility: "secret" },
   { id: "fact_old_coin_crest", text: "古い銀貨の紋章は、古代遺跡の扉に刻まれた紋章と同じだ。", visibility: "secret" },
+  { id: "fact_chapel_bell_rings", text: "光の教会の鐘が、十年ぶりに鳴った。", visibility: "public" },
+  { id: "fact_alan_bran_reconciled", text: "神官アランと鍛冶師ブランは、十年来のわだかまりを解いた。", visibility: "public" },
+  { id: "fact_belfry_owls", text: "光の教会の鐘楼にはメンフクロウの一家が住み、鐘は雛の巣立ちを待って鳴らされた。", visibility: "public" },
 ];
 
 export const races: RaceDef[] = [

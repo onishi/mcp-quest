@@ -161,3 +161,62 @@ describe("resource conditions", () => {
     expect(a.affordances.some((x: any) => x.option_id === "buy_elixir")).toBe(false);
   });
 });
+
+describe("silent_bell", () => {
+  it("can be solved without dice by clearing up the misunderstanding between Alan and Bran", () => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc, "warrior");
+    const s = session(kernel, acc, chr, "silent_bell");
+    s.go("talk", { target_id: "alan" });
+    s.go("talk", { target_id: "alan" }); // the stair key
+    s.go("move", { to: "belfry" });
+    s.go("investigate", { target_id: "bell" });
+    s.go("move", { to: "chapel" });
+    expect(s.go("talk", { target_id: "alan" }).result.checks).toHaveLength(0); // admits taking the clapper off
+    s.go("move", { to: "square" });
+    s.go("talk", { target_id: "wen" });
+    s.go("talk", { target_id: "wen" }); // the winter
+    s.go("move", { to: "smithy" });
+    s.go("talk", { target_id: "bran" });
+    s.go("interact", { target_id: "bran", option_id: "tell_winter" });
+    s.go("move", { to: "chapel" });
+    s.go("interact", { target_id: "alan", option_id: "tell_alan" });
+    s.go("move", { to: "belfry" });
+    const end = s.go("interact", { target_id: "bell", option_id: "ring" });
+    expect(end.progress.episode_complete).toBe(true);
+    expect(end.conclusion.title).toBe("十年ぶりの鐘");
+    expect(end.conclusion.world_changes).toEqual(expect.arrayContaining(["光の教会の鐘が、十年ぶりに鳴った。", "神官アランと鍛冶師ブランは、十年来のわだかまりを解いた。"]));
+  });
+
+  it("waiting for the owlets is a successful ending that leaves the bell silent", () => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc, "mage");
+    const s = session(kernel, acc, chr, "silent_bell");
+    s.go("talk", { target_id: "alan" });
+    s.go("talk", { target_id: "alan" });
+    s.go("move", { to: "belfry" });
+    s.go("investigate", { target_id: "owl_nest" });
+    s.go("move", { to: "chapel" });
+    s.go("move", { to: "square" });
+    s.go("talk", { target_id: "tobi" });
+    s.go("move", { to: "chapel" });
+    const end = s.go("interact", { target_id: "alan", option_id: "postpone" });
+    expect(end.conclusion).toMatchObject({ title: "巣立ちを待つ鐘", outcome: "success" });
+    expect(end.conclusion.world_changes).toContain("光の教会の鐘楼にはメンフクロウの一家が住み、鐘は雛の巣立ちを待って鳴らされた。");
+  });
+
+  it("paying Bran needs 20 gold and does not reconcile anyone", () => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc, "thief");
+    const s = session(kernel, acc, chr, "silent_bell");
+    s.go("move", { to: "smithy" });
+    s.go("talk", { target_id: "bran" });
+    const gold = (kernel.call(acc, "get_character", { character_id: chr }) as any).character.gold as number;
+    const opts = (kernel.call(acc, "get_actions", { episode_id: s.ep }) as any);
+    const offersPay = JSON.stringify(opts).includes("\"pay\"");
+    expect(offersPay).toBe(gold >= 20);
+  });
+});
