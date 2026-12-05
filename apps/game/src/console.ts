@@ -62,6 +62,7 @@ type Section = {
   lead?: (s: ConsoleSnapshot) => string;
 };
 
+const FACT_STATUS: Record<string, string> = { established: "確定（現在）", superseded: "置き換え済み（歴史）", personal: "個人の歴史（正史と別の結末）" };
 const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
 const fmt = (v: number | null, unit = "") => (v === null ? "—" : `${v}${unit}`);
 
@@ -145,8 +146,8 @@ const SECTIONS: Section[] = [
     id: "facts",
     title: "世界の事実",
     count: (s) => `${s.facts.length} 件、非公開を含む`,
-    headers: ["確定", "ID", "公開範囲", "状態", "内容"],
-    rows: (s) => s.facts.map((f) => [time(f.established_at), `<span class="mono">${cell(f.id)}</span>`, badge(f.visibility), cell(f.status), cell(f.text)]),
+    headers: ["確定", "ID", "公開範囲", "状態", "置き換えた事実", "内容"],
+    rows: (s) => s.facts.map((f) => [time(f.established_at), `<span class="mono">${cell(f.id)}</span>`, badge(f.visibility), cell(FACT_STATUS[f.status] ?? f.status), f.superseded_by ? `<span class="mono">${cell(f.superseded_by)}</span>` : cell(null), cell(f.text)]),
   },
   {
     id: "scenarios",

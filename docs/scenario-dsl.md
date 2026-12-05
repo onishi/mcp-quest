@@ -45,6 +45,13 @@
 
 `set_fact`（public / private）、`set_entity_status`（alive / dead / missing / departed）。
 
+事実の定義（`world/initial/eldia.ts` の `facts`）には次を付けられる（`docs/phase2-design.md` §2 A1）。
+
+- `group`: 同じ問いへの答え（例: `goblin_fate`）。世界の正史になるのは最初に確定した 1 つだけ。後から同じグループの別の事実に到達したキャラクターには、その事実が既知（個人の歴史）として残り、世界の事実・`world_news`・決着の `world_changes` には出ない。1 つの決着で同じグループの事実を 2 つ立てるとコンパイルエラー。
+- `supersedes`: 確定したとき、指定した事実を `superseded`（歴史）にする。削除はしない。置き換えられた事実は `requiresFacts` / `forbidsFacts` の判定に使われない。
+
+すでに確定済みの同じ事実に別のキャラクターが到達した場合は、世界のイベントを増やさず、そのキャラクターの既知にだけ加える。
+
 ## コンパイラの検査
 
 - スキーマ・型（未知のフィールドや op は拒否）

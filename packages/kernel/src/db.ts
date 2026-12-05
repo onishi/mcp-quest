@@ -104,6 +104,11 @@ export const MIGRATIONS: string[] = [
     reason TEXT, details TEXT, created_at TEXT NOT NULL
   );
   `,
+  // 2: fact succession (status: established | superseded | personal)
+  `
+  ALTER TABLE facts ADD COLUMN superseded_by TEXT;
+  ALTER TABLE facts ADD COLUMN superseded_at TEXT
+  `,
 ];
 
 export function migrate(sql: Sql): void {

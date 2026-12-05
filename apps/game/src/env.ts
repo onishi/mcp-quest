@@ -56,7 +56,7 @@ export interface ConsoleSnapshot {
   world: { id: string; name: string; day: string; kernel_version: string };
   stats: Record<string, number>;
   scenarios: Row[];
-  facts: Array<{ id: string; text: string; status: string; visibility: string; established_at: string }>;
+  facts: Array<{ id: string; text: string; status: string; visibility: string; established_at: string; superseded_by?: string | null }>;
   episodes: Row[];
   events: Row[];
   accounts: Row[];

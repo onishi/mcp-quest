@@ -68,6 +68,14 @@ export interface FactDef {
   visibility: "public" | "secret";
   /** initially true in the world */
   initial?: boolean;
+  /**
+   * Exclusive group: facts that answer the same question (e.g. what became of
+   * the goblins). Only the first one established becomes world canon; a later
+   * ending in the same group stays the character's personal history.
+   */
+  group?: string;
+  /** Facts that stop being current when this one is established (kept as history, status superseded). */
+  supersedes?: string[];
 }
 
 export interface ClassDef {

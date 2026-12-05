@@ -23,6 +23,8 @@ export interface WorldCatalog {
   facts: ReadonlySet<string>;
   /** ids of facts whose visibility is secret (must not be revealed in public text) */
   secretFacts?: ReadonlySet<string>;
+  /** fact id → exclusive group (only one fact per group can be world canon) */
+  factGroups?: ReadonlyMap<string, string>;
 }
 
 export interface CompileIssue {
@@ -170,8 +172,15 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
     r.rewards.items.forEach((it) => catalog.items.has(it) || err(`resolutions[${i}].rewards`, `unknown item ${it}`));
     if (r.rewards.xp > s.impactLimits.maxXp) err(`resolutions[${i}].rewards.xp`, "exceeds impactLimits.maxXp");
     if (r.rewards.gold > s.impactLimits.maxGold) err(`resolutions[${i}].rewards.gold`, "exceeds impactLimits.maxGold");
+    const groupsSet = new Map<string, string>();
     r.worldEffects.forEach((w, j) => {
       if (w.op === "set_fact" && !catalog.facts.has(w.fact)) err(`resolutions[${i}].worldEffects[${j}]`, `unknown fact ${w.fact}`);
+      const g = w.op === "set_fact" ? catalog.factGroups?.get(w.fact) : undefined;
+      if (g && w.op === "set_fact") {
+        const prev = groupsSet.get(g);
+        if (prev) err(`resolutions[${i}].worldEffects[${j}]`, `sets ${w.fact} and ${prev} of the same exclusive group ${g}`);
+        groupsSet.set(g, w.fact);
+      }
       if (w.op === "set_entity_status" && !catalog.entities.has(w.entity))
         err(`resolutions[${i}].worldEffects[${j}]`, `unknown entity ${w.entity}`);
     });

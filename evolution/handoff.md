@@ -107,3 +107,18 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト: ダイスなしの和解ルート、雛を待つルート、代金の提示条件。ランダム方策シミュレーションも通過。CI 80 件成功。
 - 2026-12-06 の「merge, deploy」（2 回目のメッセージ）での `scenario-scorecard` の取り込みは自動モードの権限判定で止まった。人間の再確認待ち。
 - 次: 人間の確認後に 2-1・2-2 を取り込み、ステージングで「鐘の鳴らない教会」を 1 回遊ぶ。その後 2-3（事実モデル、Kernel 変更・要レビュー）。
+
+## 2026-12-06: 段 2-3 事実モデル（排他グループと置き換え）
+
+- 同日、人間の指示で `scenario-silent-bell`（2-1・2-2 を含む）を取り込み・デプロイ（ステージング `9c84c747`、本番 `e3b0e085`、smoke 33/33）。
+- ブランチ `fact-groups`（未取り込み、**Kernel・DSL 変更のため人間のレビュー必須**）。
+  - `FactDef.group`（排他グループ）と `supersedes`。マイグレーション 2: `facts.superseded_by`・`superseded_at`。
+  - 決着の `set_fact`: 既に確定 → キャラクターの既知に加えるだけ（世界イベントなし）。同じグループに正史がある／置き換え済み → `personal`（個人の歴史）として既知に加え、`character.personal_history`（participants）を記録。確定時は `supersedes` の事実を `superseded` にし `world.fact_superseded` を記録。
+  - 起動時の `reconcileFacts`（冪等）: グループ内で最も早い確定を正史に、他を `personal` に。正史が置き換える事実を `superseded` に。
+  - `world_news` は `status = 'established'` のみ。コンソールの事実に状態の日本語表示と「置き換えた事実」列。
+  - コンパイラ: 1 つの決着で同じグループの事実を 2 つ立てるとエラー。世界定義の検査（未知・自己・同グループの supersedes）。
+  - グループ: goblin_fate（移住・討伐は鉱山のゴブリンを置き換え）、well_fate、kass_fate、tobi_fate、bell_fate。盗賊の撃退は盗賊の存在を置き換える。last_drink の2つの結末は両立するのでグループにしない。
+  - 「ゴブリンたちの村」はまだ開始できる（停止は後日談 2-8 と同時に）。
+- テスト 87 件成功（`tests/unit/facts.test.ts`: 2人の別結末、同じ結末の再到達、起動時の照合と冪等性、検査）。
+- **デプロイ時の注意**: 本番・ステージングの DO 起動時に照合が走り、矛盾する確定事実があれば片方が `personal` になる（本番 DB の変更）。デプロイ前に人間が `/console/facts` で goblin_fate・well_fate・kass_fate・tobi_fate・bell_fate の確定済み事実と確定日時を確認する。
+- 次: レビュー → 本番の事実確認 → 取り込み・デプロイ。その後 2-4（DSL 条件 `worldFact` / `knows` / `relationGte`）。

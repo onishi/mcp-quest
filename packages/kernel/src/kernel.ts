@@ -213,6 +213,7 @@ export class Kernel {
           f.visibility,
           nowIso,
         );
+      this.reconcileFacts();
       for (const s of this.scenarios.values()) {
         const existing = one<{ digest: string }>(this.sql, "SELECT digest FROM scenarios WHERE id = ? AND version = ?", s.id, s.version);
         if (existing && existing.digest !== s.digest)
@@ -461,8 +462,8 @@ export class Kernel {
            (SELECT COUNT(*) FROM episodes e WHERE e.scenario_id = s.id AND e.scenario_version = s.version AND e.status = 'completed') AS completed
          FROM scenarios s ORDER BY s.id, s.version DESC`,
       ),
-      facts: this.sql.all<{ id: string; text: string; status: string; visibility: string; established_at: string }>(
-        "SELECT id, text, status, visibility, established_at FROM facts ORDER BY established_at DESC",
+      facts: this.sql.all<{ id: string; text: string; status: string; visibility: string; established_at: string; superseded_by: string | null }>(
+        "SELECT id, text, status, visibility, established_at, superseded_by FROM facts ORDER BY established_at DESC",
       ),
       episodes: this.sql.all<Record<string, unknown>>(
         `SELECT e.episode_id, e.scenario_id, e.scenario_version, e.status, e.phase, e.turn, e.outcome, e.resolution_id, e.summary,
@@ -1885,7 +1886,29 @@ export class Kernel {
     for (const w of r.worldEffects) {
       if (w.op === "set_fact") {
         const def = this.world.facts.find((f) => f.id === w.fact);
-        if (!def || this.factEstablished(w.fact)) continue;
+        if (!def) continue;
+        const current = one<{ status: string }>(this.sql, "SELECT status FROM facts WHERE id = ?", w.fact)?.status;
+        if (current === "established") {
+          this.learnFact(c.character_id, w.fact, causeEventId);
+          continue;
+        }
+        const canon = this.groupCanon(def);
+        if (canon || current === "superseded") {
+          // The world keeps its first answer (or the fact is already history):
+          // this ending stays the character's personal history.
+          const evId = this.emit({
+            type: "character.personal_history",
+            accountId: ep.account_id,
+            characterId: c.character_id,
+            episodeId: ep.episode_id,
+            visibility: "participants",
+            causedBy: [causeEventId],
+            payload: { fact_id: w.fact, canon_fact_id: canon ?? null, summary: def.text },
+          });
+          this.learnFact(c.character_id, w.fact, evId);
+          eventIds.push(evId);
+          continue;
+        }
         const vis = w.visibility === "private" ? "secret" : "public";
         const evId = this.emit({
           type: "world.fact_established",
@@ -1897,7 +1920,9 @@ export class Kernel {
           payload: { fact_id: w.fact, summary: def.text },
         });
         this.sql.run(
-          "INSERT INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, 'established', ?, ?, ?)",
+          `INSERT INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, 'established', ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET status = 'established', visibility = excluded.visibility,
+             source_event_ids = excluded.source_event_ids, established_at = excluded.established_at, superseded_by = NULL, superseded_at = NULL`,
           w.fact,
           def.text,
           vis,
@@ -1907,6 +1932,7 @@ export class Kernel {
         this.learnFact(c.character_id, w.fact, evId);
         eventIds.push(evId);
         worldChanges.push(def.text);
+        this.supersedeBy(def, evId, { accountId: ep.account_id, characterId: c.character_id, episodeId: ep.episode_id });
       } else {
         const evId = this.emit({
           type: "world.entity_status_changed",
@@ -1972,16 +1998,71 @@ export class Kernel {
     const def = this.world.facts.find((f) => f.id === factId);
     if (!def) return;
     // Secret facts become known to the character without becoming public world facts.
+    // A fact of an exclusive group is never made canon by merely learning it.
     if (!one(this.sql, "SELECT 1 FROM facts WHERE id = ?", factId))
       this.sql.run(
-        "INSERT INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, 'established', ?, ?, ?)",
+        "INSERT INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, ?, ?, ?, ?)",
         factId,
         def.text,
+        def.group ? "personal" : "established",
         def.visibility === "public" ? "public" : "secret",
         JSON.stringify([eventId]),
         this.iso(),
       );
     this.sql.run("INSERT OR IGNORE INTO knowledge (character_id, fact_id, learned_event_id) VALUES (?, ?, ?)", characterId, factId, eventId);
+  }
+
+  /** The established fact that already answers this fact's exclusive group, if any. */
+  private groupCanon(def: WorldDef["facts"][number]): string | undefined {
+    if (!def.group) return undefined;
+    return this.world.facts.find((f) => f.group === def.group && f.id !== def.id && this.factEstablished(f.id))?.id;
+  }
+
+  private markFact(id: string, status: "superseded" | "personal", by: string) {
+    this.sql.run("UPDATE facts SET status = ?, superseded_by = ?, superseded_at = ? WHERE id = ?", status, by, this.iso(), id);
+  }
+
+  /** Mark the facts `def` supersedes as history (never deleted). */
+  private supersedeBy(def: WorldDef["facts"][number], causeEventId: string | undefined, ctx: { accountId?: string; characterId?: string; episodeId?: string }) {
+    for (const id of def.supersedes ?? []) {
+      if (!this.factEstablished(id)) continue;
+      this.markFact(id, "superseded", def.id);
+      const target = this.world.facts.find((f) => f.id === id);
+      this.emit({
+        type: "world.fact_superseded",
+        ...ctx,
+        visibility: target?.visibility === "public" ? "public" : "private",
+        causedBy: causeEventId ? [causeEventId] : [],
+        payload: { fact_id: id, superseded_by: def.id, reason: "supersedes", summary: target?.text ?? id },
+      });
+    }
+  }
+
+  /**
+   * Bring stored facts in line with the fact definitions (runs at init,
+   * idempotent): in each exclusive group the earliest established fact stays
+   * canon and later ones become personal history; facts superseded by an
+   * established fact become history. Nothing is deleted.
+   */
+  private reconcileFacts() {
+    const groups = new Map<string, string[]>();
+    for (const f of this.world.facts) if (f.group) groups.set(f.group, [...(groups.get(f.group) ?? []), f.id]);
+    for (const [group, ids] of groups) {
+      const rows = this.sql.all<{ id: string }>(
+        `SELECT id FROM facts WHERE status = 'established' AND id IN (${ids.map(() => "?").join(", ")}) ORDER BY established_at, rowid`,
+        ...ids,
+      );
+      const [canon, ...later] = rows;
+      for (const r of later) {
+        this.markFact(r.id, "personal", canon!.id);
+        this.emit({
+          type: "world.fact_superseded",
+          visibility: "private",
+          payload: { fact_id: r.id, superseded_by: canon!.id, reason: "exclusive_group", group },
+        });
+      }
+    }
+    for (const f of this.world.facts) if (f.supersedes?.length && this.factEstablished(f.id)) this.supersedeBy(f, undefined, {});
   }
 
   private pauseAdventure(accountId: string, episodeId: string) {
@@ -2051,7 +2132,7 @@ export class Kernel {
       play_budget: this.playBudget(accountId),
       world_intro: completedCount === 0 ? this.world.intro : undefined,
       world_news: this.sql
-        .all<{ text: string }>("SELECT text FROM facts WHERE visibility = 'public' ORDER BY established_at DESC LIMIT 5")
+        .all<{ text: string }>("SELECT text FROM facts WHERE visibility = 'public' AND status = 'established' ORDER BY established_at DESC LIMIT 5")
         .map((f) => f.text),
       gm_guidance: GM_INSTRUCTIONS,
       next_step: active

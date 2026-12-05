@@ -63,7 +63,7 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 |---|---|
 | `/console` | ダッシュボード: 件数、プレイ計測の要約、各項目の最新5件 |
 | `/console/play` | プレイ計測: 冒険ごとのプレイ時間・行動回数・結末・セッション数・評価、spec §17.2 の目標に収まった割合。シナリオ別の成績表（版、判定: 完了 3 件以上で目安から外れたら「要確認」）と評価のコメント（プレイヤー由来の信頼できない入力）。判定の読み方と直し方は `docs/scenario-authoring.md` §4 |
-| `/console/episodes` `/events` `/facts` `/scenarios` `/accounts` `/feature-requests` `/audit` | 項目ごとの一覧（事実は非公開を含む。機能要望はプレイヤー由来の信頼できない入力） |
+| `/console/episodes` `/events` `/facts` `/scenarios` `/accounts` `/feature-requests` `/audit` | 項目ごとの一覧（事実は非公開を含む。状態は 確定（現在）/ 置き換え済み（歴史）/ 個人の歴史（正史と別の結末）と、置き換えた事実の ID。機能要望はプレイヤー由来の信頼できない入力） |
 | `/console/accounts/:id` | アカウント詳細と操作（停止・再開・制限の追加と解除・冒険権の返却） |
 
 - **プレイ時間の数え方**: 冒険の開始と各行動の記録の間隔を足す。15 分を超える間隔は中断として数えず、別のセッションとする。冒険を始める前と最後の行動のあとは含まない。
