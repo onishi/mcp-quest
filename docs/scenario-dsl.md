@@ -61,6 +61,8 @@
 
 ## 新しいシナリオを追加する手順
 
+企画とチェックリストは `docs/scenario-authoring.md`。
+
 1. `world/scenarios/<id>.json` を書く（既存シナリオをひな形にする）。
 2. 必要な場所・NPC・アイテム・事実を `world/initial/eldia.ts` に追加する。
 3. `world/index.ts` の `scenarioSources` に登録する。

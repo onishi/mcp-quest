@@ -498,15 +498,17 @@ export class Kernel {
 
   /**
    * Per-episode timelines for play metrics: start/completion times and the
-   * time of every resolved action (timestamps only: no payloads, no secrets).
+   * time of every resolved action (timestamps only: no payloads, no secrets),
+   * plus the player's optional rating comment (untrusted player text).
    */
   private playTimelines(limit: number) {
     const eps = this.sql.all<{
-      episode_id: string; scenario_id: string; status: string; outcome: string | null; turn: number;
-      started_at: string; completed_at: string | null; account_name: string | null; character_name: string | null; rating: number | null;
+      episode_id: string; scenario_id: string; scenario_version: number; status: string; outcome: string | null; turn: number;
+      started_at: string; completed_at: string | null; account_name: string | null; character_name: string | null;
+      rating: number | null; rating_comment: string | null;
     }>(
-      `SELECT e.episode_id, e.scenario_id, e.status, e.outcome, e.turn, e.started_at, e.completed_at,
-         a.display_name AS account_name, c.name AS character_name, r.score AS rating
+      `SELECT e.episode_id, e.scenario_id, e.scenario_version, e.status, e.outcome, e.turn, e.started_at, e.completed_at,
+         a.display_name AS account_name, c.name AS character_name, r.score AS rating, r.comment AS rating_comment
        FROM episodes e
        LEFT JOIN accounts a ON a.account_id = e.account_id
        LEFT JOIN entities c ON c.id = e.character_id

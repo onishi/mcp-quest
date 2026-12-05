@@ -14,15 +14,23 @@ export const IDLE_GAP_MS = 15 * 60 * 1000;
 export const STALE_MS = 3 * 24 * 60 * 60 * 1000;
 export const TARGET_MINUTES = [20, 30] as const;
 export const TARGET_ACTIONS = [10, 15] as const;
+/** Scorecard: judge a scenario only once it has this many completed plays. */
+export const MIN_SAMPLE = 3;
+/** Scorecard: flag a scenario when this share (%) of completed plays ended in withdrawal. */
+export const WITHDRAWN_WARN = 30;
+/** Scorecard: flag a scenario whose average rating is below this. */
+export const RATING_WARN = 3.5;
 
 export interface EpisodePlay {
   episode_id: string;
   scenario_id: string;
+  scenario_version: number;
   status: string;
   outcome: string | null;
   account_name: string | null;
   character_name: string | null;
   rating: number | null;
+  rating_comment: string | null;
   started_at: string;
   last_activity_at: string;
   actions: number;
@@ -73,11 +81,13 @@ export function episodePlay(t: PlayTimeline, now: number): EpisodePlay {
   return {
     episode_id: t.episode_id,
     scenario_id: t.scenario_id,
+    scenario_version: t.scenario_version,
     status: t.status,
     outcome: t.outcome,
     account_name: t.account_name,
     character_name: t.character_name,
     rating: t.rating,
+    rating_comment: t.rating_comment,
     started_at: t.started_at,
     last_activity_at: new Date(last).toISOString(),
     actions: t.action_times.length,
@@ -110,8 +120,39 @@ export function summarize(plays: EpisodePlay[]): PlaySummary {
   };
 }
 
+export type Verdict = { status: "sample" | "ok" | "check"; issues: string[] };
+
+/**
+ * Scenario scorecard (docs/phase2-design.md §4 C3): compare a scenario's
+ * completed plays with the spec §17.2 targets. Rough guide for the operator,
+ * not an automatic decision.
+ */
+export function verdict(m: PlaySummary): Verdict {
+  if (m.completed < MIN_SAMPLE) return { status: "sample", issues: [] };
+  const issues: string[] = [];
+  const t = m.median_play_minutes;
+  if (t !== null && t < TARGET_MINUTES[0]) issues.push(`短い（中央値 ${t} 分）`);
+  if (t !== null && t > TARGET_MINUTES[1]) issues.push(`長い（中央値 ${t} 分）`);
+  const a = m.median_actions;
+  if (a !== null && a < TARGET_ACTIONS[0]) issues.push(`行動が少ない（中央値 ${a} 回）`);
+  if (a !== null && a > TARGET_ACTIONS[1]) issues.push(`行動が多い（中央値 ${a} 回）`);
+  if (m.withdrawn_rate !== null && m.withdrawn_rate >= WITHDRAWN_WARN) issues.push(`撤退が多い（${m.withdrawn_rate}%）`);
+  if (m.average_rating !== null && m.average_rating < RATING_WARN) issues.push(`評価が低い（平均 ${m.average_rating}）`);
+  return { status: issues.length ? "check" : "ok", issues };
+}
+
 export function playMetrics(timelines: PlayTimeline[], now = Date.now()) {
   const plays = timelines.map((t) => episodePlay(t, now));
-  const scenarios = [...new Set(plays.map((p) => p.scenario_id))].sort().map((id) => ({ scenario_id: id, ...summarize(plays.filter((p) => p.scenario_id === id)) }));
+  const scenarios = [...new Set(plays.map((p) => p.scenario_id))].sort().map((id) => {
+    const mine = plays.filter((p) => p.scenario_id === id);
+    const summary = summarize(mine);
+    return {
+      scenario_id: id,
+      versions: [...new Set(mine.map((p) => p.scenario_version))].sort((x, y) => x - y),
+      ...summary,
+      verdict: verdict(summary),
+      comments: mine.filter((p) => p.rating_comment).map((p) => ({ at: p.last_activity_at, version: p.scenario_version, rating: p.rating, text: p.rating_comment! })),
+    };
+  });
   return { summary: summarize(plays), scenarios, plays };
 }

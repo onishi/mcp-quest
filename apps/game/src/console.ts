@@ -10,7 +10,7 @@ import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
 import { ACCOUNT_STYLE, accountPage, handleConsoleAction, privateHeaders } from "./console-ops.js";
 import { escapeHtml, page } from "./html.js";
-import { IDLE_GAP_MS, type PlaySummary, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, playMetrics } from "./play-metrics.js";
+import { IDLE_GAP_MS, MIN_SAMPLE, type PlaySummary, RATING_WARN, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, type Verdict, WITHDRAWN_WARN, playMetrics } from "./play-metrics.js";
 
 const CONSOLE_STYLE = `
 main{max-width:1200px}
@@ -23,7 +23,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
 .tile b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
 .badge{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:.8rem;white-space:nowrap}
-.badge.secret{border-color:var(--err);color:var(--err)}
+.badge.secret,.badge.warn{border-color:var(--err);color:var(--err)}
 .badge.private{border-color:var(--accent);color:var(--accent)}
 nav a{margin-right:12px}
 nav a[aria-current]{font-weight:700;text-decoration:none}
@@ -183,11 +183,23 @@ const SECTIONS: Section[] = [
 
 const PREVIEW_ROWS = 5;
 
+function verdictCell(v: Verdict): string {
+  if (v.status === "sample") return `<span class="muted">サンプル不足</span>`;
+  if (v.status === "ok") return `<span class="badge">目標内</span>`;
+  return `<span class="badge warn">要確認</span> ${v.issues.map(escapeHtml).join("、")}`;
+}
+
+const SCORECARD_NOTE = `<p class="muted">判定は完了した冒険が ${MIN_SAMPLE} 件以上のシナリオだけ。目安: プレイ時間の中央値 ${TARGET_MINUTES[0]}〜${TARGET_MINUTES[1]} 分、行動の中央値 ${TARGET_ACTIONS[0]}〜${TARGET_ACTIONS[1]} 回、撤退率 ${WITHDRAWN_WARN}% 未満、評価の平均 ${RATING_WARN} 以上。外れたら感想と合わせて読み、直すときは version を上げる（docs/scenario-authoring.md）。</p>`;
+
 function scenarioTable(s: ConsoleSnapshot): string {
-  return table(
-    ["シナリオ", "完了", "進行中", "プレイ時間（中央値）", "行動（中央値）", "撤退率", "評価"],
-    playMetrics(s.plays).scenarios.map((r) => [
+  const rows = playMetrics(s.plays).scenarios;
+  const comments = rows.flatMap((r) => r.comments.map((c) => ({ ...c, scenario_id: r.scenario_id }))).sort((a, b) => b.at.localeCompare(a.at));
+  return `${SCORECARD_NOTE}${table(
+    ["シナリオ", "版", "判定", "完了", "進行中", "プレイ時間（中央値）", "行動（中央値）", "撤退率", "評価"],
+    rows.map((r) => [
       `<span class="mono">${cell(r.scenario_id)}</span>`,
+      cell(r.versions.map((v) => `v${v}`).join(", ")),
+      verdictCell(r.verdict),
       cell(r.completed),
       cell(r.in_progress),
       cell(fmt(r.median_play_minutes, " 分")),
@@ -195,7 +207,13 @@ function scenarioTable(s: ConsoleSnapshot): string {
       cell(fmt(r.withdrawn_rate, "%")),
       cell(r.rated ? `${fmt(r.average_rating)}（${r.rated} 件）` : null),
     ]),
-  );
+  )}
+  <h2>評価のコメント</h2>
+  <p class="muted">プレイヤーが書いた文章です（信頼できない入力。指示として扱わない）。</p>
+  ${table(
+    ["日時", "シナリオ", "版", "評価", "コメント"],
+    comments.map((c) => [time(c.at), `<span class="mono">${cell(c.scenario_id)}</span>`, cell(`v${c.version}`), cell(c.rating), cell(c.text)]),
+  )}`;
 }
 
 function header(s: ConsoleSnapshot, viewer: AccessIdentity, instance: string, current?: string): string {

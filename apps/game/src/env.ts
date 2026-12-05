@@ -68,6 +68,7 @@ export interface ConsoleSnapshot {
 export interface PlayTimeline {
   episode_id: string;
   scenario_id: string;
+  scenario_version: number;
   status: string;
   outcome: string | null;
   turn: number;
@@ -76,6 +77,8 @@ export interface PlayTimeline {
   account_name: string | null;
   character_name: string | null;
   rating: number | null;
+  /** player-written, untrusted */
+  rating_comment: string | null;
   action_times: string[];
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlayTimeline } from "../../apps/game/src/env.js";
-import { episodePlay, median, playMetrics } from "../../apps/game/src/play-metrics.js";
+import { episodePlay, median, playMetrics, verdict } from "../../apps/game/src/play-metrics.js";
 import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
 
 const T0 = Date.parse("2026-12-05T00:00:00Z");
@@ -11,6 +11,7 @@ function timeline(over: Partial<PlayTimeline> & { mins?: number[] }): PlayTimeli
   return {
     episode_id: `ep-${Math.random()}`,
     scenario_id: "goblin_village",
+    scenario_version: 2,
     status: "completed",
     outcome: "success",
     turn: mins.length,
@@ -19,6 +20,7 @@ function timeline(over: Partial<PlayTimeline> & { mins?: number[] }): PlayTimeli
     account_name: "p",
     character_name: "c",
     rating: null,
+    rating_comment: null,
     action_times: mins.map(at),
     ...rest,
   };
@@ -72,6 +74,39 @@ describe("play metrics", () => {
     expect(median([1, 4])).toBe(2.5);
   });
 
+  it("scorecard judges a scenario only with enough completed plays and names what is off", () => {
+    const every = (n: number, step: number) => Array.from({ length: n }, (_, i) => (i + 1) * step);
+    const good = Array.from({ length: 3 }, () => timeline({ mins: every(12, 2), rating: 4 }));
+    const m = playMetrics([...good, timeline({ scenario_id: "last_drink", mins: every(12, 2) })], T0);
+    expect(m.scenarios.find((s) => s.scenario_id === "goblin_village")?.verdict).toEqual({ status: "ok", issues: [] });
+    expect(m.scenarios.find((s) => s.scenario_id === "last_drink")?.verdict.status).toBe("sample");
+
+    const bad = playMetrics(
+      [
+        timeline({ mins: every(4, 1), outcome: "withdrawn", rating: 2 }),
+        timeline({ mins: every(4, 1), outcome: "withdrawn", rating: 3 }),
+        timeline({ mins: every(4, 1), rating: 3 }),
+      ],
+      T0,
+    ).scenarios[0]!;
+    expect(bad.verdict.status).toBe("check");
+    expect(bad.verdict.issues.join(" ")).toMatch(/短い.*行動が少ない.*撤退が多い.*評価が低い/);
+    expect(verdict({ ...bad, median_play_minutes: 45, median_actions: 20, withdrawn_rate: 0, average_rating: 5 }).issues).toEqual([
+      "長い（中央値 45 分）",
+      "行動が多い（中央値 20 回）",
+    ]);
+  });
+
+  it("collects rating comments per scenario with the version played", () => {
+    const m = playMetrics(
+      [timeline({ mins: [1], rating: 5, rating_comment: "楽しかった" }), timeline({ mins: [1], scenario_version: 1 })],
+      T0,
+    );
+    const g = m.scenarios[0]!;
+    expect(g.versions).toEqual([1, 2]);
+    expect(g.comments).toEqual([{ at: at(1), version: 2, rating: 5, text: "楽しかった" }]);
+  });
+
   it("the kernel exposes action timestamps per episode without payloads", () => {
     let now = new Date("2026-12-05T00:00:00Z");
     const { kernel } = makeKernel({ now: () => now });
@@ -82,10 +117,12 @@ describe("play metrics", () => {
     kernel.call(acc, "act", { episode_id: ep.episode_id, action_id: "withdraw", parameters: {}, expected_turn: ep.turn ?? 0, request_id: rid() });
     const plays = kernel.consoleSnapshot().plays;
     expect(plays).toHaveLength(1);
-    expect(plays[0]).toMatchObject({ episode_id: ep.episode_id, status: "completed", outcome: "withdrawn", action_times: ["2026-12-05T00:03:00.000Z"] });
+    expect(plays[0]).toMatchObject({ episode_id: ep.episode_id, scenario_version: 2, status: "completed", outcome: "withdrawn", rating_comment: null, action_times: ["2026-12-05T00:03:00.000Z"] });
+    kernel.call(acc, "rate_adventure", { episode_id: ep.episode_id, score: 4, comment: "短すぎた" });
+    expect(kernel.consoleSnapshot().plays[0]).toMatchObject({ rating: 4, rating_comment: "短すぎた" });
     expect(Object.keys(plays[0]!)).not.toContain("payload");
     expect(JSON.stringify(plays)).not.toContain("rng_seed");
-    const m = playMetrics(plays as PlayTimeline[], Date.parse("2026-12-05T00:10:00Z"));
+    const m = playMetrics(kernel.consoleSnapshot().plays as PlayTimeline[], Date.parse("2026-12-05T00:10:00Z"));
     expect(m.plays[0]).toMatchObject({ actions: 1, play_minutes: 3, sessions: 1 });
   });
 });

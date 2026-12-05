@@ -15,8 +15,8 @@ const snap: ConsoleSnapshot = {
   feature_requests: [],
   audit: [],
   plays: [
-    { episode_id: "e1", scenario_id: "goblin_village", status: "completed", outcome: "success", turn: 3, started_at: "2026-12-01T00:00:00Z",
-      completed_at: "2026-12-01T00:20:00Z", account_name: evil, character_name: "c", rating: 4,
+    { episode_id: "e1", scenario_id: "goblin_village", scenario_version: 2, status: "completed", outcome: "success", turn: 3, started_at: "2026-12-01T00:00:00Z",
+      completed_at: "2026-12-01T00:20:00Z", account_name: evil, character_name: "c", rating: 4, rating_comment: evil,
       action_times: ["2026-12-01T00:05:00Z", "2026-12-01T00:12:00Z", "2026-12-01T00:20:00Z"] },
   ],
 };
@@ -46,6 +46,9 @@ describe("operator console pages", () => {
     expect(html).toContain("プレイ時間（中央値）");
     expect(html).toContain("20 分");
     expect(html).toContain("シナリオ別");
+    expect(html).toContain("サンプル不足");
+    expect(html).toContain("評価のコメント");
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).not.toContain(evil);
     const dash = renderDashboard(snap, viewer, "dev");
     expect(dash).toContain(`href="/console/play"`);
