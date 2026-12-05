@@ -6,14 +6,13 @@
 - ログイン: Wagaya ID（`WAGAYA_CLIENT_ID` は `wrangler.jsonc`、`WAGAYA_CLIENT_SECRET` は Secret）。2026-12-05 設定。実ログイン → ツール実行は未確認。
 - Secret: `ADMIN_TOKEN`、`WAGAYA_CLIENT_SECRET`。
 - 運営コンソール: Access 未設定のため `/console` は 404（意図どおり閉じている）。
-- `scripts/smoke.ts` は旧招待方式のままで、現在は動かない（作り直し予定、ROADMAP フェーズ1-4）。
 
 ## 本番
 
 - URL: https://mcp-quest.wagaya.org （MCP: `/mcp`、世界 `WORLD_INSTANCE=eldia-production`、Worker `mcp-quest-game-production`、カスタムドメイン）
 - ログイン: Wagaya ID（招待なし）。Secret: `WAGAYA_CLIENT_SECRET`、`UNLIMITED_ADVENTURE_ACCOUNT_IDS`。`ADMIN_TOKEN` は未設定（`/admin/*` は常に 401）。
 - 運営コンソール: `/console`（Cloudflare Access、チーム `cinema-timetable.cloudflareaccess.com`）。2026-12-04 から稼働。
-- デプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。デプロイ後は `/healthz` 200、`/api/world` 200、未認証 `/mcp` 401、未ログイン `/console` が Access へ 302 になることを確認する。
+- デプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。デプロイ後は smoke を実行する（下記）。
 
 ## デプロイ手順
 
@@ -28,6 +27,29 @@
 6. Claude の「カスタムコネクタ」に `https://<host>/mcp` を登録し、ログイン → ツール実行、別チャットからの再開を確認する。
 
 本番へのデプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。
+
+## デプロイ後の確認（smoke）
+
+```bash
+BASE_URL=https://mcp-quest-game.wagaya.workers.dev npx tsx scripts/smoke.ts   # ステージング
+BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 本番
+```
+
+ログインが不要な範囲を確認する（33 項目）: `/healthz`、公開ページ、`/api/world` が概要のみ、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
+
+- ゲームの DB には書き込まない。OAuth の動的クライアント登録を 1 件行う（MCP クライアントが接続のたびに行うのと同じ）。`SMOKE_NO_REGISTER=1` で同意まわりと登録を省略する。
+- `EXPECT_CLIENT_ID` を渡すと、転送先の Wagaya ID クライアント ID まで照合する。
+- Wagaya ID へのログイン、トークン交換、ツール実行は人間の確認が必要。
+- ローカル（`wrangler dev`）では Wagaya ID のシークレットがないため、同意 → 転送は 503 になる（想定どおり）。
+
+## 接続できないとき（同意画面のエラー）
+
+同意画面の送信は 1 回限り・10 分有効で、同意画面を開いたブラウザーの Cookie と照合する。拒否したときは理由を画面に出し、Workers のログに `consent rejected: …`（または `callback rejected: …`）を残す（秘密情報は含まない）。
+
+| 表示 | 原因と対応 |
+|---|---|
+| 別のブラウザー…Cookie が届きませんでした | 接続を始めたのと別のブラウザー・プライベートウィンドウで開いた、または Cookie がブロックされた。同じブラウザーでやり直す |
+| 有効期限（10 分）が切れたか、すでに一度送信されています | 同意画面を開いたまま 10 分以上経過、ダブルクリック、戻るボタンで再送信。AI クライアントから接続をやり直す（ボタンは 1 回押すと無効になる） |
 
 ## 特別アカウント
 
