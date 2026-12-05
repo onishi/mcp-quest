@@ -50,9 +50,16 @@ function envFor(kernel: ReturnType<typeof makeKernel>["kernel"]): Env {
 describe("console operations: request checks", () => {
   it("only accepts same-origin POSTs", () => {
     expect(isSameOrigin(post("/console/accounts/a/suspend", {}))).toBe(true);
-    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, {}))).toBe(false); // no Origin
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, {}))).toBe(false); // neither header
     expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: "https://evil.example" }))).toBe(false);
     expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: ORIGIN, "sec-fetch-site": "cross-site" }))).toBe(false);
+    // browsers send Origin: null for same-origin posts from no-referrer pages (seen in production)
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: "null", "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: "null", "sec-fetch-site": "cross-site" }))).toBe(false);
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: "null" }))).toBe(false);
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { origin: "https://evil.example", "sec-fetch-site": "same-origin" }))).toBe(false);
+    expect(isSameOrigin(post("/console/accounts/a/suspend", {}, { "sec-fetch-site": "same-site" }))).toBe(false);
   });
 
   it("validates the operation, ids, reason, scope and expiry", () => {

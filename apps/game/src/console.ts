@@ -8,7 +8,7 @@
  */
 import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
-import { ACCOUNT_STYLE, accountPage, handleConsoleAction } from "./console-ops.js";
+import { ACCOUNT_STYLE, accountPage, handleConsoleAction, privateHeaders } from "./console-ops.js";
 import { escapeHtml, page } from "./html.js";
 import { IDLE_GAP_MS, type PlaySummary, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, playMetrics } from "./play-metrics.js";
 
@@ -230,12 +230,6 @@ export function renderSection(s: ConsoleSnapshot, viewer: AccessIdentity, instan
 
 export function sectionTitle(id: string): string | undefined {
   return SECTIONS.find((x) => x.id === id)?.title;
-}
-
-function privateHeaders(res: Response): Response {
-  res.headers.set("cache-control", "no-store, private");
-  res.headers.set("x-robots-tag", "noindex, nofollow");
-  return res;
 }
 
 function navOnly(): string {

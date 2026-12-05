@@ -73,3 +73,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 文書更新: README（現状表）、ROADMAP（M03・M13・M15・M17、フェーズ1の進捗表）、docs/operations.md（環境ごとの Secret、コンソールのページと操作、旧管理 API の位置付け、デプロイ手順）。
 - 次: `console-operations` の人間レビュー → 取り込み → 本番で操作確認（テスト用アカウントで停止・再開など）。その後フェーズ1-4 smoke の作り直し。フェーズ1-2 の複数人プレイテストは人間が実施。
 - 2026-12-05 追記: 人間がレビューし `console-operations` を main に取り込み、ステージング・本番にデプロイ（本番 `98a84d7a`）。確認済み: 本番 `/healthz`・`/api/world` 200、未認証 `/mcp` 401、未ログインの `/console/accounts/:id` GET・POST とも Access へ 302、ステージングの `/console/*` は 404。未確認: ブラウザーでの実操作（フォーム送信、Origin、操作後の戻り）。
+- 2026-12-05 追記: 本番で停止操作が「別のサイトからの操作は受け付けません」で拒否された（人間の報告）。原因: ページの `Referrer-Policy: no-referrer` によりブラウザーが同一オリジンのフォーム送信でも `Origin: null` を送り、`Origin` 一致を必須にしていたため。修正: `Sec-Fetch-Site: same-origin` を主に判定し、`Origin` は値があるときだけ照合。コンソールのページは `Referrer-Policy: same-origin`。ブランチ `docs-console-ops-deployed`。

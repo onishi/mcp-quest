@@ -45,7 +45,7 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 | `/console/accounts/:id` | アカウント詳細と操作（停止・再開・制限の追加と解除・冒険権の返却） |
 
 - **プレイ時間の数え方**: 冒険の開始と各行動の記録の間隔を足す。15 分を超える間隔は中断として数えず、別のセッションとする。冒険を始める前と最後の行動のあとは含まない。
-- **アカウント操作**: すべて理由（3〜500 文字）が必須で、監査ログに `access:<メールアドレス>` を操作者として記録する。POST は Access の検証に加えて同一オリジン（`Origin`・`Sec-Fetch-Site`）を検査する。制限の範囲は `game:play`（プレイ＝書き込みを禁止）と `all`（すべて禁止）、期限は なし / 1・3・7・30 日。冒険権の返却は上限 3。
+- **アカウント操作**: すべて理由（3〜500 文字）が必須で、監査ログに `access:<メールアドレス>` を操作者として記録する。POST は Access の検証に加えて同一オリジンを検査する（`Sec-Fetch-Site: same-origin` 必須、`Origin` は値があれば一致必須。ブラウザーは厳しい Referrer-Policy のページから `Origin: null` を送るため null は許容）。コンソールのページは `Referrer-Policy: same-origin`。制限の範囲は `game:play`（プレイ＝書き込みを禁止）と `all`（すべて禁止）、期限は なし / 1・3・7・30 日。冒険権の返却は上限 3。
 - **保護**: Cloudflare Access。Worker も `Cf-Access-Jwt-Assertion` を検証する（署名・issuer・AUD・期限）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` が未設定なら 404 で閉じる。`/console/*` 全体が Access の対象（パスの下位も含まれる）。
 - 設定手順（インフラ変更なので人間が行う）:
   1. Cloudflare Zero Trust → Access → Applications で Self-hosted アプリを作成し、`<host>/console` を対象にする。許可ポリシーは運営者のメールアドレスだけにする。

@@ -33,12 +33,22 @@ export function actorOf(identity: AccessIdentity): string {
   return `access:${identity.email ?? identity.sub}`.slice(0, 128);
 }
 
-/** Same-origin check for cookie-authenticated POSTs. */
+/**
+ * Same-origin check for cookie-authenticated POSTs.
+ *
+ * Browsers send `Sec-Fetch-Site` on every request; it must be `same-origin`.
+ * `Origin` is compared when it carries a value: pages served with a strict
+ * Referrer-Policy make browsers send `Origin: null` even for same-origin form
+ * posts, so `null` alone is not treated as cross-site. Without
+ * `Sec-Fetch-Site` (older browsers, scripts) a matching `Origin` is required.
+ */
 export function isSameOrigin(request: Request): boolean {
+  const own = new URL(request.url).origin;
   const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) return false;
   const site = request.headers.get("sec-fetch-site");
-  return !site || site === "same-origin";
+  if (origin && origin !== "null" && origin !== own) return false;
+  if (site) return site === "same-origin";
+  return origin === own;
 }
 
 export type ConsoleAction =
@@ -74,9 +84,11 @@ export function parseAction(pathname: string, form: FormData, now = Date.now()):
   return { op, accountId, reason };
 }
 
-function privateHeaders(res: Response): Response {
+/** Headers for every console response: never cached or indexed; referrer kept within the site. */
+export function privateHeaders(res: Response): Response {
   res.headers.set("cache-control", "no-store, private");
   res.headers.set("x-robots-tag", "noindex, nofollow");
+  res.headers.set("referrer-policy", "same-origin");
   return res;
 }
 
