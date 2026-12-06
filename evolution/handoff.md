@@ -159,3 +159,16 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - GM 指針（`tools.ts`）に `location_changes` と `world_news` の扱いを1行追加。
 - テスト 103 件成功（`tests/unit/variants.test.ts`）。
 - 次: レビュー → 取り込み・デプロイ。その後 2-7（入口「エレナの禁術」、続編「丘の上の遺跡の扉」、データのみ）。
+
+## 2026-12-06: 段 2-7 入口「エレナの禁術」と続編「丘の上の遺跡の扉」
+
+- 同日、人間の指示で `fact-variants`（2-6）を取り込み・デプロイ（main `8a72da3`、ステージング `32914f41`、本番 `94f97a1f`、smoke 33/33）。
+- ブランチ `elena-ruins`（未取り込み）。
+  - `world/scenarios/elena_forbidden.json`（version 1、drama、戦闘なし、3場面）。神官アランの依頼で薬屋を調べる。エレナは娘リラの灰咳を救うため、自分の歳月を移す禁術『歳月の移し』を研究している（手がかりで秘密 `fact_elena_forbidden_research` が既知になる）。決着: アランと治療する（`fact_elena_research_burned`）/ 届け出る（`fact_elena_under_watch`）/ 術を手伝う（`fact_elena_gave_years`）。時計「リラの容体」が満ちるとエレナが一人で術を行う（部分的、`fact_elena_gave_years`）。排他グループ `elena_fate`。
+  - `world/scenarios/ruins_door.json`（version 1、mixed、4場面、骸骨兵2体）。古井戸の封印が鎮まってから遺跡の奥の扉が光る。扉は紋章の銀貨（所持していれば）・教会の祈り・壁龕の銀貨を盗る（守人が敵対）・力ずく（難易度18）で開く。守人の長に礼を尽くすか、骸骨兵を倒して石板を読む（秘密 `fact_hill_sleeper` が既知になる）。決着: 閉じ直す（`fact_ruins_door_sealed`）/ 開けたままにする（`fact_ruins_door_opened`、v0.3 の古代文明の種）。排他グループ `ruins_door_fate`。`worldFact`（封印石が教会にある / 修復された / 銀貨が返された / 刻み文字）と `knows: fact_old_coin_crest` で場面が変わる。
+  - **開始条件 `eligibility.requiresAnyFacts`**（DSL スキーマ・コンパイラの参照検査・Kernel の開始判定、各数行）。2 つ以上を挙げ、どれか 1 つが確定済みなら開始できる。既定値なしの任意項目なので既存シナリオの digest は変わらない（確認済み）。**DSL・Kernel の変更のため人間のレビュー必須**。
+  - 差分（`eldia-variants.ts`）: エレナ・リラ・アラン・ヒルダ・ウェン、薬屋・遺跡。
+  - シミュレーション: `requiresAnyFacts` のうち 1 つをシードで選んで立てる。
+- テスト 112 件成功（`tests/unit/elena-ruins.test.ts`: エレナの 3 つの決着、ruins_door の開始条件 4 通り、祈りと礼の道筋、墓荒らしで守人が敵対、銀貨を持っていれば開く）。ダイスの判定はフラグを直接立てて代用し、判定そのものはシミュレーションに任せた。
+- 未検証: 人間のプレイ（特にエレナの選択の重さ、守人との戦闘の難易度）。本番の古井戸の正史（`/console/facts`）。古井戸を塞いだ結末（`fact_well_closed`）が正史の世界では「丘の上の遺跡の扉」は開かない。
+- 次: レビュー → 取り込み・デプロイ。その後 2-8（ゴブリンの後日談、`goblin_village` の開始停止）。

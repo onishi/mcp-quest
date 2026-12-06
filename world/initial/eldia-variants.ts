@@ -42,8 +42,16 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_seal_in_chapel", rumors: ["井戸の底から出た不思議な石、教会に置いてあるんですって"] },
     { when: "fact_highway_bandits_driven", rumors: ["街道の盗賊がいなくなって、行商人さんがまた泊まりに来るようになったの"] },
     { when: "fact_harold_coin_returned", rumors: ["ゴルドさん、昔のお友達の銀貨を丘の遺跡に返しに行ったんですって"] },
+    { when: "fact_ruins_door_sealed", rumors: ["丘の上、もう夜に光らないでしょう？ 誰かが遺跡の扉を閉め直したんですって"] },
+    { when: "fact_ruins_door_opened", rumors: ["丘の遺跡の奥に、骸骨の王様が座ってる広間があるんですって。子どもたちが怖がっちゃって"] },
+    { when: "fact_elena_research_burned", rumors: ["薬屋の奥の部屋、鍵が外されたのよ。アラン様が毎朝通ってるって、もう村中の噂"] },
+    { when: "fact_elena_under_watch", rumors: ["薬屋の奥の扉に教会の封印札が貼ってあるの。何があったのか、誰も教えてくれないのよ"] },
+    { when: "fact_elena_gave_years", rumors: ["エレナさんの髪、一晩で真っ白になったの。リラちゃんは元気になったのに……何があったのかしら"] },
   ],
   npc_father_alan: [
+    { when: "fact_elena_research_burned", rumors: ["毎朝、薬屋の二階でリラさんのために祈っています。私の一日は、そこから始まります"] },
+    { when: "fact_elena_under_watch", rumors: ["務めは果たしました。……正しかったのかどうかは、まだ考えています"] },
+    { when: "fact_elena_gave_years", rumors: ["燭台の炎は、もう傾きません。それが良いことなのかどうか、私には分からない"] },
     {
       when: "fact_chapel_bell_rings",
       publicProfile: "禁術の取締りも担う温厚な神官。十年ぶりに教会の鐘を鳴らした。",
@@ -64,8 +72,28 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_kass_arrested", publicProfile: "偽薬を売った罪で衛兵に捕らえられた行商人。" },
   ],
   npc_elena: [
+    {
+      when: "fact_elena_research_burned",
+      manner: "静かで丁寧な口調。以前より少しよく笑う。神官アランの名を出すと、照れたように目を伏せる。",
+      rumors: ["朝はアラン様がリラのために祈ってくださるの。薬だけでは届かないところがあるのね"],
+    },
+    {
+      when: "fact_elena_under_watch",
+      manner: "静かで丁寧な口調。言葉を選び、奥の部屋の扉には決して目を向けない。",
+      rumors: ["奥の部屋のことは、聞かないで。もう済んだことなの"],
+    },
+    {
+      when: "fact_elena_gave_years",
+      publicProfile: "村の医療を一手に担う薬師。まだ若いのに、髪は雪のように白い。",
+      manner: "穏やかで丁寧。少し動くとすぐ息が切れるが、娘の話になると顔が明るくなる。",
+      rumors: ["リラが店番をしてくれるから、ずいぶん楽になったわ"],
+    },
     { when: "fact_tobi_rescued", rumors: ["トビを連れ帰ってくださった方には、薬代はいただけません"] },
     { when: "fact_tobi_lost", manner: "静かで丁寧な口調。言葉の端々に疲れが滲み、扉の音がするたびに顔を上げる。" },
+  ],
+  npc_lila: [
+    { when: "fact_elena_research_burned", rumors: ["アランさまのお祈り、あったかいんだよ。咳がちょっと楽になるの"] },
+    { when: "fact_elena_gave_years", publicProfile: "エレナの娘。長く床に伏していたが、今は店先で客の相手をしている。", manner: "人懐っこく、思ったことをすぐ口にする。母の白い髪を、ときどき心配そうに見る。" },
   ],
   npc_tobi: [{ when: "fact_tobi_rescued", rumors: ["もう森の奥には一人で行かないよ。……たぶん"] }],
   npc_grik: [
@@ -82,6 +110,11 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_well_restored", rumors: ["井戸の光が消えて、年寄りは安心して眠れるようになった"] },
     { when: "fact_seal_in_chapel", rumors: ["封印石を教会に移したのは、吉と出るか凶と出るか"] },
     { when: "fact_well_closed", rumors: ["井戸を塞いでも、底にあるものが消えたわけではない"] },
+    { when: "fact_ruins_door_sealed", rumors: ["丘が光らなくなって、ようやく祖父の言いつけを守れた気がする"] },
+    {
+      when: "fact_ruins_door_opened",
+      rumors: ["石板の写しを、アラン殿と毎晩読んでおる。丘の下に何が眠っておるのか、もう少しで分かりそうじゃ"],
+    },
   ],
   npc_marta: [
     { when: "fact_goblins_driven_out", rumors: ["ゴブリン退治の件で、本部への報告書が書きやすくなったよ"] },
@@ -112,6 +145,13 @@ export const locationVariants: Record<string, LocationVariant[]> = {
   loc_ruins: [
     { when: "fact_harold_coin_returned", description: "遺跡の前室の空だった壁龕に、銀貨が一枚戻っている。" },
     { when: "fact_gord_keeps_coin", description: "遺跡の前室の壁龕の脇に、小さな刻み文字がある。「ハロルド ここまで来た」" },
+    { when: "fact_ruins_door_sealed", description: "奥の石扉の紋章は、穏やかな寝息のような拍子でかすかに明滅している。" },
+    { when: "fact_ruins_door_opened", description: "奥の石扉は開け放たれ、守人の広間へ続く暗がりが口を開けている。" },
   ],
-  loc_apothecary: [{ when: "fact_tobi_rescued", description: "店の隅に、トビの新しい採集籠が掛かっている。" }],
+  loc_apothecary: [
+    { when: "fact_tobi_rescued", description: "店の隅に、トビの新しい採集籠が掛かっている。" },
+    { when: "fact_elena_research_burned", description: "奥の部屋の扉は開け放たれ、乾燥棚が並んでいる。" },
+    { when: "fact_elena_under_watch", description: "奥の部屋の扉には、教会の封印の札が貼られている。" },
+    { when: "fact_elena_gave_years", description: "店先には、エレナの娘リラが立って客を迎えている。" },
+  ],
 };

@@ -185,7 +185,7 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
         err(`resolutions[${i}].worldEffects[${j}]`, `unknown entity ${w.entity}`);
     });
   });
-  [...s.eligibility.requiresFacts, ...s.eligibility.forbidsFacts].forEach(
+  [...s.eligibility.requiresFacts, ...s.eligibility.forbidsFacts, ...(s.eligibility.requiresAnyFacts ?? [])].forEach(
     (f) => catalog.facts.has(f) || err("eligibility", `unknown fact ${f}`),
   );
 

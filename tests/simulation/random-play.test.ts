@@ -21,7 +21,9 @@ function play(seed: number, scenarioId: string, cls: string) {
   // Sequels need their prerequisite facts; every other run also sets the world
   // facts the scenario branches on, so both sides of each branch are explored.
   const s = compiled.scenarios.find((x) => x.id === scenarioId)!;
-  const facts = [...s.eligibility.requiresFacts, ...(seed % 2 ? worldFactRefs(s) : [])];
+  const anyOf = s.eligibility.requiresAnyFacts ?? [];
+  const oneOf = anyOf.length ? [anyOf[seed % anyOf.length]!] : [];
+  const facts = [...s.eligibility.requiresFacts, ...oneOf, ...(seed % 2 ? worldFactRefs(s) : [])];
   for (const f of new Set(facts))
     kernel.sql.run(
       "INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at) VALUES (?, 'sim', 'established', 'public', '2026-01-01T00:00:00Z')",

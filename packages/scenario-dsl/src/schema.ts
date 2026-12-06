@@ -273,6 +273,8 @@ export const ScenarioSourceSchema = z
         minLevel: z.number().int().min(1).max(20).default(1),
         requiresFacts: z.array(Id).max(8).default([]),
         forbidsFacts: z.array(Id).max(8).default([]),
+        /** At least one of these must be established. Optional with no default, so existing digests do not change. */
+        requiresAnyFacts: z.array(Id).min(2).max(8).optional(),
       })
       .strict()
       .default({ minLevel: 1, requiresFacts: [], forbidsFacts: [] }),

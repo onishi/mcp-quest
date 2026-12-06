@@ -985,6 +985,8 @@ export class Kernel {
   private eligibility(c: CharacterSheet, s: CompiledScenario): { available: boolean; reason?: string } {
     if (c.level < s.eligibility.minLevel) return { available: false, reason: `レベル${s.eligibility.minLevel}以上が必要` };
     for (const f of s.eligibility.requiresFacts) if (!this.factEstablished(f)) return { available: false, reason: "前提となる出来事が起きていない" };
+    const any = s.eligibility.requiresAnyFacts;
+    if (any && !any.some((f) => this.factEstablished(f))) return { available: false, reason: "前提となる出来事が起きていない" };
     if (this.scenarioDecidedByWorld(s)) return { available: false, reason: "世界の状況が変わり、この事件は既に決着している" };
     for (const d of s.dependencies) if (!this.dependencyOk(d)) return { available: false, reason: "関係者が不在のため、この事件は成立しない" };
     if (s.uniqueness !== "repeatable") {

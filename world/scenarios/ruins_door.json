@@ -1,0 +1,1076 @@
+{
+  "id": "ruins_door",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "丘の上の遺跡の扉",
+  "kind": "mixed",
+  "difficulty": 2,
+  "targetTurns": 13,
+  "maxTurns": 22,
+  "region": "riefen",
+  "hook": "長老ウェンが杖をつきながら、丘の方を見上げていた。「古井戸の封印石が鎮まってから、丘の遺跡の奥の扉の紋章が、夜ごと青く光るようになった。祖父は言っておった。井戸と丘は、一つの錠の鍵と鍵穴じゃと。……扉の向こうで何が起きておるのか、確かめてきてはくれんか。開けるべきか、閉じるべきかも含めてな」",
+  "publicSummary": "古井戸の封印が鎮まって以来、丘の上の遺跡の奥の扉が夜ごと光る。長老ウェンに頼まれ、三十年閉ざされてきた扉の向こうを確かめる。",
+  "gmNotes": "丘の上の遺跡は『丘の守人』たちの墓所で、奥の扉の向こうは守人の広間。広間の石板によれば、丘の下には古いものが眠っており、古井戸の封印石と奥の扉は、それを眠らせておく子守唄の両端だった。井戸の封印が結び直された（または教会に移された）ことで唄の片端が変わり、扉の紋章が目を覚ました。扉は、紋章の銀貨を渡し賃として捧げるか、教会に伝わる封印の祈りを唱えると開く。壁龕の銀貨を盗って捧げると守人の眠りを乱し、広間の骸骨兵が目を覚ます。広間の守人の長の骸は、礼を尽くせば話を聞かせてくれる。決着は、守人の作法で扉を閉じ直して唄を整える（丘の眠りを守る）か、扉を開けたまま広間のことを村に伝える（古代の知識が村に入る。後続の物語の種）か。時計が満ちると丘が唸り、守人たちが侵入者を追い出す。",
+  "tags": [
+    "sequel",
+    "ruins",
+    "ancient"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": [],
+    "requiresAnyFacts": [
+      "fact_well_restored",
+      "fact_seal_in_chapel"
+    ]
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_old_wen",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_open",
+      "text": "遺跡の奥の扉を開け、向こうで何が起きているのかを確かめる",
+      "required": false,
+      "doneWhen": {
+        "clue": "c_tablet"
+      }
+    },
+    {
+      "id": "o_decide",
+      "text": "扉を閉じ直すか、開けたままにするかを決める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "resealed"
+          },
+          {
+            "flag": "left_open"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "village",
+  "nodes": [
+    {
+      "id": "village",
+      "name": "長老ウェンの家",
+      "location": "loc_riefen",
+      "description": "村の外れの古い家。軒先から、丘の上の遺跡が小さく見える。日が傾くと、その頂のあたりが青白くまたたいた。",
+      "targets": [
+        {
+          "id": "wen",
+          "name": "長老ウェン",
+          "kind": "npc",
+          "entity": "npc_old_wen",
+          "description": "村の古い伝承に詳しい老人。丘から目を離さない。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "chapel",
+          "label": "光の教会へ行く"
+        },
+        {
+          "to": "antechamber",
+          "label": "丘の上の遺跡へ登る"
+        }
+      ]
+    },
+    {
+      "id": "chapel",
+      "name": "光の教会",
+      "location": "loc_chapel",
+      "description": "小さな礼拝堂。神官アランが古い記録の束を広げている。",
+      "targets": [
+        {
+          "id": "alan",
+          "name": "神官アラン",
+          "kind": "npc",
+          "entity": "npc_father_alan",
+          "description": "温厚な神官。教会の古い記録の管理も担っている。"
+        },
+        {
+          "id": "seal_stone",
+          "name": "封印石",
+          "kind": "object",
+          "description": "祭壇の脇に安置された古代の封印石。日が傾くと、表面の紋章が丘の方角へ脈打つように光る。",
+          "visibleWhen": {
+            "worldFact": "fact_seal_in_chapel"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "village",
+          "label": "ウェンの家へ戻る"
+        },
+        {
+          "to": "antechamber",
+          "label": "丘の上の遺跡へ登る"
+        }
+      ]
+    },
+    {
+      "id": "antechamber",
+      "name": "遺跡の前室",
+      "location": "loc_ruins",
+      "description": "丘の上の崩れた石造りの遺構。前室の壁には小さな壁龕が並び、一つ一つに曇った銀貨が納められている。奥の石扉の紋章が、呼吸するように青く明滅している。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "inner_door",
+          "name": "紋章の石扉",
+          "kind": "feature",
+          "description": "中央に円い紋章が浮き彫りにされた重い石扉。紋章の真ん中に、銀貨ほどの窪みがある。"
+        },
+        {
+          "id": "niches",
+          "name": "壁龕の列",
+          "kind": "feature",
+          "description": "掌ほどの窪みが並び、それぞれに銀貨が一枚ずつ納められている。"
+        },
+        {
+          "id": "harold_mark",
+          "name": "刻み文字",
+          "kind": "feature",
+          "description": "壁龕の脇に、手斧で刻んだらしい新しい文字がある。「ハロルド ここまで来た」",
+          "visibleWhen": {
+            "worldFact": "fact_gord_keeps_coin"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "hall",
+          "label": "扉の向こうへ進む",
+          "requires": {
+            "flag": "door_open"
+          },
+          "lockedText": "石扉は閉ざされている。紋章が明滅するだけで、びくともしない。"
+        },
+        {
+          "to": "village",
+          "label": "村へ下りる"
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "name": "守人の広間",
+      "location": "loc_ruins",
+      "description": "天井の高い円形の広間。壁沿いに石の寝台が並び、古い鎧をまとった骸が眠っている。正面の玉座には、ひときわ大きな骸が座し、その足元に文字を刻んだ石板が立てかけられている。床の下から、低い唸りのような音が響いてくる。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "warden",
+          "name": "守人の長の骸",
+          "kind": "npc",
+          "description": "玉座の骸。眼窩の奥に、紋章と同じ青い光が灯っている。"
+        },
+        {
+          "id": "tablet",
+          "name": "刻文の石板",
+          "kind": "object",
+          "description": "古い文字がびっしりと刻まれた石板。",
+          "visibleWhen": {
+            "any": [
+              {
+                "flag": "guardian_permits"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "skel_a"
+                  },
+                  {
+                    "defeated": "skel_b"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "skel_a",
+          "name": "守人の骸骨兵",
+          "kind": "enemy",
+          "description": "古い鎧をまとい、錆びた剣を握る骸骨。眼窩に青い光が灯る。"
+        },
+        {
+          "id": "skel_b",
+          "name": "守人の骸骨兵",
+          "kind": "enemy",
+          "description": "盾を構えた骸骨。動きは遅いが、退く気配がない。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "antechamber",
+          "label": "前室へ戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_wen_lock",
+      "text": "ウェンの祖父の言い伝え: 井戸と丘は一つの錠の鍵と鍵穴。丘の扉は、渡し賃を払う者か、正しい祈りを知る者にしか開かない。"
+    },
+    {
+      "id": "c_prayer",
+      "text": "教会の古い記録には、古井戸の封印を結び直す祈りの文句が残っている。同じ紋章の封なら、同じ祈りが通じるかもしれない。"
+    },
+    {
+      "id": "c_resonance",
+      "text": "古井戸の封印が鎮まった晩から、丘の紋章が光り始めた。井戸と丘の封は、互いに響き合っている。"
+    },
+    {
+      "id": "c_door",
+      "text": "扉の紋章は、古い銀貨や井戸の封印石と同じものだ。中央の窪みは、銀貨を渡し賃として捧げるためのものらしい。",
+      "fact": "fact_old_coin_crest"
+    },
+    {
+      "id": "c_grave",
+      "text": "前室は『丘の守人』たちの墓所で、壁龕の銀貨は死者が川を渡るための渡し賃だ。",
+      "fact": "fact_ruin_guardians_grave"
+    },
+    {
+      "id": "c_tablet",
+      "text": "石板によれば、丘の下には古いものが眠っており、守人たちは井戸の封印と奥の扉を両端とする『子守唄』でそれを眠らせてきた。扉を閉じれば唄は整い、開けておけば唄は少しずつほどける。",
+      "fact": "fact_hill_sleeper"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "hum",
+      "name": "丘の唸り",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "丘全体が低く唸った。広間の寝台の骸たちが一斉に身を起こし、青い眼窩をこちらに向ける。前室の石扉が、ゆっくりと閉じ始めた。"
+        },
+        {
+          "op": "set_flag",
+          "id": "driven_out"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "skel_a",
+      "name": "守人の骸骨兵",
+      "monster": "skeleton"
+    },
+    {
+      "id": "skel_b",
+      "name": "守人の骸骨兵",
+      "monster": "skeleton"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_wen",
+      "action": "talk",
+      "target": "wen",
+      "nodes": [
+        "village"
+      ],
+      "once": true,
+      "text": "「祖父はこう言っておった。井戸と丘は一つの錠の鍵と鍵穴。丘の扉は、渡し賃を払う者か、正しい祈りを知る者にしか開かぬ、とな」ウェンは杖の先で丘を指した。「封印のことなら、アラン殿の記録が詳しかろう」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_wen_lock"
+        }
+      ]
+    },
+    {
+      "id": "t_wen_grave",
+      "action": "attempt",
+      "target": "wen",
+      "nodes": [
+        "village"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "knows": "fact_ruin_guardians_grave"
+        }
+      },
+      "gmHint": "遺跡が何の場所なのか尋ねる・祖父の話をもっと聞く",
+      "accepts": [
+        {
+          "skill": "lore",
+          "difficulty": 10
+        },
+        {
+          "skill": "insight",
+          "difficulty": 11
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 11
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_grave"
+        }
+      ],
+      "successText": "「あそこは『丘の守人』の墓所じゃ。壁龕の銀貨は、死者が川を渡るための渡し賃。決して持ち出してはならん」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "failureText": "ウェンは昔話を始めたが、話は若い頃の麦の出来に逸れていった。"
+    },
+    {
+      "id": "t_alan_prayer",
+      "action": "talk",
+      "target": "alan",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "text": "「丘の紋章ですか」アランは記録の束をめくった。「古井戸の封印を結び直す祈りの文句が、創建以前の記録に残っています。同じ紋章の封なら、同じ祈りが通じるかもしれません。写しをお持ちなさい」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_prayer"
+        }
+      ]
+    },
+    {
+      "id": "t_seal_stone",
+      "action": "investigate",
+      "target": "seal_stone",
+      "once": true,
+      "text": "封印石の紋章が、丘の方角へ向かって脈打つように光っている。指を当てると、遠くで同じ拍子が返ってくるのが分かった。井戸から引き上げられた石と丘の扉は、今も互いを呼び合っている。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_resonance"
+        }
+      ]
+    },
+    {
+      "id": "t_alan_well",
+      "action": "attempt",
+      "target": "alan",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "when": {
+        "worldFact": "fact_well_restored"
+      },
+      "gmHint": "古井戸の封印と丘の扉の関係を尋ねる・記録の日付を照らし合わせる",
+      "accepts": [
+        {
+          "skill": "lore",
+          "difficulty": 10
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 11
+        },
+        {
+          "skill": "perception",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_resonance"
+        }
+      ],
+      "successText": "記録の日付を照らし合わせると、丘の紋章が光り始めたのは、古井戸の封印が結び直されたその晩だった。二つの封は、互いに響き合っている。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "failureText": "記録の束は膨大で、手がかりは見つからなかった。"
+    },
+    {
+      "id": "t_door_known",
+      "action": "investigate",
+      "target": "inner_door",
+      "once": true,
+      "when": {
+        "knows": "fact_old_coin_crest"
+      },
+      "text": "見覚えのある紋章だ。古い銀貨と、井戸の封印石と同じ。中央の窪みは、渡し賃を捧げる場所に違いない。窪みに指を近づけると、紋章の明滅が速くなった。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_door"
+        }
+      ]
+    },
+    {
+      "id": "t_door",
+      "action": "investigate",
+      "target": "inner_door",
+      "once": true,
+      "when": {
+        "not": {
+          "knows": "fact_old_coin_crest"
+        }
+      },
+      "text": "紋章をよく見ると、壁龕の銀貨に刻まれた紋章と同じだった。中央には銀貨ほどの窪みがある。ここに何かを捧げるのだろうか。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_door"
+        }
+      ]
+    },
+    {
+      "id": "t_niches",
+      "action": "investigate",
+      "target": "niches",
+      "once": true,
+      "when": {
+        "not": {
+          "worldFact": "fact_harold_coin_returned"
+        }
+      },
+      "text": "壁龕の一つ一つに、曇った銀貨が納められている。列のうち一つだけが空だった。どの銀貨にも、扉と同じ紋章が刻まれている。"
+    },
+    {
+      "id": "t_niches_full",
+      "action": "investigate",
+      "target": "niches",
+      "once": true,
+      "when": {
+        "worldFact": "fact_harold_coin_returned"
+      },
+      "text": "壁龕の列は、一つ残らず銀貨で埋まっていた。一枚だけ、ほかより磨かれた銀貨がある。酒場の主人ゴルドが、友の代わりに返した一枚だ。"
+    },
+    {
+      "id": "t_mark",
+      "action": "investigate",
+      "target": "harold_mark",
+      "once": true,
+      "text": "『ハロルド ここまで来た』。刻まれて間もない文字の溝に、誰かが野の花を一輪挿していた。"
+    },
+    {
+      "id": "t_offer_own",
+      "action": "use_item",
+      "item": "old_silver_coin",
+      "target": "inner_door",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "door_open"
+        }
+      },
+      "text": "紋章の銀貨を窪みに当てると、吸い込まれるように嵌まった。紋章の光が扉の縁をぐるりと走り、石扉が重い音を立てて内側へ開いていく。冷たい空気が、奥から流れ出してきた。",
+      "effects": [
+        {
+          "op": "take_item",
+          "item": "old_silver_coin",
+          "qty": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        }
+      ]
+    },
+    {
+      "id": "t_prayer",
+      "action": "attempt",
+      "target": "inner_door",
+      "when": {
+        "all": [
+          {
+            "clue": "c_prayer"
+          },
+          {
+            "not": {
+              "flag": "door_open"
+            }
+          }
+        ]
+      },
+      "gmHint": "教会の祈りを扉の前で唱える・紋章の明滅に合わせて唱える",
+      "accepts": [
+        {
+          "skill": "arcana",
+          "difficulty": 11
+        },
+        {
+          "skill": "insight",
+          "difficulty": 11
+        },
+        {
+          "skill": "lore",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        }
+      ],
+      "successText": "祈りの最後の一節を唱えると、紋章の明滅がぴたりと止まり、それから一度だけ強く光った。石扉が重い音を立てて内側へ開いていく。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "failureText": "言葉の拍子が紋章の明滅と合わない。丘の奥で、何かが低く唸った。"
+    },
+    {
+      "id": "t_take_coin",
+      "action": "interact",
+      "target": "niches",
+      "option": "take_coin",
+      "label": "壁龕の銀貨を一枚取り、扉の窪みに捧げる",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "door_open"
+        }
+      },
+      "text": "壁龕から銀貨を一枚抜き取り、扉の窪みに押し当てた。石扉は重い音を立てて開いた——だが同時に、前室の空気が凍りつき、どこかで乾いた骨の鳴る音がした。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        },
+        {
+          "op": "set_flag",
+          "id": "desecrated"
+        },
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "t_force",
+      "action": "attempt",
+      "target": "inner_door",
+      "when": {
+        "not": {
+          "flag": "door_open"
+        }
+      },
+      "gmHint": "扉をこじ開ける・仕掛けを力ずくで動かす",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 18
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        },
+        {
+          "op": "set_flag",
+          "id": "desecrated"
+        }
+      ],
+      "successText": "渾身の力で押すと、石扉が軋みながら開いた。紋章の光が赤く濁り、どこかで乾いた骨の鳴る音がした。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "failureText": "扉はびくともしない。紋章の明滅が、心なしか速くなった。"
+    },
+    {
+      "id": "t_wake_angry",
+      "action": "talk",
+      "target": "warden",
+      "once": true,
+      "when": {
+        "flag": "desecrated"
+      },
+      "text": "玉座の骸の眼窩の光が赤く燃え上がった。『渡し賃ヲ盗ム者』乾いた声が広間に響き、寝台の骸骨兵が二体、剣を手に起き上がった。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "skel_a",
+            "skel_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_ambush",
+      "action": "investigate",
+      "target": "warden",
+      "once": true,
+      "when": {
+        "flag": "desecrated"
+      },
+      "text": "玉座に近づくと、眼窩の光が赤く燃え上がった。寝台の骸骨兵が二体、剣を手に起き上がる。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "skel_a",
+            "skel_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_warden",
+      "action": "talk",
+      "target": "warden",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "desecrated"
+        }
+      },
+      "text": "玉座の骸の眼窩に灯る青い光が、ゆっくりとこちらを向いた。『渡シ賃ヲ払イシ者カ。……何ヲ求メテ、守人ノ眠リヲ訪ウ』乾いた声は、怒ってはいなかった。"
+    },
+    {
+      "id": "t_respect",
+      "action": "attempt",
+      "target": "warden",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "desecrated"
+            }
+          },
+          {
+            "not": {
+              "flag": "guardian_permits"
+            }
+          }
+        ]
+      },
+      "gmHint": "守人に礼を尽くす・来た理由を正直に話す・死者への祈りを捧げる",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 11
+        },
+        {
+          "skill": "insight",
+          "difficulty": 11
+        },
+        {
+          "skill": "lore",
+          "difficulty": 12
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "guardian_permits"
+        }
+      ],
+      "successText": "骸はしばらく沈黙し、骨の指で足元の石板を示した。『読ムガヨイ。我ラガ何ヲ眠ラセテキタカ』",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "hum",
+          "amount": 1
+        }
+      ],
+      "failureText": "骸の光が揺らいだ。床の下の唸りが、少し大きくなった。"
+    },
+    {
+      "id": "t_fight",
+      "action": "interact",
+      "target": "warden",
+      "option": "fight",
+      "label": "守人たちを打ち倒して先へ進む",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "desecrated"
+            }
+          },
+          {
+            "not": {
+              "flag": "guardian_permits"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "武器を抜くと、骸の光が赤く変わった。寝台の骸骨兵が二体、剣を手に起き上がる。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "desecrated"
+        },
+        {
+          "op": "start_combat",
+          "enemies": [
+            "skel_a",
+            "skel_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_tablet",
+      "action": "investigate",
+      "target": "tablet",
+      "once": true,
+      "text": "石板の古い文字は、不思議と意味が頭に流れ込んでくる。『丘ノ下ニ古キモノ眠ル。我ラ守人、井戸ノ封ト此ノ扉ヲ両端トシテ子守唄ヲ編ミ、之ヲ眠ラス。扉閉ジレバ唄ハ整イ、開ケオケバ唄ハ解ケル。後ノ世ノ者ヨ、選ベ』",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_tablet"
+        }
+      ]
+    },
+    {
+      "id": "t_reseal",
+      "action": "interact",
+      "target": "warden",
+      "option": "reseal",
+      "label": "守人の作法で扉を閉じ直し、丘の眠りを守る",
+      "nodes": [
+        "hall"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_tablet"
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "石板に刻まれた作法どおりに、前室へ出て扉の紋章に手を当て、祈りの拍子で扉を押した。石扉は音もなく閉じ、紋章の明滅は、穏やかな寝息のような拍子に落ち着いた。床の下の唸りは、もう聞こえない。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "resealed"
+        }
+      ]
+    },
+    {
+      "id": "t_leave_open",
+      "action": "interact",
+      "target": "tablet",
+      "option": "leave_open",
+      "label": "扉を開けたままにし、石板と広間のことを村に伝える",
+      "nodes": [
+        "hall"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_tablet"
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "あなたは石板の文字を写し取り、扉を開けたまま丘を下りた。背後で、紋章の明滅が少しだけ速くなった気がした。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "left_open"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_chapel",
+      "text": "ウェンが呟く。「祈りのことなら、教会の記録じゃろうな」",
+      "when": {
+        "node": "village"
+      },
+      "until": {
+        "any": [
+          {
+            "clue": "c_prayer"
+          },
+          {
+            "flag": "door_open"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_hollow",
+      "text": "扉の紋章の中央の窪みが、銀貨一枚ぶんの影を落としている。",
+      "when": {
+        "node": "antechamber"
+      },
+      "until": {
+        "flag": "door_open"
+      }
+    },
+    {
+      "id": "h_warden",
+      "text": "玉座の骸の眼窩の光が、あなたの動きを静かに追っている。",
+      "when": {
+        "node": "hall"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "guardian_permits"
+          },
+          {
+            "all": [
+              {
+                "defeated": "skel_a"
+              },
+              {
+                "defeated": "skel_b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_tablet",
+      "text": "石板の文字が、紋章と同じ青い光をかすかに帯びている。",
+      "when": {
+        "all": [
+          {
+            "node": "hall"
+          },
+          {
+            "any": [
+              {
+                "flag": "guardian_permits"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "skel_a"
+                  },
+                  {
+                    "defeated": "skel_b"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "until": {
+        "clue": "c_tablet"
+      }
+    },
+    {
+      "id": "h_choice",
+      "text": "床の下の唸りが、寝息のように満ちては引いていく。前室の扉は、まだ開いたままだ。",
+      "when": {
+        "clue": "c_tablet"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "resealed"
+          },
+          {
+            "flag": "left_open"
+          }
+        ]
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_resealed",
+      "when": {
+        "flag": "resealed"
+      },
+      "outcome": "success",
+      "title": "子守唄",
+      "epilogue": "その晩から、丘の頂は光らなくなった。ウェンは軒先で丘を見上げ、「祖父も、ほっとしておるじゃろう」と笑った。石板に何が書かれていたかを知る者は、村にはあなたしかいない。",
+      "rewards": {
+        "xp": 55,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_door_sealed"
+        }
+      ]
+    },
+    {
+      "id": "r_left_open",
+      "when": {
+        "flag": "left_open"
+      },
+      "outcome": "success",
+      "title": "開かれた広間",
+      "epilogue": "石板の写しは、ウェンとアランの手で何晩もかけて読み解かれた。丘の下に眠るもの、守人たちの唄。村の子どもたちは、こわごわ丘を見上げるようになった。紋章は今も、夜ごと青く明滅している。",
+      "rewards": {
+        "xp": 55,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_door_opened"
+        }
+      ]
+    },
+    {
+      "id": "r_driven_out",
+      "when": {
+        "flag": "driven_out"
+      },
+      "outcome": "partial",
+      "title": "閉ざされた扉",
+      "epilogue": "守人たちに追われるように前室へ転がり出ると、背後で石扉が重く閉じた。紋章の光は、前よりも強く、速く明滅している。ウェンはあなたの話を聞き、長いあいだ黙って丘を見上げていた。",
+      "rewards": {
+        "xp": 25,
+        "gold": 5,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "丘を見上げて",
+      "epilogue": "あなたは丘に登らなかった。ウェンは「無理もない」と言い、今夜も軒先で青い光を見上げている。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "夜明けの丘",
+      "epilogue": "答えを出せないまま、丘の上で夜が明けた。紋章の光は朝日に紛れて見えなくなり、扉の向こうのことは、また次の晩まで持ち越しになった。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "守人の慈悲",
+      "epilogue": "気がつくと、あなたは前室の床に横たわっていた。扉は閉じている。とどめを刺されなかったのは、守人の慈悲だったのかもしれない。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "語り部のいない丘",
+      "epilogue": "扉のことを託した長老は、もういない。丘の紋章は、今夜も誰にも見上げられずに明滅している。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 55,
+    "maxGold": 20
+  }
+}

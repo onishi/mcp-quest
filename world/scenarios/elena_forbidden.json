@@ -1,0 +1,1021 @@
+{
+  "id": "elena_forbidden",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "エレナの禁術",
+  "kind": "drama",
+  "difficulty": 2,
+  "targetTurns": 13,
+  "maxTurns": 22,
+  "region": "riefen",
+  "hook": "光の教会で、神官アランが燭台の前に立ち尽くしていた。「夜ごと、この炎が東へ傾くのです。禁じられた術の気配です。……出どころは、薬屋のようです」アランは声を落とした。「私が表立って動けば、エレナさんを裁くことになる。その前に、何が起きているのか確かめてもらえませんか」",
+  "publicSummary": "教会の燭台の炎が夜ごと薬屋の方へ傾く。神官アランに頼まれ、物静かな薬師エレナの身に何が起きているのかを確かめる。",
+  "gmNotes": "エレナの娘リラは『灰咳』を患っている。胸が少しずつ石のように固くなる病で、薬では進みを遅らせることしかできない。エレナは薬屋の奥の部屋で、教会が禁じた『歳月の移し』（術者の残りの歳月を他者に移す命の術）を研究し、完成間近まで来ている。自分の命と引き換えにリラを救うつもりだ。墓苔はトビに頼んで丘の遺跡から採らせた。アランは禁術の取締り役だが、十年前に熱病で死にかけたところをエレナに救われた恩があり、裁きたくない。古い医書には、薬と神官の癒しの祈りを合わせれば灰咳を長く抑えられるとある。エレナは禁術が露見するのを恐れて、アランに助けを求められなかった。決着は、エレナを説得してアランと共に治療する、禁術を届け出る、術を手伝う、の三つ。どれが正しいとは決めない。リラの容体（時計）が満ちると、エレナは一人で術を行う。戦闘はない。",
+  "tags": [
+    "drama",
+    "moral_choice",
+    "forbidden_magic"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": []
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_elena",
+      "predicate": "alive"
+    },
+    {
+      "entity": "npc_lila",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_truth",
+      "text": "薬屋で何が起きているのかを突き止める",
+      "required": false,
+      "doneWhen": {
+        "clue": "c_research"
+      }
+    },
+    {
+      "id": "o_decide",
+      "text": "エレナとリラのために、どうするかを決める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "together"
+          },
+          {
+            "flag": "reported"
+          },
+          {
+            "flag": "ritual_done"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "chapel",
+  "nodes": [
+    {
+      "id": "chapel",
+      "name": "光の教会",
+      "location": "loc_chapel",
+      "description": "小さな礼拝堂。祭壇の燭台の炎が、風もないのに東の窓の方へ細く傾いている。アランは祈祷書を胸に抱えたまま、その炎から目を離さない。",
+      "targets": [
+        {
+          "id": "alan",
+          "name": "神官アラン",
+          "kind": "npc",
+          "entity": "npc_father_alan",
+          "description": "温厚な神官。禁術の取締り役でもある。今日は顔色が冴えない。"
+        },
+        {
+          "id": "candles",
+          "name": "祭壇の燭台",
+          "kind": "feature",
+          "description": "炎がそろって東へ傾いている。"
+        },
+        {
+          "id": "ledger",
+          "name": "教会の禁書目録",
+          "kind": "object",
+          "description": "教会が封じた術を書き留めた古い目録。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "apothecary",
+          "label": "薬屋へ行く"
+        }
+      ]
+    },
+    {
+      "id": "apothecary",
+      "name": "薬屋",
+      "location": "loc_apothecary",
+      "description": "乾いた薬草の匂い。棚の高価な薬草の瓶がいくつも空になっている。カウンターの奥でエレナが乳鉢を挽き、奥の部屋の扉には今日も鍵がかかっている。二階から、くぐもった咳が聞こえる。",
+      "targets": [
+        {
+          "id": "elena",
+          "name": "薬師エレナ",
+          "kind": "npc",
+          "entity": "npc_elena",
+          "description": "物静かな薬師。目の下に濃い隈がある。乳鉢を挽く手が、ときどき止まる。"
+        },
+        {
+          "id": "lila",
+          "name": "リラ",
+          "kind": "npc",
+          "entity": "npc_lila",
+          "description": "エレナの娘。毛布にくるまって階段に座り、苦しそうに咳をしている。"
+        },
+        {
+          "id": "tobi",
+          "name": "トビ",
+          "kind": "npc",
+          "entity": "npc_tobi",
+          "description": "薬草採りの少年。籠の中身を棚に並べている。"
+        },
+        {
+          "id": "back_door",
+          "name": "奥の部屋の扉",
+          "kind": "feature",
+          "description": "古い樫の扉。鍵穴のまわりの床に、白い蝋のしずくが落ちている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "chapel",
+          "label": "教会へ行く"
+        },
+        {
+          "to": "back_room",
+          "label": "奥の部屋に入る",
+          "requires": {
+            "flag": "door_open"
+          },
+          "lockedText": "奥の部屋の扉には鍵がかかっている。"
+        }
+      ]
+    },
+    {
+      "id": "back_room",
+      "name": "薬屋の奥の部屋",
+      "location": "loc_apothecary",
+      "description": "窓を板で塞いだ狭い部屋。床には白い蝋で円陣が描かれ、その中に座が二つ向かい合っている。机には走り書きの紙束と、黒ずんだ苔の入った皿。部屋の空気は、外より少し冷たい。",
+      "targets": [
+        {
+          "id": "elena",
+          "name": "薬師エレナ",
+          "kind": "npc",
+          "entity": "npc_elena",
+          "description": "戸口に立ち、両手を固く握りしめている。"
+        },
+        {
+          "id": "circle",
+          "name": "蝋の円陣",
+          "kind": "feature",
+          "description": "二つの座を結ぶように描かれた円陣。片方の座だけが、ひどく擦り切れている。"
+        },
+        {
+          "id": "notes",
+          "name": "机の紙束",
+          "kind": "object",
+          "description": "細かな字でびっしりと書き込まれた紙の束。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "apothecary",
+          "label": "店に戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_candles",
+      "text": "教会の燭台の炎は、夜ごと東へ傾く。命に触れる禁術が使われるときの兆しだと、教会の記録にある。傾く先には薬屋がある。"
+    },
+    {
+      "id": "c_alan_debt",
+      "text": "十年前、熱病で死にかけたアランを、エレナが三晩眠らずに看病して救った。アランはそのことを誰にも話していない。"
+    },
+    {
+      "id": "c_lila_night",
+      "text": "リラによれば、夜中に母が奥の部屋で知らない言葉を歌うように唱え、そのあと家じゅうが冷たくなる。最近、母の手はいつも冷たい。"
+    },
+    {
+      "id": "c_tobi_moss",
+      "text": "トビはエレナに頼まれて、丘の上の遺跡から『墓苔』を採ってきた。薬には使わない苔だと、トビ自身が首をかしげていた。"
+    },
+    {
+      "id": "c_ashcough",
+      "text": "リラの病は『灰咳』。胸が少しずつ石のように固くなる。薬では進みを遅らせるのが精一杯だが、古い医書には、薬と神官の癒しの祈りを合わせれば長く抑えられるとある。"
+    },
+    {
+      "id": "c_ledger",
+      "text": "禁書目録の一行: 『歳月の移し——術者の残りの歳月を他者に移す命の術。墓所の苔を用いる。光の神の名において禁ず』"
+    },
+    {
+      "id": "c_research",
+      "text": "エレナは奥の部屋で『歳月の移し』を研究し、ほぼ完成させていた。自分の残りの歳月を、リラに移すつもりだ。",
+      "fact": "fact_elena_forbidden_research"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "lila",
+      "name": "リラの容体",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "二階で、リラの咳が止まらなくなった。エレナは顔色を変えて奥の部屋へ駆け込み、内側から鍵をかけた。扉の隙間から、冷たい風と、歌うような詠唱が漏れてくる。"
+        },
+        {
+          "op": "set_flag",
+          "id": "ritual_alone"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_alan",
+      "action": "talk",
+      "target": "alan",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "text": "「命に触れる禁術が使われると、炎がそちらへ傾くと記録にあります。毎晩、夜半を過ぎた頃です」アランは祈祷書を握る手に力を込めた。「取締りは私の務めです。……ですが、エレナさんには、私は大きな借りがある。だからこそ、あなたに先に見てきてほしいのです」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_candles"
+        }
+      ]
+    },
+    {
+      "id": "t_alan_debt",
+      "action": "attempt",
+      "target": "alan",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_alan_debt"
+        }
+      },
+      "gmHint": "エレナへの借りとは何か尋ねる・アランの迷いを汲む・取締り役としての本音を問う",
+      "accepts": [
+        {
+          "skill": "insight",
+          "difficulty": 11
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 12
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_alan_debt"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_father_alan",
+          "delta": 5
+        }
+      ],
+      "successText": "アランは目を伏せた。「十年前、熱病で死にかけた私を、エレナさんが三晩眠らずに看病してくれました。誰にも話したことはありません。……あの人を裁く日が来るのが、ずっと怖かった」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        }
+      ],
+      "failureText": "「今は、務めの話をしましょう」アランはそれ以上語らなかった。"
+    },
+    {
+      "id": "t_candles",
+      "action": "investigate",
+      "target": "candles",
+      "once": true,
+      "text": "炎は一本残らず、東の窓の方へ細く傾いている。手をかざしても熱が弱い。まるで、どこかへ吸い寄せられているかのようだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_candles"
+        }
+      ]
+    },
+    {
+      "id": "t_ledger",
+      "action": "attempt",
+      "target": "ledger",
+      "once": true,
+      "gmHint": "目録から命に触れる術を探す・墓苔や冷気の記述を手がかりに引く・アランに読ませてもらう",
+      "accepts": [
+        {
+          "skill": "lore",
+          "difficulty": 11
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 11
+        },
+        {
+          "skill": "perception",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ledger"
+        }
+      ],
+      "successText": "黄ばんだ頁の一行に指が止まった。『歳月の移し——術者の残りの歳月を他者に移す命の術。墓所の苔を用いる。光の神の名において禁ず』",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        }
+      ],
+      "failureText": "古い目録は字がかすれ、それらしい術が多すぎて絞りきれない。"
+    },
+    {
+      "id": "t_report",
+      "action": "interact",
+      "target": "alan",
+      "option": "report",
+      "label": "見たことをすべて、取締り役としてのアランに届け出る",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_research"
+          },
+          {
+            "not": {
+              "flag": "elena_agrees"
+            }
+          }
+        ]
+      },
+      "text": "話を聞き終えると、アランは長いあいだ目を閉じていた。「……ありがとうございます。務めを果たします」その日の夕方、アランは薬屋の奥の部屋に教会の封印を施した。紙束は祭壇の火にくべられた。エレナは何も言わず、ただ深く頭を下げた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "reported"
+        }
+      ]
+    },
+    {
+      "id": "t_together",
+      "action": "talk",
+      "target": "alan",
+      "nodes": [
+        "chapel"
+      ],
+      "once": true,
+      "when": {
+        "flag": "elena_agrees"
+      },
+      "text": "教会の戸口に、エレナが立っていた。アランは燭台の前から振り向き、彼女の顔を見て、すべてを察したようだった。エレナが口を開く前に、アランは言った。「十年前、あなたは三晩眠らずに私を看てくれた。今度は私の番です。……リラさんの祈りは、毎朝ここで捧げましょう」その夜、薬屋の奥の部屋で、エレナは自分の手で紙束を燃やした。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "together"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_father_alan",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_elena",
+      "action": "talk",
+      "target": "elena",
+      "nodes": [
+        "apothecary"
+      ],
+      "once": true,
+      "text": "「いらっしゃい。……傷薬かしら」エレナは微笑んだが、目が笑っていない。乳鉢を挽く指先が、ひどく白い。奥の部屋の話を向けると、「乾燥中の薬草があるの。湿気を嫌うから」とだけ答えた。"
+    },
+    {
+      "id": "t_elena_press",
+      "action": "attempt",
+      "target": "elena",
+      "nodes": [
+        "apothecary"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "door_open"
+        }
+      },
+      "gmHint": "奥の部屋を見せてほしいと頼む・リラの病について聞く・アランの心配を伝える",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 13
+        },
+        {
+          "skill": "insight",
+          "difficulty": 12
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": 3
+        }
+      ],
+      "successText": "エレナは長く息を吐き、エプロンの紐から鍵を外した。「……見て、それから決めて。あなたが誰に話すのか」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": -3
+        }
+      ],
+      "failureText": "「お引き取りください」エレナの声は静かだったが、震えていた。二階の咳が、また激しくなった。"
+    },
+    {
+      "id": "t_lila",
+      "action": "talk",
+      "target": "lila",
+      "once": true,
+      "text": "リラは咳の合間に、小声で言った。「夜中にね、お母さん、奥の部屋で知らない言葉を歌うみたいに唱えてるの。そのあと家じゅうが冷たくなる。……お母さんの手、最近ずっと冷たいんだ。わたしのせい？」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_lila_night"
+        }
+      ]
+    },
+    {
+      "id": "t_lila_exam",
+      "action": "attempt",
+      "target": "lila",
+      "once": true,
+      "gmHint": "リラの咳を診る・胸の音を聞く・病の名を医書から探す",
+      "accepts": [
+        {
+          "skill": "medicine",
+          "difficulty": 11
+        },
+        {
+          "skill": "lore",
+          "difficulty": 13
+        },
+        {
+          "skill": "perception",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ashcough"
+        }
+      ],
+      "successText": "胸の音が、乾いた砂を踏むように硬い。『灰咳』だ。薬では進みを遅らせるのが精一杯——だが、古い医書には、薬と神官の癒しの祈りを合わせれば長く抑えられる、と書かれていたはずだ。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        }
+      ],
+      "failureText": "咳の発作が始まり、診るどころではなくなった。エレナが駆け寄って娘の背をさする。"
+    },
+    {
+      "id": "t_tobi",
+      "action": "talk",
+      "target": "tobi",
+      "once": true,
+      "text": "「エレナさんに頼まれてさ、丘の遺跡から墓苔を採ってきたんだ。でもあれ、薬には使わないやつなんだよ。毒にもならないし、変なの」トビは首をかしげた。「遺跡の前で採ってたら、なんか寒気がしてさ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_tobi_moss"
+        }
+      ]
+    },
+    {
+      "id": "t_door",
+      "action": "investigate",
+      "target": "back_door",
+      "once": true,
+      "text": "鍵穴のまわりの床に、白い蝋のしずくが点々と落ちている。扉の隙間から漏れてくる空気は、店の中より明らかに冷たい。"
+    },
+    {
+      "id": "t_door_open",
+      "action": "attempt",
+      "target": "back_door",
+      "when": {
+        "not": {
+          "flag": "door_open"
+        }
+      },
+      "gmHint": "鍵をこっそり開ける・合鍵のありかを探す・扉を押し破る",
+      "accepts": [
+        {
+          "skill": "stealth",
+          "difficulty": 12
+        },
+        {
+          "skill": "perception",
+          "difficulty": 12
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "door_open"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": -5
+        }
+      ],
+      "successText": "鍵が小さく鳴って外れた。振り向くと、エレナが店の奥から青ざめた顔でこちらを見ていた。止めようとはしなかった。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": -3
+        }
+      ],
+      "failureText": "扉はびくともしない。物音に気づいたエレナが、黙ってこちらを見ている。"
+    },
+    {
+      "id": "t_circle",
+      "action": "investigate",
+      "target": "circle",
+      "once": true,
+      "text": "二つの座を結ぶ円陣。片方の座の前には子供用の小さな毛布が畳んで置かれ、もう片方の座は、何度も膝をついたように擦り切れている。円陣の縁に、黒ずんだ苔が少しずつ置かれていた。"
+    },
+    {
+      "id": "t_notes",
+      "action": "investigate",
+      "target": "notes",
+      "once": true,
+      "text": "紙束の最初の頁に、術の名があった。『歳月の移し』。術者の残りの歳月を、他者へ移す。余白には震える字で計算が書き込まれている。『私の残り、およそ二十年。半分をリラへ。それで足りなければ、すべて』",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_research"
+        }
+      ]
+    },
+    {
+      "id": "t_confess",
+      "action": "talk",
+      "target": "elena",
+      "nodes": [
+        "back_room"
+      ],
+      "once": true,
+      "when": {
+        "clue": "c_research"
+      },
+      "text": "エレナは円陣の縁に膝をついた。「薬では、あの子の胸が固くなるのを遅らせることしかできない。来年の春まで、もたないかもしれない」声は静かだった。「私の残りの歳月なんて、あの子にあげられるなら安いものよ。……アラン様に言うなら、言って。でも、術はもう、ほとんど出来ているの」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "elena_confessed"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": 3
+        }
+      ]
+    },
+    {
+      "id": "t_confess_early",
+      "action": "talk",
+      "target": "elena",
+      "nodes": [
+        "back_room"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_research"
+        }
+      },
+      "text": "「見たのね」エレナは戸口で立ち尽くしたまま、机の紙束に目をやった。「……読めば分かるわ。隠しても、もう仕方がない」"
+    },
+    {
+      "id": "t_persuade_known",
+      "action": "interact",
+      "target": "elena",
+      "option": "turn_to_alan",
+      "label": "灰咳を祈りと薬で抑える道と、アランの恩のことを話し、二人で教会へ行こうと説く",
+      "nodes": [
+        "back_room",
+        "apothecary"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "elena_confessed"
+          },
+          {
+            "any": [
+              {
+                "clue": "c_alan_debt"
+              },
+              {
+                "clue": "c_ashcough"
+              }
+            ]
+          },
+          {
+            "not": {
+              "flag": "elena_agrees"
+            }
+          }
+        ]
+      },
+      "text": "エレナは長いあいだ黙っていた。「……アラン様が、そんなことを」乾いた唇が震えた。「私、ずっと一人で決めなきゃいけないと思っていた。禁術に手を出した薬師が、神官に助けを求めるなんて」エレナはエプロンで目元を拭い、立ち上がった。「教会へ行くわ。あなたも来て」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "elena_agrees"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_persuade",
+      "action": "attempt",
+      "target": "elena",
+      "nodes": [
+        "back_room",
+        "apothecary"
+      ],
+      "when": {
+        "all": [
+          {
+            "flag": "elena_confessed"
+          },
+          {
+            "not": {
+              "flag": "elena_agrees"
+            }
+          },
+          {
+            "not": {
+              "flag": "reported"
+            }
+          }
+        ]
+      },
+      "gmHint": "術をやめるよう説得する・リラの気持ちを代弁する・アランに打ち明けるよう勧める",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 14
+        },
+        {
+          "skill": "insight",
+          "difficulty": 14
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "elena_agrees"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": 5
+        }
+      ],
+      "successText": "「……リラは、私がいなくなって喜ぶような子じゃないわね」エレナは苦く笑った。「分かった。アラン様のところへ行く。一緒に来て」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "lila",
+          "amount": 1
+        }
+      ],
+      "failureText": "「あなたには分からない」エレナは紙束を胸に抱いた。二階で、リラがまた咳き込んだ。"
+    },
+    {
+      "id": "t_help_ritual",
+      "action": "interact",
+      "target": "elena",
+      "option": "help_ritual",
+      "label": "術を手伝い、エレナの決意を見届ける",
+      "nodes": [
+        "back_room"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "elena_confessed"
+          },
+          {
+            "not": {
+              "flag": "elena_agrees"
+            }
+          }
+        ]
+      },
+      "text": "その夜、あなたは円陣の外で灯を守った。エレナが唱え、リラは毛布にくるまって母の手を握っていた。部屋が凍えるほど冷たくなり、燭台の炎が一斉に倒れ——夜明け前、リラは咳をせずに眠っていた。エレナの髪は、一晩で雪のように白くなっていた。「ありがとう」エレナはかすれた声で笑った。「これで、あの子は春を見られる」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "ritual_done"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_elena",
+          "delta": 10
+        },
+        {
+          "op": "relation",
+          "npc": "npc_father_alan",
+          "delta": -10
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_go",
+      "text": "燭台の炎が、また一段と東へ傾いた。アランが祈祷書の頁を無意識にめくっている。",
+      "when": {
+        "node": "chapel"
+      },
+      "until": {
+        "clue": "c_lila_night"
+      }
+    },
+    {
+      "id": "h_cough",
+      "text": "二階から、乾いた咳が長く続いた。エレナの手が止まり、階段の方を見上げる。",
+      "when": {
+        "node": "apothecary"
+      },
+      "until": {
+        "clue": "c_ashcough"
+      }
+    },
+    {
+      "id": "h_wax",
+      "text": "奥の部屋の扉の前の床に落ちた白い蝋が、足元で小さく砕けた。",
+      "when": {
+        "node": "apothecary"
+      },
+      "until": {
+        "flag": "door_open"
+      }
+    },
+    {
+      "id": "h_notes",
+      "text": "机の紙束の一番上の頁が、冷たい隙間風にめくれかけている。",
+      "when": {
+        "node": "back_room"
+      },
+      "until": {
+        "clue": "c_research"
+      }
+    },
+    {
+      "id": "h_choice",
+      "text": "エレナは円陣と、二階へ続く天井とを、交互に見上げている。",
+      "when": {
+        "flag": "elena_confessed"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "elena_agrees"
+          },
+          {
+            "flag": "ritual_done"
+          },
+          {
+            "flag": "reported"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_alan_wait",
+      "text": "エレナは教会の方角を見て、小さく頷いた。",
+      "when": {
+        "flag": "elena_agrees"
+      },
+      "until": {
+        "flag": "together"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_together",
+      "when": {
+        "flag": "together"
+      },
+      "outcome": "success",
+      "title": "朝の祈り",
+      "epilogue": "それから毎朝、アランは薬屋の二階でリラのために祈り、エレナは新しい薬を煎じるようになった。灰咳は治らない。けれど、リラは春の朝市に母と並んで歩いた。奥の部屋の鍵は、もうかけられていない。",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_elena_research_burned"
+        }
+      ]
+    },
+    {
+      "id": "r_reported",
+      "when": {
+        "flag": "reported"
+      },
+      "outcome": "success",
+      "title": "封じられた扉",
+      "epilogue": "奥の部屋の扉には、教会の封印の札が貼られた。エレナはアランの監督のもとで薬屋を続けている。村の噂は一月ほどで静まった。リラの咳は相変わらずだが、アランは毎週、薬屋に顔を出すようになった。",
+      "rewards": {
+        "xp": 45,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_elena_under_watch"
+        }
+      ]
+    },
+    {
+      "id": "r_ritual",
+      "when": {
+        "flag": "ritual_done"
+      },
+      "outcome": "success",
+      "title": "白い髪",
+      "epilogue": "リラは起き上がれるようになり、店先で客の相手をするようになった。エレナの髪は白いままで、以前より少し早く疲れる。燭台の炎がもう傾かないことに、アランは何も言わなかった。あなたを見ると、ただ目を伏せる。",
+      "rewards": {
+        "xp": 45,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_elena_gave_years"
+        }
+      ]
+    },
+    {
+      "id": "r_alone",
+      "when": {
+        "flag": "ritual_alone"
+      },
+      "outcome": "partial",
+      "title": "一人きりの術",
+      "epilogue": "夜明けに扉を開けると、エレナは円陣の中で倒れていた。髪は雪のように白い。二階では、リラが咳をせずに眠っていた。エレナは三日目に目を覚まし、「これでいいの」とだけ言った。",
+      "rewards": {
+        "xp": 25,
+        "gold": 5,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_elena_gave_years"
+        }
+      ]
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "見なかったこと",
+      "epilogue": "あなたは依頼を断った。アランは「無理を言いました」と頭を下げ、燭台の炎を、今夜も一人で見つめている。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "答えの出ない日",
+      "epilogue": "何も決められないまま、一日が終わった。夜半、燭台の炎はまた東へ傾いた。アランはあなたに礼を言い、「あとは私が考えます」と言った。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "薬屋の寝台",
+      "epilogue": "気がつくと、あなたは薬屋の寝台にいた。エレナが額の布を替えている。「無茶をしないで」その手は、ひどく冷たかった。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "主のいない薬屋",
+      "epilogue": "確かめるはずだった人は、もういない。燭台の炎は、もう傾かない。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 50,
+    "maxGold": 20
+  }
+}
