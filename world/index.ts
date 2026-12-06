@@ -5,6 +5,7 @@ import lastDrink from "./scenarios/last_drink.json" with { type: "json" };
 import lyingMerchant from "./scenarios/lying_merchant.json" with { type: "json" };
 import missingHerbalist from "./scenarios/missing_herbalist.json" with { type: "json" };
 import silentBell from "./scenarios/silent_bell.json" with { type: "json" };
+import gordTrail from "./scenarios/gord_trail.json" with { type: "json" };
 import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
@@ -15,7 +16,7 @@ const lyingMerchantShared = {
   eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
 };
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell];
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail];
 
 export const eldiaWorld: WorldDef = {
   id: eldia.WORLD_ID,

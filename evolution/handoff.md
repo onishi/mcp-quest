@@ -134,3 +134,16 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - スナップショットのない既存の冒険では `worldFact` は偽。
 - テスト 93 件成功（`tests/unit/fact-conditions.test.ts`）。
 - 次: レビュー → 取り込み・デプロイ。その後 2-5（続編「ゴルドの友の足跡」、データのみ）。
+
+## 2026-12-06: 段 2-5 続編「ゴルドの友の足跡」
+
+- 同日、人間の指示で `fact-conditions`（2-4）を取り込み・デプロイ（main `80d3020`、ステージング `b173271d`、本番 `09f0d08e`、smoke 33/33）。
+- ブランチ `scenario-gord-sequel`（未取り込み、データとテストのみ）。
+  - `world/scenarios/gord_trail.json`（version 1、drama、戦闘なし、5場面）。`requiresFacts: fact_gord_seeks_friend`（「最後の一杯」の「友の足跡」の結末）。事実で開く最初の続編。
+  - 真相: ハロルドは遺跡の墓所の渡し賃の銀貨を持ち出し、返しに行く途中で狼に襲われた。手がかりは宿屋の屋根裏の日記・長老ウェンの記憶・ゴルドの記憶。遺跡の奥の扉は開かない（2-7「丘の上の遺跡の扉」のために残す）。
+  - 2-4 の条件を使用: `worldFact: fact_spirit_promise_delivered`（森でゴルドが自分から歩き出す）、`knows: fact_spirit_promise_delivered`（言伝を思い出させる選択肢）、`knows: fact_old_coin_crest`（扉の紋章にすぐ気づく）、`relationGte npc_gord 20`（ゴルドが最初から打ち明ける）。
+  - 新しい事実: `fact_harold_coin_returned` / `fact_gord_keeps_coin`（排他グループ `harold_coin`）、`fact_ruin_guardians_grave`（secret、ウェンの話で既知になる）。`fact_gord_seeks_friend` は置き換えない（置き換えると最初の1人しか遊べなくなるため）。
+  - シミュレーション: シナリオの `requiresFacts` を立ててから開始し、奇数シードでは `worldFactRefs` も立てて両方の分岐を通す。
+- テスト 98 件成功（`tests/unit/gord-trail.test.ts`: 開始条件、日記の道筋で返す、後から形見に残すと個人の歴史、正史と既知による分岐）。
+- 未検証: 人間のプレイ。本番で `fact_gord_seeks_friend` が確定しているか（確定していなければ、誰かが「最後の一杯」で「友の足跡」に到達するまで開かない）。
+- 次: 取り込み・デプロイ。その後 2-6（NPC・場所の事実差分、Kernel 変更・要レビュー）。

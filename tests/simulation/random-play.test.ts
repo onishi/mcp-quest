@@ -4,6 +4,7 @@
  * rules/reachability test, not a fun test.
  */
 import { GameError, hash53 } from "@mcp-quest/kernel";
+import { worldFactRefs } from "@mcp-quest/scenario-dsl";
 import { describe, expect, it } from "vitest";
 import { compiled, makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
 
@@ -17,6 +18,15 @@ function play(seed: number, scenarioId: string, cls: string) {
   let n = 0;
   const rnd = () => (hash53(`${seed}:${n++}`) % 10000) / 10000;
   const { kernel } = makeKernel({ seed: () => `sim-${seed}` });
+  // Sequels need their prerequisite facts; every other run also sets the world
+  // facts the scenario branches on, so both sides of each branch are explored.
+  const s = compiled.scenarios.find((x) => x.id === scenarioId)!;
+  const facts = [...s.eligibility.requiresFacts, ...(seed % 2 ? worldFactRefs(s) : [])];
+  for (const f of new Set(facts))
+    kernel.sql.run(
+      "INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at) VALUES (?, 'sim', 'established', 'public', '2026-01-01T00:00:00Z')",
+      f,
+    );
   const acc = newPlayer(kernel);
   const chr = newCharacter(kernel, acc, cls);
   const start = kernel.call(acc, "start_adventure", { character_id: chr, adventure_id: scenarioId, request_id: rid() }) as any;
@@ -77,7 +87,6 @@ function play(seed: number, scenarioId: string, cls: string) {
       expect(["INVALID_ACTION", "NEEDS_CLARIFICATION"]).toContain(e.code);
     }
   }
-  const s = compiled.scenarios.find((x) => x.id === scenarioId)!;
   expect(last.progress.episode_complete, `seed ${seed} did not terminate`).toBe(true);
   expect(turn).toBeLessThanOrEqual(s.maxTurns * 2);
   const sheet = (kernel.call(acc, "get_character", { character_id: chr }) as any).character;

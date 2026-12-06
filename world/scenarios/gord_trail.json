@@ -1,0 +1,1080 @@
+{
+  "id": "gord_trail",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "ゴルドの友の足跡",
+  "kind": "drama",
+  "difficulty": 2,
+  "targetTurns": 13,
+  "maxTurns": 22,
+  "region": "riefen",
+  "hook": "眠れる竜亭の主人ゴルドが、首から下げた古い銀貨を握ったまま、カウンター越しに声をかけてきた。「ハロルドの足跡を辿りたい。三十年前のあの晩、あいつは俺を森へ連れ出した。理由は『着いたら話す』だった。……一緒に来てくれ。俺一人じゃ、また逃げちまいそうだ」",
+  "publicSummary": "酒場の主人ゴルドと、三十年前に森で消えた友ハロルドの足跡を辿る。友があの晩どこへ向かっていたのかを知る、静かな続編。",
+  "gmNotes": "三十年前、若い冒険者ハロルドは丘の上の遺跡の前室の壁龕から銀貨を一枚持ち出した。当時の長老（ウェンの祖父）に、遺跡は『丘の守人』の墓所で、壁龕の銀貨は死者の渡し賃だと叱られ、恥じたハロルドは翌朝の出立の前に返しに行こうとした。近道の森を夜に抜ける途中で狼に襲われ、ゴルドは逃げ、ハロルドは戻らなかった。銀貨はハロルドと共に森に残り、のちに精霊が酒場の椅子に置いた。真相の手がかりは、宿屋『麦の穂』の屋根裏に残るハロルドの日記、長老ウェンの子供の頃の記憶、そしてゴルド自身の記憶。遺跡の奥の扉は紋章で閉ざされていて、この冒険では開かない（別の物語のために残す）。決着は、銀貨を壁龕に返すか、形見として手元に残すか。どちらも正しい。戦闘はない。",
+  "tags": [
+    "drama",
+    "sequel",
+    "ruins"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [
+      "fact_gord_seeks_friend"
+    ],
+    "forbidsFacts": []
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_gord",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_why",
+      "text": "ハロルドがあの晩どこへ、何のために向かっていたのかを知る",
+      "required": false,
+      "doneWhen": {
+        "any": [
+          {
+            "clue": "c_journal"
+          },
+          {
+            "clue": "c_wen_memory"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o_trail",
+      "text": "ゴルドと共にハロルドの足跡の終わりまで行き、銀貨をどうするか決める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "coin_returned"
+          },
+          {
+            "flag": "coin_kept"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "tavern",
+  "nodes": [
+    {
+      "id": "tavern",
+      "name": "眠れる竜亭",
+      "location": "loc_tavern",
+      "description": "開店前の酒場。暖炉の火は落とされ、隅の席には今朝も杯が二つ並んでいる。ゴルドは前掛けを外し、古い外套と手斧を卓に置いた。",
+      "targets": [
+        {
+          "id": "gord",
+          "name": "ゴルド",
+          "kind": "npc",
+          "entity": "npc_gord",
+          "description": "寡黙な酒場の主人。首から下げた古い銀貨を、無意識に指でなぞっている。"
+        },
+        {
+          "id": "empty_seat",
+          "name": "隅の席",
+          "kind": "feature",
+          "description": "三十年、誰も座らない席。杯が二つ並んでいる。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "宿屋「麦の穂」へ行く"
+        },
+        {
+          "to": "village",
+          "label": "長老ウェンの家へ行く"
+        },
+        {
+          "to": "forest",
+          "label": "ゴルドと森の近道へ向かう"
+        }
+      ]
+    },
+    {
+      "id": "inn",
+      "name": "宿屋「麦の穂」",
+      "location": "loc_inn",
+      "description": "旅人と行商人が泊まる素朴な宿。女将のヒルダが帳場で帳簿をつけている。帳場の奥に、屋根裏へ上がる梯子が見える。",
+      "targets": [
+        {
+          "id": "hilda",
+          "name": "ヒルダ",
+          "kind": "npc",
+          "entity": "npc_hilda",
+          "description": "噂好きの宿の女将。ゴルドの顔を見て、珍しいこともあるものだと眉を上げた。"
+        },
+        {
+          "id": "trunk",
+          "name": "古い行李",
+          "kind": "object",
+          "description": "屋根裏の隅の、埃をかぶった革の行李。蓋に『H』と焼き印がある。",
+          "visibleWhen": {
+            "flag": "attic_open"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "tavern",
+          "label": "酒場へ戻る"
+        },
+        {
+          "to": "village",
+          "label": "長老ウェンの家へ行く"
+        },
+        {
+          "to": "forest",
+          "label": "ゴルドと森の近道へ向かう"
+        }
+      ]
+    },
+    {
+      "id": "village",
+      "name": "長老ウェンの家",
+      "location": "loc_riefen",
+      "description": "村の外れの古い家。軒先で長老ウェンが日向ぼっこをしている。ここからは丘の上の遺跡が小さく見える。",
+      "targets": [
+        {
+          "id": "wen",
+          "name": "長老ウェン",
+          "kind": "npc",
+          "entity": "npc_old_wen",
+          "description": "村の古い伝承に詳しい老人。ゴルドを見ると、懐かしそうに目を細めた。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "tavern",
+          "label": "酒場へ戻る"
+        },
+        {
+          "to": "inn",
+          "label": "宿屋「麦の穂」へ行く"
+        },
+        {
+          "to": "forest",
+          "label": "ゴルドと森の近道へ向かう"
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "森の近道",
+      "location": "loc_spirit_forest",
+      "description": "精霊の森の縁を抜けて丘へ向かう、草に埋もれかけた細道。日が傾き始めている。道の脇に、幹の裂けた古いブナの木が立っていた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "night",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "gord",
+          "name": "ゴルド",
+          "kind": "npc",
+          "entity": "npc_gord",
+          "description": "ブナの木の前で足が止まっている。手斧を握る指が白い。"
+        },
+        {
+          "id": "beech",
+          "name": "裂けたブナの木",
+          "kind": "feature",
+          "description": "幹に古い爪痕のような傷が何本も走っている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "ruins",
+          "label": "丘の上の遺跡へ登る",
+          "requires": {
+            "flag": "gord_moves_on"
+          },
+          "lockedText": "ゴルドはブナの木の前から動けずにいる。置いていくわけにはいかない。"
+        },
+        {
+          "to": "tavern",
+          "label": "村へ引き返す"
+        }
+      ]
+    },
+    {
+      "id": "ruins",
+      "name": "遺跡の前室",
+      "location": "loc_ruins",
+      "description": "丘の上の崩れた石造りの遺構。風の吹き込む前室の壁には、小さな壁龕がいくつも並び、一つ一つの下に読めない文字が刻まれている。奥には紋章の刻まれた石の扉が、固く閉ざされている。",
+      "targets": [
+        {
+          "id": "gord",
+          "name": "ゴルド",
+          "kind": "npc",
+          "entity": "npc_gord",
+          "description": "前室に入ってから、一言も喋らない。銀貨を握りしめている。"
+        },
+        {
+          "id": "niches",
+          "name": "壁龕の列",
+          "kind": "feature",
+          "description": "掌ほどの窪みが並ぶ。それぞれに曇った銀貨が一枚ずつ納められている。"
+        },
+        {
+          "id": "inner_door",
+          "name": "紋章の石扉",
+          "kind": "feature",
+          "description": "前室の奥の重い石の扉。中央に円い紋章が浮き彫りにされている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "forest",
+          "label": "森の近道へ戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_that_night",
+      "text": "三十年前の晩、ハロルドは『今夜のうちに丘へ行く。理由は着いたら話す』とだけ言い、ゴルドを連れて森の近道に入った。翌朝には王都へ発つはずだった。"
+    },
+    {
+      "id": "c_last_night",
+      "text": "出発の前の晩、ハロルドは古い銀貨を何度も眺めて『返さなきゃな』と呟いていた。ゴルドは今まで誰にも話したことがなかった。"
+    },
+    {
+      "id": "c_trunk_story",
+      "text": "ヒルダの母は、宿代を前払いしたまま戻らなかった若い冒険者の行李を、いつか誰かが取りに来るだろうと屋根裏にしまっておいた。"
+    },
+    {
+      "id": "c_journal",
+      "text": "ハロルドの日記の最後の頁: 『長老に叱られた。あれは丘の守人の墓の渡し賃だそうだ。今夜返しに行く。ゴルドには道々話そう。きっと笑われる』"
+    },
+    {
+      "id": "c_wen_memory",
+      "text": "ウェンは子供の頃、祖父がハロルドを叱るのを聞いていた。丘の上の遺跡は『丘の守人』たちの墓所で、壁龕の銀貨は死者が渡る川の渡し賃なのだという。",
+      "fact": "fact_ruin_guardians_grave"
+    },
+    {
+      "id": "c_spot",
+      "text": "裂けたブナの木は、三十年前に狼に襲われた場所だった。ゴルドはここでハロルドの叫び声を背に、村へ逃げ帰った。"
+    },
+    {
+      "id": "c_niche",
+      "text": "壁龕の列のうち、一つだけが空だった。窪みの底には、銀貨一枚分の丸い跡が残っている。"
+    },
+    {
+      "id": "c_door",
+      "text": "石扉の紋章は、ゴルドの銀貨の紋章と同じものだ。中央に銀貨ほどの窪みがあるが、嵌めても扉は動かない。何か別の仕掛けがいるらしい。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "night",
+      "name": "日没まで",
+      "max": 5,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "森の奥から、狼の遠吠えが重なって聞こえ始めた。日が落ちる。ゴルドの顔から血の気が引いた。"
+        },
+        {
+          "op": "set_flag",
+          "id": "nightfall"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_gord_trust",
+      "action": "talk",
+      "target": "gord",
+      "nodes": [
+        "tavern"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "relationGte": {
+              "npc": "npc_gord",
+              "value": 20
+            }
+          },
+          {
+            "not": {
+              "clue": "c_that_night"
+            }
+          }
+        ]
+      },
+      "text": "ゴルドは銀貨を外して卓に置いた。「お前には話しておく。あの晩、あいつは『今夜のうちに丘へ行く。着いたら話す』とだけ言った。……前の晩、あいつはこれを何度も眺めて『返さなきゃな』と呟いてた。誰にも言ったことはない」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_that_night"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_last_night"
+        }
+      ]
+    },
+    {
+      "id": "t_gord_first",
+      "action": "talk",
+      "target": "gord",
+      "nodes": [
+        "tavern"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_that_night"
+        }
+      },
+      "text": "「あの晩、あいつは『今夜のうちに丘へ行く。理由は着いたら話す』とだけ言った。翌朝には王都へ発つはずだったのにな」ゴルドは短く言って、窓の外の丘を見た。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_that_night"
+        }
+      ]
+    },
+    {
+      "id": "t_gord_coin_ask",
+      "action": "attempt",
+      "target": "gord",
+      "nodes": [
+        "tavern",
+        "inn",
+        "village"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_that_night"
+          },
+          {
+            "not": {
+              "clue": "c_last_night"
+            }
+          }
+        ]
+      },
+      "gmHint": "ハロルドの出立前の様子を尋ねる・銀貨について思い出してもらう・黙って待つ",
+      "accepts": [
+        {
+          "skill": "insight",
+          "difficulty": 11
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 12
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_last_night"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 5
+        }
+      ],
+      "successText": "長い沈黙のあと、ゴルドは銀貨を指でなぞった。「……前の晩、あいつはこれを何度も眺めて『返さなきゃな』と呟いてた。何をだ、と聞いたら笑って誤魔化された」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "night",
+          "amount": 1
+        }
+      ],
+      "failureText": "「昔のことだ」ゴルドはそれきり口を閉ざし、外套に袖を通した。"
+    },
+    {
+      "id": "t_seat_look",
+      "action": "investigate",
+      "target": "empty_seat",
+      "once": true,
+      "text": "杯は二つ。一つは友のために、一つは生き延びた自分のために、とゴルドは言っていた。卓の縁には、三十年分の杯の跡が丸く重なっている。"
+    },
+    {
+      "id": "t_hilda",
+      "action": "talk",
+      "target": "hilda",
+      "once": true,
+      "text": "「ハロルドさんの？ ああ、それなら屋根裏よ。母がね、宿代を前払いしたまま戻らなかった人の荷物だからって、捨てずに取っておいたの。いつか誰かが取りに来るって」ヒルダは梯子を指さした。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_trunk_story"
+        },
+        {
+          "op": "set_flag",
+          "id": "attic_open"
+        }
+      ]
+    },
+    {
+      "id": "t_attic_search",
+      "action": "attempt",
+      "target": "hilda",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "attic_open"
+        }
+      },
+      "gmHint": "昔の泊まり客の荷物がないか尋ねる・宿帳を見せてもらう・屋根裏を探させてもらう",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 11
+        },
+        {
+          "skill": "lore",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "attic_open"
+        }
+      ],
+      "successText": "古い宿帳の三十年前の頁に、ハロルドの名と『荷物預かり・屋根裏』の走り書きがあった。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "night",
+          "amount": 1
+        }
+      ],
+      "failureText": "埃っぽい帳場を探したが、それらしいものは見つからない。"
+    },
+    {
+      "id": "t_trunk",
+      "action": "investigate",
+      "target": "trunk",
+      "once": true,
+      "text": "行李の中には、着古した外套と、革表紙の日記が一冊。ゴルドが震える手で最後の頁を開いた。『長老に叱られた。あれは丘の守人の墓の渡し賃だそうだ。今夜返しに行く。ゴルドには道々話そう。きっと笑われる』ゴルドは長いあいだ、その頁から目を離さなかった。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_journal"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_wen",
+      "action": "talk",
+      "target": "wen",
+      "once": true,
+      "text": "「ハロルドか。懐かしい名じゃ。わしがまだ鼻垂れの頃、祖父があの若者を叱りつけておってな。丘の遺跡は『丘の守人』の墓所で、壁龕の銀貨は死者が川を渡るための渡し賃じゃと。持ち出してはならん、とな。……あの若者は真っ青な顔で聞いておったよ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_wen_memory"
+        }
+      ]
+    },
+    {
+      "id": "t_beech",
+      "action": "investigate",
+      "target": "beech",
+      "once": true,
+      "text": "幹の傷は、狼の爪痕だった。ゴルドが低い声で言った。「ここだ。ここで狼に囲まれた。あいつは『走れ』と叫んだ。俺は……走った」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spot"
+        }
+      ]
+    },
+    {
+      "id": "t_spot_peace",
+      "action": "talk",
+      "target": "gord",
+      "nodes": [
+        "forest"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "worldFact": "fact_spirit_promise_delivered"
+          },
+          {
+            "not": {
+              "flag": "gord_moves_on"
+            }
+          }
+        ]
+      },
+      "text": "ゴルドはブナの幹に手を当て、目を閉じた。「……あいつは『お前のせいじゃない、生きろ』と言ったそうだ。精霊がそう伝えてくれた」しばらくして目を開けると、ゴルドは自分から丘の道へ歩き出した。「行こう。今度は逃げない」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spot"
+        },
+        {
+          "op": "set_flag",
+          "id": "gord_moves_on"
+        }
+      ]
+    },
+    {
+      "id": "t_spot_remind",
+      "action": "interact",
+      "target": "gord",
+      "option": "remind_message",
+      "label": "精霊が伝えたハロルドの言伝を思い出させる",
+      "when": {
+        "all": [
+          {
+            "knows": "fact_spirit_promise_delivered"
+          },
+          {
+            "not": {
+              "flag": "gord_moves_on"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "nodes": [
+        "forest"
+      ],
+      "text": "「お前のせいじゃない、生きろ」——あの夜、精霊から聞いた言葉をもう一度伝えると、ゴルドは目元を乱暴に拭った。「……そうだったな。お前が届けてくれたんだった」ゴルドは丘の道へ足を踏み出した。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "gord_moves_on"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_spot_journal",
+      "action": "interact",
+      "target": "gord",
+      "option": "show_journal",
+      "label": "ハロルドが何をしに行こうとしていたのか、ゴルドに思い出させる",
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "clue": "c_journal"
+              },
+              {
+                "clue": "c_last_night"
+              }
+            ]
+          },
+          {
+            "not": {
+              "flag": "gord_moves_on"
+            }
+          }
+        ]
+      },
+      "once": true,
+      "nodes": [
+        "forest"
+      ],
+      "text": "「あいつは、返しに行くところだったんだ」ゴルドは銀貨を握りしめた。「あいつの用事は、まだ終わってない。……なら、俺が終わらせる」ゴルドはブナの木に背を向け、丘の道を登り始めた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "gord_moves_on"
+        }
+      ]
+    },
+    {
+      "id": "t_spot_encourage",
+      "action": "attempt",
+      "target": "gord",
+      "nodes": [
+        "forest"
+      ],
+      "when": {
+        "not": {
+          "flag": "gord_moves_on"
+        }
+      },
+      "gmHint": "立ちすくむゴルドを励ます・隣で黙って待つ・一緒に深呼吸する・肩を貸す",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 11
+        },
+        {
+          "skill": "insight",
+          "difficulty": 10
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 12
+        },
+        {
+          "skill": "intimidation",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "gord_moves_on"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 3
+        }
+      ],
+      "successText": "ゴルドはゆっくり息を吐き、あなたの顔を見た。「……すまん。三十年かかって、やっとここまで来たんだ。最後まで行く」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "night",
+          "amount": 1
+        }
+      ],
+      "failureText": "ゴルドは首を振った。「少し、待ってくれ」日が、また少し傾いた。"
+    },
+    {
+      "id": "t_niches",
+      "action": "investigate",
+      "target": "niches",
+      "once": true,
+      "text": "壁龕の一つ一つに、曇った銀貨が納められている。その列のうち、一つだけが空だった。窪みの底には銀貨一枚分の丸い跡が、三十年の埃の下に残っていた。ゴルドが息を呑んだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_niche"
+        }
+      ]
+    },
+    {
+      "id": "t_door_known",
+      "action": "investigate",
+      "target": "inner_door",
+      "once": true,
+      "when": {
+        "knows": "fact_old_coin_crest"
+      },
+      "text": "見た瞬間に分かった。あの夜、酒場の椅子から見つかった銀貨と同じ紋章だ。中央には銀貨ほどの窪みがある。ゴルドが銀貨を当ててみたが、扉は微かに唸っただけで動かなかった。まだ何かが足りない。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_door"
+        }
+      ]
+    },
+    {
+      "id": "t_door",
+      "action": "investigate",
+      "target": "inner_door",
+      "once": true,
+      "when": {
+        "not": {
+          "knows": "fact_old_coin_crest"
+        }
+      },
+      "text": "扉の紋章をよく見ると、ゴルドの銀貨の紋章と同じだった。中央には銀貨ほどの窪みがある。ゴルドが銀貨を当ててみたが、扉は微かに唸っただけで動かなかった。何か別の仕掛けがいるらしい。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_door"
+        }
+      ]
+    },
+    {
+      "id": "t_door_force",
+      "action": "attempt",
+      "target": "inner_door",
+      "gmHint": "扉をこじ開けようとする・仕掛けを解こうとする・紋章の意味を読み解こうとする",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 18
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 18
+        },
+        {
+          "skill": "lore",
+          "difficulty": 18
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_door"
+        }
+      ],
+      "successText": "扉の縁に、古い封じの文様が走っているのが分かった。力ずくでも、知恵だけでも開く扉ではない。今はまだ、その時ではないようだ。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "night",
+          "amount": 1
+        }
+      ],
+      "failureText": "扉はびくともしない。ゴルドが首を振った。「俺たちの用はそっちじゃない」"
+    },
+    {
+      "id": "t_return",
+      "action": "interact",
+      "target": "gord",
+      "option": "return_coin",
+      "label": "ハロルドの代わりに、銀貨を空の壁龕に返そうと言う",
+      "nodes": [
+        "ruins"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_niche"
+          },
+          {
+            "any": [
+              {
+                "clue": "c_journal"
+              },
+              {
+                "clue": "c_wen_memory"
+              },
+              {
+                "clue": "c_last_night"
+              }
+            ]
+          },
+          {
+            "not": {
+              "flag": "coin_kept"
+            }
+          }
+        ]
+      },
+      "text": "ゴルドは首から銀貨を外し、長いあいだ掌の上で見つめていた。それから、空の壁龕にそっと納めた。かちりと小さな音がした。「遅くなったな、ハロルド。……お前の用事、済ませたぞ」前室を吹き抜ける風が、ほんの少しだけ温かくなった気がした。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "coin_returned"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 10
+        }
+      ]
+    },
+    {
+      "id": "t_keep",
+      "action": "interact",
+      "target": "gord",
+      "option": "keep_coin",
+      "label": "銀貨は形見として残し、壁龕の脇にハロルドの名を刻もうと言う",
+      "nodes": [
+        "ruins"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_niche"
+          },
+          {
+            "not": {
+              "flag": "coin_returned"
+            }
+          }
+        ]
+      },
+      "text": "ゴルドは銀貨を握ったまま、しばらく黙っていた。それから手斧の刃で、空の壁龕の脇に小さく文字を刻んだ。『ハロルド ここまで来た』。「これは、まだ持っていさせてくれ。俺が向こうへ行くとき、あいつに直接返す」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "coin_kept"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_gord",
+          "delta": 10
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_coin",
+      "text": "ゴルドが、首から下げた銀貨を無意識に指でなぞっている。",
+      "when": {
+        "node": "tavern"
+      },
+      "until": {
+        "clue": "c_last_night"
+      }
+    },
+    {
+      "id": "h_attic",
+      "text": "帳場の奥の梯子の上から、古い埃の匂いが降りてくる。",
+      "when": {
+        "node": "inn"
+      },
+      "until": {
+        "flag": "attic_open"
+      }
+    },
+    {
+      "id": "h_hill",
+      "text": "ゴルドが窓の外の丘を見て呟く。「ウェンの爺さんなら、あの頃のことを覚えてるかもしれん」",
+      "when": {
+        "node": "tavern"
+      },
+      "until": {
+        "any": [
+          {
+            "clue": "c_wen_memory"
+          },
+          {
+            "clue": "c_journal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_frozen",
+      "text": "ゴルドの膝が小さく震えている。誰かが隣にいれば、一歩を踏み出せるかもしれない。",
+      "when": {
+        "node": "forest"
+      },
+      "until": {
+        "flag": "gord_moves_on"
+      }
+    },
+    {
+      "id": "h_niche",
+      "text": "ゴルドの視線が、壁龕の列をゆっくりと辿っていく。",
+      "when": {
+        "node": "ruins"
+      },
+      "until": {
+        "clue": "c_niche"
+      }
+    },
+    {
+      "id": "h_choice",
+      "text": "ゴルドは銀貨を握ったまま、空の壁龕とあなたの顔を交互に見ている。",
+      "when": {
+        "clue": "c_niche"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "coin_returned"
+          },
+          {
+            "flag": "coin_kept"
+          }
+        ]
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_returned",
+      "when": {
+        "flag": "coin_returned"
+      },
+      "outcome": "success",
+      "title": "渡し賃",
+      "epilogue": "その夜から、ゴルドが隅の席に置く杯は一つになった。「あいつはもう、川を渡れたはずだ」ゴルドはそう言って、あなたの杯にだけ二杯目を注いだ。",
+      "rewards": {
+        "xp": 50,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_harold_coin_returned"
+        }
+      ]
+    },
+    {
+      "id": "r_kept",
+      "when": {
+        "flag": "coin_kept"
+      },
+      "outcome": "success",
+      "title": "ここまで来た",
+      "epilogue": "ゴルドは今も銀貨を首から下げている。ときどき客に聞かれると、短く答える。「友の形見だ。いつか返しに行く」丘の上の遺跡の前室には、小さな刻み文字が一つ増えた。",
+      "rewards": {
+        "xp": 50,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_gord_keeps_coin"
+        }
+      ]
+    },
+    {
+      "id": "r_nightfall",
+      "when": {
+        "all": [
+          {
+            "flag": "nightfall"
+          },
+          {
+            "not": {
+              "node": "ruins"
+            }
+          }
+        ]
+      },
+      "outcome": "partial",
+      "title": "日没",
+      "epilogue": "狼の声に追われるように、二人は村へ引き返した。今度はゴルドも逃げなかった。あなたの隣を、最後まで歩いた。「また来よう。明るいうちにな」",
+      "rewards": {
+        "xp": 25,
+        "gold": 5,
+        "items": []
+      }
+    },
+    {
+      "id": "r_ruins_night",
+      "when": {
+        "all": [
+          {
+            "flag": "nightfall"
+          },
+          {
+            "node": "ruins"
+          }
+        ]
+      },
+      "outcome": "partial",
+      "title": "前室の夜",
+      "epilogue": "日が落ち、前室は闇に沈んだ。二人は壁龕の前で夜を明かし、朝一番に丘を下りた。銀貨をどうするか、ゴルドはまだ決めかねている。けれど、足跡の終わりは確かに見つけた。",
+      "rewards": {
+        "xp": 30,
+        "gold": 5,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "また今度",
+      "epilogue": "あなたは同行を断った。ゴルドは何も言わずに外套を壁に掛け直し、いつもの前掛けをつけた。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "長い一日",
+      "epilogue": "足跡の終わりには辿り着けないまま、一日が終わった。ゴルドは「付き合わせたな」とだけ言い、温かいスープを出してくれた。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "背負われて",
+      "epilogue": "気がつくと、あなたはゴルドの背中にいた。「今度は置いていかなかったぞ」ゴルドはそれだけ言って、黙って村まで歩いた。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "主のいない酒場",
+      "epilogue": "足跡を辿るはずだった男は、もういない。それでも、あなたの見たものは記録に残る。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 50,
+    "maxGold": 15
+  }
+}
