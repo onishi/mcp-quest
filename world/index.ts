@@ -1,4 +1,5 @@
 import * as eldia from "./initial/eldia.js";
+import { locationVariants, npcVariants } from "./initial/eldia-variants.js";
 import glowingWell from "./scenarios/glowing_well.json" with { type: "json" };
 import goblinVillage from "./scenarios/goblin_village.json" with { type: "json" };
 import lastDrink from "./scenarios/last_drink.json" with { type: "json" };
@@ -23,8 +24,8 @@ export const eldiaWorld: WorldDef = {
   name: eldia.WORLD_NAME,
   intro: eldia.INTRO,
   startLocation: "loc_riefen",
-  locations: eldia.locations,
-  npcs: eldia.npcs,
+  locations: eldia.locations.map((l) => (locationVariants[l.id] ? { ...l, variants: locationVariants[l.id] } : l)),
+  npcs: eldia.npcs.map((n) => (npcVariants[n.id] ? { ...n, variants: npcVariants[n.id] } : n)),
   items: eldia.items,
   monsters: eldia.monsters,
   spells: eldia.spells,

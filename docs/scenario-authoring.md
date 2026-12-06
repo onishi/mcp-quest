@@ -58,6 +58,7 @@
 
 1. `world/scenarios/<id>.json` を書く（近い既存シナリオをひな形にする）。
 2. 必要な場所・NPC・アイテム・事実を `world/initial/eldia.ts` に追加する。
+   結末の公開事実が正史になったときの村の変化（NPC の噂・口調、場所の変化の一文）は `world/initial/eldia-variants.ts` に書く。少なくとも噂好きのヒルダに1つ。
 3. `world/index.ts` の `scenarioSources` に登録する。
 4. `npm run check:scenarios`（コンパイラの検査）と `npm test`（ランダム方策シミュレーションで終了性・不変条件）を通す。
 5. ダイスに頼らない解決経路を最低 1 本、`tests/unit/scenarios.test.ts` にテストとして書く。

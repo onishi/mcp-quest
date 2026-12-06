@@ -186,7 +186,17 @@ export class Kernel {
     this.items = new Map(opts.world.items.map((i) => [i.id, i]));
     this.monsters = new Map(opts.world.monsters.map((m) => [m.id, m]));
     this.spells = new Map(opts.world.spells.map((s) => [s.id, s]));
+    const vf = new Set<string>();
+    for (const n of opts.world.npcs) for (const v of n.variants ?? []) vf.add(v.when);
+    for (const l of opts.world.locations) for (const v of l.variants ?? []) vf.add(v.when);
+    this.variantFacts = [...vf];
+    this.initialFacts = new Set(opts.world.facts.filter((f) => f.initial).map((f) => f.id));
   }
+
+  /** facts NPC/location variants are keyed to (snapshotted with the scenario's own refs) */
+  private readonly variantFacts: string[];
+  private readonly initialFacts: Set<string>;
+  private readonly openQuestionCache = new Map<string, Set<string>>();
 
   // ---------------------------------------------------------------- setup
 
@@ -1049,7 +1059,7 @@ export class Kernel {
 
     const episodeId = randomId("ep");
     const st = initialState(s);
-    const refs = worldFactRefs(s);
+    const refs = [...new Set([...worldFactRefs(s), ...this.variantFacts])];
     if (refs.length) st.worldFacts = this.establishedAmong(refs);
     const seed = this.seedSource();
     const dice = new DiceStream(seed, 0);
@@ -1122,6 +1132,7 @@ export class Kernel {
         description: node.description,
         targets: visibleTargets(s, st, hostR).map((t) => ({ id: t.id, name: t.name, kind: t.kind, description: t.description })),
         exits: availableExits(s, st, hostR).map((x) => ({ to: x.to, label: x.label, open: x.open })),
+        ...this.locationChanges(node.location, s, st),
       },
       combat: st.combat.active
         ? {
@@ -1176,7 +1187,7 @@ export class Kernel {
     const c = this.loadCharacter(ep.character_id);
     const target = visibleTargets(s, st, this.readHost(c, ep.turn)).find((t) => t.id === targetId);
     if (target) {
-      const npc = target.entity ? this.world.npcs.find((n) => n.id === target.entity) : undefined;
+      const npc = this.npcView(target.entity, this.variantContext(s, st));
       return {
         kind: "target",
         id: target.id,
@@ -1474,7 +1485,7 @@ export class Kernel {
           triggers.find((t) => t.action === "talk" && t.target === target.id && !t.approach);
         if (trig) runTrigger(trig);
         else {
-          npcReaction = this.npcReaction(c, target, turn);
+          npcReaction = this.npcReaction(c, target, turn, this.variantContext(s, st));
           license = LICENSE.free;
           free = true;
         }
@@ -1531,7 +1542,7 @@ export class Kernel {
           outcome,
           note: "この試みは物語の確定事項を変えない。結果は narrative_license の範囲で描写する。",
         };
-        if (target?.kind === "npc") npcReaction = this.npcReaction(c, target, turn);
+        if (target?.kind === "npc") npcReaction = this.npcReaction(c, target, turn, this.variantContext(s, st));
         break;
       }
       case "interact": {
@@ -1649,16 +1660,24 @@ export class Kernel {
   }
 
   /** In-character material for free dialogue. Public data only. */
-  private npcReaction(c: CharacterSheet, target: { id: string; name: string; entity?: string; description: string }, turn: number): Json {
-    const npc = target.entity ? this.world.npcs.find((n) => n.id === target.entity) : undefined;
+  private npcReaction(
+    c: CharacterSheet,
+    target: { id: string; name: string; entity?: string; description: string },
+    turn: number,
+    active: Set<string>,
+  ): Json {
+    const npc = this.npcView(target.entity, active);
     const rel = npc ? (c.relations[npc.id] ?? 0) : 0;
     const rumors = npc?.rumors ?? [];
+    // what changed in the village comes up every other line
+    const fresh = npc?.fresh ?? [];
+    const mention = fresh.length && turn % 2 === 0 ? fresh[(turn / 2) % fresh.length] : rumors.length ? rumors[turn % rumors.length] : undefined;
     return {
       name: target.name,
       profile: npc?.publicProfile ?? target.description,
       manner: npc?.manner,
       disposition: rel >= 15 ? "親しい" : rel >= 5 ? "好意的" : rel <= -10 ? "敵対的" : rel < 0 ? "警戒している" : "普通",
-      may_mention: rumors.length ? rumors[turn % rumors.length] : undefined,
+      may_mention: mention,
       guidance: "この人物として自由に応答してよい。may_mention は話の流れが合えば触れてよい噂。秘密や新事実は語らせない。",
     };
   }
@@ -2135,9 +2154,7 @@ export class Kernel {
       last_result: last ? { episode_id: last.episode_id, outcome: last.outcome, summary: last.summary } : null,
       play_budget: this.playBudget(accountId),
       world_intro: completedCount === 0 ? this.world.intro : undefined,
-      world_news: this.sql
-        .all<{ text: string }>("SELECT text FROM facts WHERE visibility = 'public' AND status = 'established' ORDER BY established_at DESC LIMIT 5")
-        .map((f) => f.text),
+      world_news: this.worldNews(),
       gm_guidance: GM_INSTRUCTIONS,
       next_step: active
         ? "active_episode の場面から再開する。行動の前に get_actions を確認する。"
@@ -2255,6 +2272,81 @@ export class Kernel {
       knows: (fact: string) => this.characterKnows(c.character_id, fact),
       relation: (npc: string) => c.relations[npc] ?? 0,
     };
+  }
+
+  /**
+   * Facts a scenario can itself settle (and every fact in their exclusive
+   * groups). While playing it, variants keyed to them are not applied, so the
+   * scenario's own question stays open even after someone else settled it.
+   */
+  private openQuestions(s: CompiledScenario): Set<string> {
+    const key = `${s.id}@${s.version}`;
+    const hit = this.openQuestionCache.get(key);
+    if (hit) return hit;
+    const set = new Set<string>();
+    const groups = new Set<string>();
+    for (const r of s.resolutions)
+      for (const w of r.worldEffects)
+        if (w.op === "set_fact") {
+          set.add(w.fact);
+          const g = this.world.facts.find((f) => f.id === w.fact)?.group;
+          if (g) groups.add(g);
+        }
+    for (const f of this.world.facts) if (f.group && groups.has(f.group)) set.add(f.id);
+    this.openQuestionCache.set(key, set);
+    return set;
+  }
+
+  /** Variant facts that apply in this episode: canon at its start and not the scenario's own question. */
+  private variantContext(s: CompiledScenario, st: EpisodeState): Set<string> {
+    const open = this.openQuestions(s);
+    return new Set((st.worldFacts ?? []).filter((f) => !open.has(f)));
+  }
+
+  /** How the place has changed (public variants), as background for the GM; omitted when unchanged. */
+  private locationChanges(locationId: string, s: CompiledScenario, st: EpisodeState): { location_changes?: string[] } {
+    const loc = this.world.locations.find((l) => l.id === locationId);
+    if (!loc?.variants?.length) return {};
+    const active = this.variantContext(s, st);
+    const changes = loc.variants.filter((x) => active.has(x.when)).map((x) => x.description);
+    return changes.length ? { location_changes: changes } : {};
+  }
+
+  /** Public view of an NPC with the variants that apply. */
+  private npcView(npcId: string | undefined, active: Set<string>) {
+    const npc = npcId ? this.world.npcs.find((n) => n.id === npcId) : undefined;
+    if (!npc) return undefined;
+    let publicProfile = npc.publicProfile;
+    let manner = npc.manner;
+    const fresh: string[] = [];
+    for (const v of npc.variants ?? [])
+      if (active.has(v.when)) {
+        if (v.publicProfile) publicProfile = v.publicProfile;
+        if (v.manner) manner = v.manner;
+        fresh.push(...(v.rumors ?? []));
+      }
+    return { id: npc.id, publicProfile, manner, rumors: [...fresh, ...(npc.rumors ?? [])], fresh };
+  }
+
+  /**
+   * Recent changes to the world: public canon established by play (not the
+   * initial setting), newest first, with what each one replaced.
+   */
+  private worldNews(limit = 5): string[] {
+    const rows = this.sql.all<{ id: string; text: string }>(
+      "SELECT id, text FROM facts WHERE visibility = 'public' AND status = 'established' ORDER BY established_at DESC, rowid DESC LIMIT ?",
+      limit + this.initialFacts.size,
+    );
+    return rows
+      .filter((r) => !this.initialFacts.has(r.id))
+      .slice(0, limit)
+      .map((r) => {
+        const replaced = this.sql.all<{ text: string }>(
+          "SELECT text FROM facts WHERE superseded_by = ? AND status = 'superseded' AND visibility = 'public' ORDER BY rowid",
+          r.id,
+        );
+        return replaced.length ? `${r.text}（以前は「${replaced.map((x) => x.text).join("」「")}」）` : r.text;
+      });
   }
 
   private characterKnows(characterId: string, factId: string): boolean {

@@ -7,6 +7,23 @@ export interface LocationDef {
   name: string;
   description: string;
   region: string;
+  /** what has changed about the place once a public fact is canon (all that apply are shown) */
+  variants?: LocationVariant[];
+}
+
+/** Public text that applies while `when` (a public fact) is world canon. */
+export interface LocationVariant {
+  when: string;
+  /** one sentence describing the change, e.g. "The bell rings morning and evening." */
+  description: string;
+}
+
+export interface NpcVariant {
+  when: string;
+  publicProfile?: string;
+  manner?: string;
+  /** shared before the base rumours */
+  rumors?: string[];
 }
 
 export interface NpcDef {
@@ -23,6 +40,8 @@ export interface NpcDef {
   goals: string[];
   fears: string[];
   secrets: string[];
+  /** public changes once a public fact is canon (later entries win) */
+  variants?: NpcVariant[];
 }
 
 export interface ItemDef {

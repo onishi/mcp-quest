@@ -24,6 +24,16 @@ export function factDefinitionErrors(world: WorldDef): string[] {
       else if (s === f.id) errors.push(`${f.id}: supersedes itself`);
       else if (f.group && t.group === f.group) errors.push(`${f.id}: supersedes ${s} of the same group (the group already excludes it)`);
     }
+  // Variants are public text: keying one to a secret fact would leak that the secret is true.
+  const variants = [
+    ...world.npcs.flatMap((n) => (n.variants ?? []).map((v) => ({ owner: n.id, when: v.when }))),
+    ...world.locations.flatMap((l) => (l.variants ?? []).map((v) => ({ owner: l.id, when: v.when }))),
+  ];
+  for (const v of variants) {
+    const f = byId.get(v.when);
+    if (!f) errors.push(`${v.owner}: variant for unknown fact ${v.when}`);
+    else if (f.visibility !== "public") errors.push(`${v.owner}: variant for secret fact ${v.when}`);
+  }
   return errors;
 }
 

@@ -147,3 +147,15 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 98 件成功（`tests/unit/gord-trail.test.ts`: 開始条件、日記の道筋で返す、後から形見に残すと個人の歴史、正史と既知による分岐）。
 - 未検証: 人間のプレイ。本番で `fact_gord_seeks_friend` が確定しているか（確定していなければ、誰かが「最後の一杯」で「友の足跡」に到達するまで開かない）。
 - 次: 取り込み・デプロイ。その後 2-6（NPC・場所の事実差分、Kernel 変更・要レビュー）。
+
+## 2026-12-06: 段 2-6 NPC・場所の事実差分と world_news
+
+- 同日、人間の指示で `scenario-gord-sequel`（2-5）を取り込み・デプロイ（main `2f30d1c`、ステージング `65668dfb`、本番 `c7522f19`、smoke 33/33）。
+- ブランチ `fact-variants`（未取り込み、**Kernel 変更のため人間のレビュー必須**）。
+  - `NpcDef.variants`（`when` / `publicProfile` / `manner` / `rumors`）、`LocationDef.variants`（`when` / `description`＝変化の一文）。データは `world/initial/eldia-variants.ts`（ヒルダは村の噂の集まる場所として全グループ分、ゴルド・アラン・ブラン・カス・エレナ・トビ・グリク・ロルフ・ウェン・マルタ、場所7か所）。
+  - Kernel: 冒険開始時のスナップショットに差分の事実も含める。`openQuestions(s)`（シナリオが立てうる事実と同じグループの事実）を除いて適用。`npcReaction`（`manner`・`profile`・`may_mention` は新しい噂を1回おき）、`inspect` の `public_profile`、`sceneView` の `scene.location_changes`。
+  - `world_news`: 初期設定の事実を除き、確定の新しい順に5件、置き換えた公開事実を「（以前は「…」）」で併記。
+  - 世界定義の検査: 差分の `when` が未知・秘密の事実ならエラー。
+  - GM 指針（`tools.ts`）に `location_changes` と `world_news` の扱いを1行追加。
+- テスト 103 件成功（`tests/unit/variants.test.ts`）。
+- 次: レビュー → 取り込み・デプロイ。その後 2-7（入口「エレナの禁術」、続編「丘の上の遺跡の扉」、データのみ）。
