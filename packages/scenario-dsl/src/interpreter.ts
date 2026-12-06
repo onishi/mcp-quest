@@ -26,12 +26,18 @@ export interface EpisodeState {
   hintsGiven?: string[];
   /** actions without story consequence (small talk, flavour); not counted toward maxTurns */
   freeActions?: number;
+  /** world facts referenced by the scenario that were canon when the adventure started (snapshot) */
+  worldFacts?: string[];
 }
 
 export interface Host {
   turn(): number;
   hasItem(item: string): boolean;
   gold?(): number;
+  /** whether this character knows the fact */
+  knows?(fact: string): boolean;
+  /** this character's relation with the NPC (default 0) */
+  relation?(npc: string): number;
   /** Apply a character-level effect (damage, heal, items, gold, relation). Returns narration. */
   applyCharacterEffect(effect: Extract<Effect, { op: "damage" | "heal" | "give_item" | "take_item" | "gold" | "relation" }>): string | undefined;
   /** Create combat stats for an enemy (from monster catalog). */
@@ -61,7 +67,10 @@ export function initialState(s: CompiledScenario): EpisodeState {
   };
 }
 
-export function evalCond(c: Cond, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">): boolean {
+/** What condition evaluation needs from the host. */
+export type CondHost = Pick<Host, "turn" | "hasItem" | "gold" | "knows" | "relation">;
+
+export function evalCond(c: Cond, st: EpisodeState, host: CondHost): boolean {
   if ("flag" in c) return st.flags.includes(c.flag);
   if ("clue" in c) return st.clues.includes(c.clue);
   if ("node" in c) return st.node === c.node;
@@ -71,6 +80,9 @@ export function evalCond(c: Cond, st: EpisodeState, host: Pick<Host, "turn" | "h
   if ("goldGte" in c) return (host.gold?.() ?? 0) >= c.goldGte;
   if ("turnGte" in c) return host.turn() >= c.turnGte;
   if ("combat" in c) return st.combat.active === c.combat;
+  if ("worldFact" in c) return (st.worldFacts ?? []).includes(c.worldFact);
+  if ("knows" in c) return host.knows?.(c.knows) ?? false;
+  if ("relationGte" in c) return (host.relation?.(c.relationGte.npc) ?? 0) >= c.relationGte.value;
   if ("not" in c) return !evalCond(c.not, st, host);
   if ("all" in c) return c.all.every((x) => evalCond(x, st, host));
   if ("any" in c) return c.any.some((x) => evalCond(x, st, host));
@@ -83,19 +95,19 @@ export function currentNode(s: CompiledScenario, st: EpisodeState): SceneNode {
   return n;
 }
 
-export function visibleTargets(s: CompiledScenario, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">) {
+export function visibleTargets(s: CompiledScenario, st: EpisodeState, host: CondHost) {
   return currentNode(s, st).targets.filter((t) => {
     if (t.kind === "enemy" && (st.defeated.includes(t.id) || !st.combat.enemies[t.id])) return false;
     return !t.visibleWhen || evalCond(t.visibleWhen, st, host);
   });
 }
 
-export function availableExits(s: CompiledScenario, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">) {
+export function availableExits(s: CompiledScenario, st: EpisodeState, host: CondHost) {
   return currentNode(s, st).exits.map((x) => ({ ...x, open: !x.requires || evalCond(x.requires, st, host) }));
 }
 
 /** Triggers usable right now (node, target visibility, when-condition, once). */
-export function eligibleTriggers(s: CompiledScenario, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">): Trigger[] {
+export function eligibleTriggers(s: CompiledScenario, st: EpisodeState, host: CondHost): Trigger[] {
   const targets = new Set(visibleTargets(s, st, host).map((t) => t.id));
   return s.triggers.filter((t) => {
     if (t.once && st.usedTriggers.includes(t.id)) return false;
@@ -180,11 +192,11 @@ export function emptyOutput(): EffectOutput {
   return { texts: [], revealedClues: [], combatStarted: [], combatEnded: false, defeated: [], effectsApplied: 0 };
 }
 
-export function findResolution(s: CompiledScenario, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">): Resolution | undefined {
+export function findResolution(s: CompiledScenario, st: EpisodeState, host: CondHost): Resolution | undefined {
   const direct = new Set(s.fallbackPolicy.map((f) => f.resolution));
   return s.resolutions.find((r) => r.outcome !== "withdrawn" && !direct.has(r.id) && evalCond(r.when, st, host));
 }
 
-export function objectiveStatus(s: CompiledScenario, st: EpisodeState, host: Pick<Host, "turn" | "hasItem" | "gold">) {
+export function objectiveStatus(s: CompiledScenario, st: EpisodeState, host: CondHost) {
   return s.objectives.map((o) => ({ id: o.id, text: o.text, required: o.required, done: evalCond(o.doneWhen, st, host) }));
 }

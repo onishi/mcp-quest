@@ -23,6 +23,8 @@ import {
   markDefeated,
   objectiveStatus,
   visibleTargets,
+  worldFactRefs,
+  type CondHost,
 } from "@mcp-quest/scenario-dsl";
 import type { ClassId, ItemDef, MonsterDef, Race, SpellDef, WorldDef } from "@mcp-quest/world";
 import { z } from "zod";
@@ -1047,6 +1049,8 @@ export class Kernel {
 
     const episodeId = randomId("ep");
     const st = initialState(s);
+    const refs = worldFactRefs(s);
+    if (refs.length) st.worldFacts = this.establishedAmong(refs);
     const seed = this.seedSource();
     const dice = new DiceStream(seed, 0);
     const out = emptyOutput();
@@ -2203,6 +2207,8 @@ export class Kernel {
       turn: () => turn,
       hasItem: (item) => (c.items[item] ?? 0) > 0,
       gold: () => c.gold,
+      knows: (fact) => this.characterKnows(c.character_id, fact),
+      relation: (npc) => c.relations[npc] ?? 0,
       spawnEnemy: (enemyId) => {
         const m = this.enemyDef(s, enemyId);
         const hp = m?.hp ?? 5;
@@ -2241,8 +2247,27 @@ export class Kernel {
     };
   }
 
-  private readHost(c: CharacterSheet, turn: number) {
-    return { turn: () => turn, hasItem: (item: string) => (c.items[item] ?? 0) > 0, gold: () => c.gold };
+  private readHost(c: CharacterSheet, turn: number): CondHost {
+    return {
+      turn: () => turn,
+      hasItem: (item: string) => (c.items[item] ?? 0) > 0,
+      gold: () => c.gold,
+      knows: (fact: string) => this.characterKnows(c.character_id, fact),
+      relation: (npc: string) => c.relations[npc] ?? 0,
+    };
+  }
+
+  private characterKnows(characterId: string, factId: string): boolean {
+    return !!one(this.sql, "SELECT 1 AS x FROM knowledge WHERE character_id = ? AND fact_id = ?", characterId, factId);
+  }
+
+  /** The subset of ids that are current canon (status established). */
+  private establishedAmong(ids: string[]): string[] {
+    const rows = this.sql.all<{ id: string }>(
+      `SELECT id FROM facts WHERE status = 'established' AND id IN (${ids.map(() => "?").join(",")}) ORDER BY id`,
+      ...ids,
+    );
+    return rows.map((r) => r.id);
   }
 
   private emit(e: {

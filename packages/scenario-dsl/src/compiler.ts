@@ -198,6 +198,9 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
       if ("clock" in leaf && !clockIds.has(leaf.clock)) err(path, `unknown clock ${leaf.clock}`);
       if ("defeated" in leaf && !enemyIds.has(leaf.defeated)) err(path, `unknown enemy ${leaf.defeated}`);
       if ("hasItem" in leaf && !catalog.items.has(leaf.hasItem)) err(path, `unknown item ${leaf.hasItem}`);
+      if ("worldFact" in leaf && !catalog.facts.has(leaf.worldFact)) err(path, `unknown fact ${leaf.worldFact}`);
+      if ("knows" in leaf && !catalog.facts.has(leaf.knows)) err(path, `unknown fact ${leaf.knows}`);
+      if ("relationGte" in leaf && !catalog.entities.has(leaf.relationGte.npc)) err(path, `unknown npc ${leaf.relationGte.npc}`);
       if ("flag" in leaf && !setFlags.has(leaf.flag)) warnings.push({ path, message: `flag ${leaf.flag} is never set` });
     });
   };
@@ -252,6 +255,20 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
     if (!satisfiable(r.when)) err(`resolutions[${i}]`, "resolution can never be reached");
   });
   if (!s.resolutions.some((r) => r.outcome === "success")) err("resolutions", "needs at least one success resolution");
+  // World facts, knowledge and relations differ between players: every player
+  // must still have a way to succeed without them.
+  const reachableByAnyone = (c: Cond): boolean => {
+    if ("worldFact" in c || "knows" in c || "relationGte" in c) return false;
+    if ("all" in c) return c.all.every(reachableByAnyone);
+    if ("any" in c) return c.any.some(reachableByAnyone);
+    if ("not" in c) return true;
+    return satisfiable(c);
+  };
+  if (
+    s.resolutions.some((r) => r.outcome === "success") &&
+    !s.resolutions.some((r) => r.outcome === "success" && !directResolutions.has(r.id) && reachableByAnyone(r.when))
+  )
+    err("resolutions", "needs a success resolution that does not depend on world facts, knowledge or relations");
   const successCount = s.resolutions.filter((r) => r.outcome === "success" || r.outcome === "partial").length;
   if (successCount < 2) warnings.push({ path: "resolutions", message: "only one non-failure resolution; prefer multiple solutions" });
 
@@ -283,6 +300,27 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
   const ruleVersions = { dsl: DSL_RULE_VERSION, schema: `scenario-schema@${SCHEMA_VERSION}` };
   const digest = await sha256Hex(canonicalJson({ ...s, ruleVersions }));
   return { ok: true, scenario: { ...s, digest, ruleVersions }, warnings };
+}
+
+/** Every condition in a scenario, for static analysis. */
+export function conditionsOf(s: Scenario): Cond[] {
+  const out: Array<Cond | undefined> = [];
+  s.triggers.forEach((t) => out.push(t.when));
+  s.nodes.forEach((n) => {
+    n.exits.forEach((x) => out.push(x.requires));
+    n.targets.forEach((t) => out.push(t.visibleWhen));
+  });
+  s.objectives.forEach((o) => out.push(o.doneWhen));
+  s.hints.forEach((h) => out.push(h.when, h.until));
+  s.resolutions.forEach((r) => out.push(r.when));
+  return out.filter((c): c is Cond => !!c);
+}
+
+/** World facts a scenario's conditions refer to (snapshotted when an adventure starts). */
+export function worldFactRefs(s: Scenario): string[] {
+  const ids = new Set<string>();
+  for (const c of conditionsOf(s)) walkCond(c, (leaf) => "worldFact" in leaf && ids.add(leaf.worldFact));
+  return [...ids].sort();
 }
 
 export function walkCond(c: Cond, visit: (leaf: Cond) => void): void {

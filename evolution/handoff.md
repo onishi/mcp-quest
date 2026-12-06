@@ -122,3 +122,15 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 87 件成功（`tests/unit/facts.test.ts`: 2人の別結末、同じ結末の再到達、起動時の照合と冪等性、検査）。
 - **デプロイ時の注意**: 本番・ステージングの DO 起動時に照合が走り、矛盾する確定事実があれば片方が `personal` になる（本番 DB の変更）。デプロイ前に人間が `/console/facts` で goblin_fate・well_fate・kass_fate・tobi_fate・bell_fate の確定済み事実と確定日時を確認する。
 - 次: レビュー → 本番の事実確認 → 取り込み・デプロイ。その後 2-4（DSL 条件 `worldFact` / `knows` / `relationGte`）。
+
+## 2026-12-06: 段 2-4 DSL の事実条件
+
+- 同日、人間の指示で `fact-groups`（2-3）を取り込み・デプロイ（main `6b75363`、ステージング `45c3a889`、本番 `83182739`、smoke 33/33）。起動時の照合が本番の事実に働いた（照合結果は `/console/facts` で人間が確認する）。
+- ブランチ `fact-conditions`（未取り込み、**Kernel・DSL 変更のため人間のレビュー必須**）。
+  - 条件 `worldFact`（冒険開始時に、シナリオが参照する事実のうち `established` のものを `EpisodeState.worldFacts` に固定）、`knows`（`knowledge` を随時参照）、`relationGte`（関係値を随時参照）。
+  - Host に任意の `knows` / `relation`、型 `CondHost`。`worldFactRefs` / `conditionsOf` をコンパイラから公開。
+  - コンパイラ: 条件内の事実・NPC の参照検査。これらの条件に頼らずに到達できる success の決着が無いとエラー。
+  - DSL の rule version は据え置き（上げると全シナリオの digest が変わり、同じ version で初期化が失敗するため）。語彙の追加のみで既存シナリオに影響なし。
+  - スナップショットのない既存の冒険では `worldFact` は偽。
+- テスト 93 件成功（`tests/unit/fact-conditions.test.ts`）。
+- 次: レビュー → 取り込み・デプロイ。その後 2-5（続編「ゴルドの友の足跡」、データのみ）。

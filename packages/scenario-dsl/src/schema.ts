@@ -40,6 +40,12 @@ export type Cond =
   | { goldGte: number }
   | { turnGte: number }
   | { combat: boolean }
+  /** the fact was established (current canon) when this adventure started */
+  | { worldFact: string }
+  /** this character knows the fact (evaluated live) */
+  | { knows: string }
+  /** this character's relation with the NPC is at least value (evaluated live) */
+  | { relationGte: { npc: string; value: number } }
   | { not: Cond }
   | { all: Cond[] }
   | { any: Cond[] };
@@ -55,6 +61,9 @@ export const CondSchema: z.ZodType<Cond> = z.lazy(() =>
     z.object({ goldGte: z.number().int().min(0).max(10000) }).strict(),
     z.object({ turnGte: z.number().int().min(0).max(200) }).strict(),
     z.object({ combat: z.boolean() }).strict(),
+    z.object({ worldFact: Id }).strict(),
+    z.object({ knows: Id }).strict(),
+    z.object({ relationGte: z.object({ npc: Id, value: z.number().int().min(-100).max(100) }).strict() }).strict(),
     z.object({ not: CondSchema }).strict(),
     z.object({ all: z.array(CondSchema).min(1).max(16) }).strict(),
     z.object({ any: z.array(CondSchema).min(1).max(16) }).strict(),
