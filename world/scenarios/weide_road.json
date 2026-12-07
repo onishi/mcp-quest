@@ -1,0 +1,1487 @@
+{
+  "id": "weide_road",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "ヴァイデへの郵便馬車",
+  "kind": "mixed",
+  "difficulty": 2,
+  "targetTurns": 12,
+  "maxTurns": 22,
+  "region": "weide",
+  "hook": "ギルド支部長のマルタが、封蝋を押した分厚い書類の束を受付台に置いた。「若いの、頼みがある。宿場町ヴァイデに、王都の本部から監察官が来てる。この支部を閉めるかどうか、明後日の朝に決めるそうだ。報告書を期日までに届けなきゃならないんだが、ヴァイデ行きの郵便馬車はもう半年走ってない。御者のオスカーが一人で馬車を上げてきてくれた。帰りの道中、馬車と報告書を守ってやってくれないか」",
+  "publicSummary": "半年止まっていたヴァイデ行きの郵便馬車を護り、リーフェン支部の報告書を本部の監察官に届ける。支部が閉められるかどうかは、届いた先での話しだい。",
+  "gmNotes": "ヴァイデ（2つめの地域）を開く冒険。成功・部分的な決着のどれでも fact_weide_road_open が立ち、以後ヴァイデのシナリオが開く。街道は世界の正史で変わる: 盗賊が追い払われていない世界では、盗賊が倒木の柵で通行料をせびる（戦う・払う・脅すか言いくるめる・裏の林道へ回る）。追い払われた世界では柵は焼け跡で、素通りできる。ヴァイデの渡しは雨で増水（待てば確実だが遅れる・綱を引く・上流の浅瀬）。監察官ファイトは記録の上では閉鎖に傾いているが、本心では閉めたくない（自身が辺境の小さな支部の出身）。存続には『残す理由』が3つ要る: 報告書、御者オスカーの証言、村で冒険者が成し遂げたこと（正史の事実ごとに1つ）、説得、ファイトの出身に気づいて話すこと。3つ揃わなくても、出張所になる条件はいつでも呑める（馬車便と宿場の依頼が付くので、村にとって悪い話ではない。マルタは独立を望んでいる）。期日の時計が満ちると、着いた時にはファイトはすでに出張所案で書類を出している。",
+  "tags": [
+    "journey",
+    "guild",
+    "region",
+    "weide"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": []
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_marta",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_arrive",
+      "text": "郵便馬車と報告書をヴァイデに届ける",
+      "required": false,
+      "doneWhen": {
+        "flag": "crossed"
+      }
+    },
+    {
+      "id": "o_decide",
+      "text": "リーフェン支部の行く末を、監察官と決める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "kept"
+          },
+          {
+            "flag": "annexed"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "guild",
+  "nodes": [
+    {
+      "id": "guild",
+      "name": "冒険者ギルド リーフェン支部",
+      "location": "loc_guild",
+      "description": "傾いた受付台の上に、封蝋を押した書類の束。窓の外では、泥だらけの郵便馬車に二頭の栗毛がつながれ、陽気な御者が馬の首を撫でている。",
+      "targets": [
+        {
+          "id": "marta",
+          "name": "マルタ",
+          "kind": "npc",
+          "entity": "npc_marta",
+          "description": "元冒険者の支部長。いつになく落ち着かない様子で、指で受付台を叩いている。"
+        },
+        {
+          "id": "oskar",
+          "name": "オスカー",
+          "kind": "npc",
+          "entity": "npc_oskar",
+          "description": "郵便馬車の御者。声が大きく、馬を『ハンナ』『ルッツ』と名前で呼んでいる。"
+        },
+        {
+          "id": "coach",
+          "name": "郵便馬車",
+          "kind": "object",
+          "description": "幌に泥の跳ねた二頭立ての馬車。車輪の一つが新しい。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "highway",
+          "label": "馬車に乗って街道を下る",
+          "requires": {
+            "flag": "job_taken"
+          },
+          "lockedText": "まだ何を届けるのか聞いていない。"
+        }
+      ]
+    },
+    {
+      "id": "highway",
+      "name": "街道",
+      "location": "loc_highway",
+      "description": "石畳の街道を、郵便馬車が揺れながら下っていく。半日ほど行った林の切れ目で、オスカーが手綱を引いた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "barricade",
+          "name": "倒木の柵",
+          "kind": "feature",
+          "description": "倒木と壊れた荷車で街道を塞いだ柵。脇の林に、古い荷車の轍が消えていく。",
+          "visibleWhen": {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        },
+        {
+          "id": "leader",
+          "name": "盗賊の頭目",
+          "kind": "npc",
+          "description": "柵の上に腰かけた、片目に傷のある男。短剣を手の中で回している。",
+          "visibleWhen": {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        },
+        {
+          "id": "bandit_a",
+          "name": "街道の盗賊",
+          "kind": "enemy",
+          "description": "柵の陰から現れた、革鎧の荒くれ者。",
+          "visibleWhen": {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        },
+        {
+          "id": "bandit_b",
+          "name": "街道の盗賊",
+          "kind": "enemy",
+          "description": "林から出てきて馬の手綱を狙う、もう一人の盗賊。",
+          "visibleWhen": {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        },
+        {
+          "id": "camp",
+          "name": "柵の焼け跡",
+          "kind": "feature",
+          "description": "街道脇に、焼け落ちた柵と荒れた野営の跡。灰はもう冷たい。",
+          "visibleWhen": {
+            "worldFact": "fact_highway_bandits_driven"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "ferry",
+          "label": "街道を下り続け、ヴァイデの渡しへ",
+          "requires": {
+            "any": [
+              {
+                "worldFact": "fact_highway_bandits_driven"
+              },
+              {
+                "flag": "way_clear"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "bandit_a"
+                  },
+                  {
+                    "defeated": "bandit_b"
+                  }
+                ]
+              }
+            ]
+          },
+          "lockedText": "柵が街道を塞いでいる。"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "name": "ヴァイデの渡し",
+      "location": "loc_weide_ferry",
+      "description": "日が傾くころ、川の向こうに宿場町ヴァイデの柳並木が見えてきた。だが川は昨夜の雨で茶色く膨れ、渡し舟は岸に引き上げられている。綱の杭の脇で、老婆が腕を組んで川を睨んでいた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "greta",
+          "name": "グレータ",
+          "kind": "npc",
+          "entity": "npc_greta",
+          "description": "渡し守の老婆。川から目を離さない。"
+        },
+        {
+          "id": "raft",
+          "name": "渡し舟",
+          "kind": "object",
+          "description": "太い綱を対岸まで張った平底の舟。馬車ごと乗せられる。"
+        },
+        {
+          "id": "river",
+          "name": "増水した川",
+          "kind": "feature",
+          "description": "流木を巻き込んで流れる茶色い水。上流の柳の根のあたりだけ、流れが白く割れている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "office",
+          "label": "宿場町に入り、ギルドの支部へ",
+          "requires": {
+            "flag": "crossed"
+          },
+          "lockedText": "川を渡らなければ、町には入れない。"
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "name": "監察官の執務室",
+      "location": "loc_weide_guild",
+      "description": "ヴァイデ支部の二階。帳簿の山の向こうで、痩せた男が眼鏡を押し上げた。窓の下から、駅馬車の鈴の音が聞こえる。",
+      "targets": [
+        {
+          "id": "veit",
+          "name": "監察官ファイト",
+          "kind": "npc",
+          "entity": "npc_veit",
+          "description": "王都の本部から来た監察官。上着の襟に、すり減った古い支部章を付けている。"
+        },
+        {
+          "id": "oskar_w",
+          "name": "オスカー",
+          "kind": "npc",
+          "entity": "npc_oskar",
+          "description": "馬を厩に預けて上がってきた御者。帽子を胸に抱えている。"
+        },
+        {
+          "id": "ledgers",
+          "name": "帳簿の山",
+          "kind": "object",
+          "description": "辺境の支部ごとに束ねられた記録。リーフェンの束は、いちばん薄い。"
+        }
+      ],
+      "exits": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_report",
+      "text": "リーフェン支部の記録に残る依頼は、この一年で数件しかない。だが村の冒険者たちの仕事の多くは、依頼として記録されないまま片付いている。"
+    },
+    {
+      "id": "c_road",
+      "text": "ヴァイデ行きの郵便馬車が半年止まっていたのは、街道の物騒さと、雨のたびに渡しが止まるせいだ。"
+    },
+    {
+      "id": "c_river",
+      "text": "増水した渡しは昼まで待てば確実に渡れる。急ぐなら、渡し守と一緒に綱を引くか、上流の柳の根の向こうにある古い浅瀬を探すしかない。"
+    },
+    {
+      "id": "c_terms",
+      "text": "監察官ファイトは、記録の上ではリーフェン支部を閉めるつもりでいる。残すなら『残す理由』を示すこと。さもなければ、ヴァイデ支部の出張所として残す道もある。"
+    },
+    {
+      "id": "c_veit_past",
+      "text": "監察官ファイトの襟の古い支部章は、もう閉められた辺境の小さな支部のものだ。本人もそこから冒険者になった。"
+    },
+    {
+      "id": "c_safe_road",
+      "text": "街道の盗賊の柵は焼け落ちていた。村の冒険者が追い払ったという話は本当だった。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "deadline",
+      "name": "監察の期日",
+      "max": 7,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "ヴァイデの鐘が鳴った。監察の期日の刻限だ。オスカーが青い顔で振り返る。「……間に合わなかったか」"
+        },
+        {
+          "op": "set_flag",
+          "id": "late"
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "name": "残す理由",
+      "max": 3,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "ファイトは長いあいだ黙ってから、ペンを置いた。「……分かった。記録には残らない仕事が、あの村にはある。存続を認める書類を書こう。ただ、出張所の話も悪くはないと思うがね。馬車便と宿場の依頼が付く」"
+        },
+        {
+          "op": "set_flag",
+          "id": "convinced"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "bandit_a",
+      "name": "街道の盗賊",
+      "monster": "bandit"
+    },
+    {
+      "id": "bandit_b",
+      "name": "街道の盗賊",
+      "monster": "bandit"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_marta",
+      "action": "talk",
+      "target": "marta",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「これが一年分の報告書だ」マルタは束を叩いた。「正直に言うよ。記録に残る依頼は数えるほどしかない。村の連中は困りごとがあると、依頼書なんか書かずに冒険者に直接頼むからね。……本部が閉めたがるのも分かる。でもね、閉められたら村に冒険者の窓口がなくなる。出張所に格下げなんて話もあるらしいが、あたしは御免だ。支部は支部のままで残したい」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_report"
+        },
+        {
+          "op": "set_flag",
+          "id": "job_taken"
+        },
+        {
+          "op": "give_item",
+          "item": "branch_report",
+          "qty": 1
+        },
+        {
+          "op": "relation",
+          "npc": "npc_marta",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_oskar",
+      "action": "talk",
+      "target": "oskar",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「半年ぶりのリーフェンだ！」オスカーは栗毛の首を叩いた。「便が止まったのは、街道が物騒になったのと、雨のたびに渡しが止まるせいさ。ハンナもルッツも、もう一度この道を走りたがってる。な？」馬が鼻を鳴らした。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_road"
+        }
+      ]
+    },
+    {
+      "id": "t_coach",
+      "action": "investigate",
+      "target": "coach",
+      "once": true,
+      "text": "新しい車輪の轂に、刃物で削ったような傷がある。オスカーが肩をすくめた。「街道でちょっとね。通行料ってやつを払わされそうになった」"
+    },
+    {
+      "id": "t_leader",
+      "action": "talk",
+      "target": "leader",
+      "once": true,
+      "text": "「郵便馬車とは珍しい」頭目は短剣を止めた。「この道は俺たちが『管理』してる。通行料は金貨十五枚。払えば柵を開けてやるし、払えなきゃ……馬が一頭、いなくなるかもな」",
+      "effects": []
+    },
+    {
+      "id": "t_pay",
+      "action": "interact",
+      "target": "leader",
+      "option": "pay_toll",
+      "label": "通行料の金貨十五枚を払う",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "goldGte": 15
+          },
+          {
+            "not": {
+              "flag": "way_clear"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "金貨を数えて渡すと、頭目はにやりと笑って柵の一部をどけさせた。「毎度。帰りもよろしくな」オスカーが歯ぎしりしながら手綱を振った。",
+      "effects": [
+        {
+          "op": "gold",
+          "amount": -15
+        },
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        },
+        {
+          "op": "set_flag",
+          "id": "paid_toll"
+        }
+      ]
+    },
+    {
+      "id": "t_talk_down",
+      "action": "attempt",
+      "target": "leader",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "way_clear"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "gmHint": "頭目を脅す・言いくるめる・ギルドの名を出して引かせる",
+      "accepts": [
+        {
+          "skill": "intimidation",
+          "difficulty": 14
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 14
+        },
+        {
+          "skill": "deception",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "頭目はしばらくあなたを値踏みしていたが、やがて舌打ちして手を振った。「……郵便馬車に手を出すと、後が面倒だ。行け」柵の一部がどけられた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        }
+      ],
+      "failureText": "頭目は鼻で笑った。「口だけは達者だな」盗賊たちが馬の手綱ににじり寄る。押し問答のうちに、日が傾いていく。"
+    },
+    {
+      "id": "t_fight",
+      "action": "interact",
+      "target": "barricade",
+      "option": "fight",
+      "label": "盗賊たちに立ち向かい、柵を押し通る",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          },
+          {
+            "not": {
+              "flag": "way_clear"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "あなたが馬車から飛び降りると、盗賊たちが短剣を抜いて柵を越えてきた。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "bandit_a",
+            "bandit_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_detour",
+      "action": "attempt",
+      "target": "barricade",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "way_clear"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "gmHint": "林の古い轍を見つけて馬車ごと柵を迂回する・気づかれずに抜ける",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 13
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 14
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "林の奥の古い轍は、柵の先で街道に戻っていた。オスカーが馬に低く声をかけ、枝を押し分けて馬車を回す。背後で盗賊たちの怒鳴り声が上がったときには、もう石畳の上だった。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        },
+        {
+          "op": "damage",
+          "amount": "1d4"
+        }
+      ],
+      "failureText": "轍はぬかるみで途切れ、車輪がはまった。押し出すうちに肩を打ち、柵の方から笑い声が聞こえる。"
+    },
+    {
+      "id": "t_camp",
+      "action": "investigate",
+      "target": "camp",
+      "once": true,
+      "text": "焼け落ちた柵の灰は冷たく、野営の跡には割れた酒瓶が転がっている。オスカーが目を丸くした。「盗賊がいなくなったってのは本当だったのか。リーフェンの冒険者が追い払ったって噂は聞いてたが」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_safe_road"
+        }
+      ]
+    },
+    {
+      "id": "t_greta",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "ferry"
+      ],
+      "once": true,
+      "text": "「今日は渡さないよ」グレータは川から目を離さずに言った。「昼まで待ちな。水が引く。……どうしても急ぐなら、あたしと一緒に綱を引くんだね。腕が抜けるよ。あとは上流の柳の根の向こうに昔の浅瀬があったが、あれを見つけられるのは川を知ってる者だけさ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_river"
+        }
+      ]
+    },
+    {
+      "id": "t_wait",
+      "action": "interact",
+      "target": "greta",
+      "option": "wait",
+      "label": "水が引くまで待って、確実に渡る",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "crossed"
+        }
+      },
+      "text": "岸の小屋で一晩を明かし、昼前にグレータが綱を解いた。水は膝の高さまで引いている。舟は馬車ごと、拍子抜けするほど静かに川を渡った。",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 2
+        },
+        {
+          "op": "set_flag",
+          "id": "crossed"
+        }
+      ]
+    },
+    {
+      "id": "t_haul",
+      "action": "attempt",
+      "target": "raft",
+      "when": {
+        "not": {
+          "flag": "crossed"
+        }
+      },
+      "gmHint": "渡し守と一緒に綱を引いて増水した川を渡る・舟の重心を保つ",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        },
+        {
+          "skill": "acrobatics",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "crossed"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_greta",
+          "delta": 5
+        }
+      ],
+      "successText": "掌が焼けるように痛んだが、綱は滑らなかった。舟は流れに押されながらも対岸の杭にぶつかって止まる。グレータが初めてこちらを見た。「……腕のある客だね」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        },
+        {
+          "op": "damage",
+          "amount": "1d4"
+        }
+      ],
+      "failureText": "流木が舟腹にぶつかり、綱が掌を裂いた。グレータが叫んで舟を岸へ引き戻す。「無理だ、一度戻るよ！」"
+    },
+    {
+      "id": "t_ford",
+      "action": "attempt",
+      "target": "river",
+      "when": {
+        "not": {
+          "flag": "crossed"
+        }
+      },
+      "gmHint": "上流の古い浅瀬を見つけて馬車ごと渡る・川の流れを読む",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 13
+        },
+        {
+          "skill": "lore",
+          "difficulty": 13
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 15
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "crossed"
+        }
+      ],
+      "successText": "柳の根の向こう、流れが白く割れているところの下に、平たい石が並んでいた。昔の浅瀬だ。オスカーが馬を励まし、水を跳ね上げながら馬車が渡りきる。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        }
+      ],
+      "failureText": "上流を歩き回ったが、浅瀬らしいものは見つからない。日だけが傾いていく。"
+    },
+    {
+      "id": "t_veit",
+      "action": "talk",
+      "target": "veit",
+      "nodes": [
+        "office"
+      ],
+      "once": true,
+      "text": "「リーフェン支部の件ですね」ファイトは薄い束を指で叩いた。「記録に残る依頼は年に数件。閉める理由はいくらでもあるが、残す理由が見当たらない。……残してほしいなら、その理由を見せてください。でなければ、ヴァイデ支部の出張所として残す手もある。馬車便と、宿場の依頼を回せます。看板は変わりますが」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_terms"
+        }
+      ]
+    },
+    {
+      "id": "t_report_item",
+      "action": "use_item",
+      "target": "veit",
+      "item": "branch_report",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "hasItem": "branch_report"
+          },
+          {
+            "not": {
+              "flag": "report_given"
+            }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ファイトは封蝋を割り、報告書を読み始めた。しばらくして、眉が上がる。「……依頼書のない仕事の覚え書きが、こんなに。依頼として出させればよかったのに」口ではそう言いながら、ページをめくる手は止まらない。",
+      "effects": [
+        {
+          "op": "take_item",
+          "item": "branch_report",
+          "qty": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "report_given"
+        },
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_report",
+      "action": "interact",
+      "target": "veit",
+      "option": "hand_report",
+      "label": "マルタの報告書を渡す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "hasItem": "branch_report"
+          },
+          {
+            "not": {
+              "flag": "report_given"
+            }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ファイトは封蝋を割り、報告書を読み始めた。しばらくして、眉が上がる。「……依頼書のない仕事の覚え書きが、こんなに。依頼として出させればよかったのに」口ではそう言いながら、ページをめくる手は止まらない。",
+      "effects": [
+        {
+          "op": "take_item",
+          "item": "branch_report",
+          "qty": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "report_given"
+        },
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_oskar_w",
+      "action": "talk",
+      "target": "oskar_w",
+      "nodes": [
+        "office"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "kept"
+            },
+            {
+              "flag": "annexed"
+            }
+          ]
+        }
+      },
+      "text": "オスカーは帽子を握りしめて前に出た。「監察官さん、俺は半年ぶりにあの道を走った。リーフェンの冒険者がいなきゃ、馬車は今日ここに着いてない。便を戻すなら、向こうに冒険者の窓口が要るんです」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        },
+        {
+          "op": "relation",
+          "npc": "npc_oskar",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_ledgers",
+      "action": "investigate",
+      "target": "ledgers",
+      "once": true,
+      "text": "辺境の支部の束のうち、三つに赤い紐が掛かっている。閉鎖の候補だ。リーフェンの束にも赤い紐。その下に、すでに閉められた支部の古い束があり、署名欄に若いころのファイトの名前があった。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_veit_past"
+        }
+      ]
+    },
+    {
+      "id": "t_badge",
+      "action": "investigate",
+      "target": "veit",
+      "once": true,
+      "text": "襟の支部章はすり減って、紋が半分消えている。本部の監察官が付けるものではない。辺境の小さな支部の、古い認定章だ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_veit_past"
+        }
+      ]
+    },
+    {
+      "id": "t_appeal",
+      "action": "talk",
+      "target": "veit",
+      "approach": "persuade",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_veit_past"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "襟の支部章のことを口にすると、ファイトの手が止まった。「……ローネ支部。私が冒険者になった場所です。閉められて、もう十年になる」彼は眼鏡を外して目頭を押さえた。「あの村の窓口がなくなって、困りごとは誰にも届かなくなった。記録には、そういうことは残らない」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        },
+        {
+          "op": "relation",
+          "npc": "npc_veit",
+          "delta": 10
+        }
+      ]
+    },
+    {
+      "id": "t_persuade",
+      "action": "attempt",
+      "target": "veit",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "convinced"
+            }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "支部を残すべき理由を監察官に説く・村の仕事を具体的に語る",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 15
+        },
+        {
+          "skill": "lore",
+          "difficulty": 15
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ],
+      "successText": "ファイトはあなたの話を一つずつ書き留めた。「……なるほど。それは記録にない」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "deadline",
+          "amount": 1
+        }
+      ],
+      "failureText": "ファイトは首を振った。「気持ちは分かります。ですが、それでは本部を説得できない」窓の外で、鐘が一つ鳴った。"
+    },
+    {
+      "id": "deed_well",
+      "action": "interact",
+      "target": "veit",
+      "option": "deed_well",
+      "label": "村の古井戸の件を話す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "worldFact": "fact_well_restored"
+              },
+              {
+                "worldFact": "fact_seal_in_chapel"
+              },
+              {
+                "worldFact": "fact_well_closed"
+              }
+            ]
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "夜ごと光っていた古井戸を、村の冒険者が片付けた話をすると、ファイトは帳簿をめくった。「依頼書がない。……つまり、依頼される前に片付けたわけですか」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "deed_goblins",
+      "action": "interact",
+      "target": "veit",
+      "option": "deed_goblins",
+      "label": "旧鉱山のゴブリンの件を話す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "worldFact": "fact_goblins_relocated"
+              },
+              {
+                "worldFact": "fact_goblin_truce"
+              },
+              {
+                "worldFact": "fact_goblins_driven_out"
+              }
+            ]
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "旧鉱山のゴブリンの一件の顛末を話すと、ファイトはペンを走らせた。「鉱山に魔物が住み着いた村で、支部を閉める。……本部の報告書には書けませんね」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "deed_bell",
+      "action": "interact",
+      "target": "veit",
+      "option": "deed_bell",
+      "label": "教会の鐘の件を話す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "worldFact": "fact_chapel_bell_rings"
+              },
+              {
+                "worldFact": "fact_belfry_owls"
+              }
+            ]
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "十年鳴らなかった教会の鐘の話をすると、ファイトは小さく笑った。「魔物退治だけが冒険者の仕事ではない、というわけですか」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "deed_bandits",
+      "action": "interact",
+      "target": "veit",
+      "option": "deed_bandits",
+      "label": "街道の盗賊を追い払った件を話す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "worldFact": "fact_highway_bandits_driven"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "街道の盗賊の柵が焼け跡になっていた話をすると、ファイトは窓の外の馬車に目をやった。「この便が走れたのは、そのおかげですか」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "deed_tobi",
+      "action": "interact",
+      "target": "veit",
+      "option": "deed_tobi",
+      "label": "森で迷った薬草採りの少年を救った件を話す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "worldFact": "fact_tobi_rescued"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "精霊の森で迷った少年が救われた話をすると、ファイトは黙って書き留めた。「子どもが森で迷ったとき、王都の本部からは誰も行けない」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "proof",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_keep",
+      "action": "interact",
+      "target": "veit",
+      "option": "keep_branch",
+      "label": "支部のまま残すよう求める（マルタの望み）",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "convinced"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "kept"
+                },
+                {
+                  "flag": "annexed"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ファイトは頷き、存続を認める書類に署名した。「支部として残します。その代わり、これからは仕事を記録に残してください。依頼書がなくても」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "kept"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_marta",
+          "delta": 10
+        }
+      ]
+    },
+    {
+      "id": "t_annex",
+      "action": "interact",
+      "target": "veit",
+      "option": "annex_branch",
+      "label": "ヴァイデ支部の出張所になる条件を呑む（馬車便と宿場の依頼が付く）",
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "kept"
+            },
+            {
+              "flag": "annexed"
+            }
+          ]
+        }
+      },
+      "text": "ファイトは出張所の書類に署名した。「週に一度、馬車便で宿場の依頼を回します。看板は変わりますが、窓口は残る。……マルタ殿には、あなたから伝えてください」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "annexed"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_marta",
+      "text": "マルタが書類の束を指で叩き、こちらを見た。",
+      "when": {
+        "node": "guild"
+      },
+      "until": {
+        "flag": "job_taken"
+      }
+    },
+    {
+      "id": "h_track",
+      "text": "オスカーが小声で言う。「林の中に、昔の荷車の轍があったはずなんだが」",
+      "when": {
+        "all": [
+          {
+            "node": "highway"
+          },
+          {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        ]
+      },
+      "until": {
+        "any": [
+          {
+            "worldFact": "fact_highway_bandits_driven"
+          },
+          {
+            "flag": "way_clear"
+          },
+          {
+            "all": [
+              {
+                "defeated": "bandit_a"
+              },
+              {
+                "defeated": "bandit_b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_camp",
+      "text": "街道脇の焼け跡から、冷たい灰の匂いがする。",
+      "when": {
+        "all": [
+          {
+            "node": "highway"
+          },
+          {
+            "worldFact": "fact_highway_bandits_driven"
+          }
+        ]
+      },
+      "until": {
+        "clue": "c_safe_road"
+      }
+    },
+    {
+      "id": "h_river",
+      "text": "上流の柳の根のあたりだけ、流れが白く割れている。",
+      "when": {
+        "node": "ferry"
+      },
+      "until": {
+        "flag": "crossed"
+      }
+    },
+    {
+      "id": "h_badge",
+      "text": "ファイトが無意識に、襟のすり減った支部章を指でなぞった。",
+      "when": {
+        "node": "office"
+      },
+      "until": {
+        "clue": "c_veit_past"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_kept",
+      "when": {
+        "flag": "kept"
+      },
+      "outcome": "success",
+      "title": "記録に残らない仕事",
+      "epilogue": "郵便馬車は翌朝、存続を認める書状を積んでリーフェンへ戻った。マルタは書状を額に入れて受付台の上に掛け、その日から依頼の覚え書きを一つ残らず帳面に付け始めた。週に一度、ヴァイデ行きの鈴が街道を通る。",
+      "rewards": {
+        "xp": 55,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_road_open"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_riefen_branch_kept"
+        }
+      ]
+    },
+    {
+      "id": "r_annexed",
+      "when": {
+        "flag": "annexed"
+      },
+      "outcome": "success",
+      "title": "出張所の看板",
+      "epilogue": "支部の看板は『ヴァイデ支部 リーフェン出張所』に掛け替えられた。マルタはしばらく口をきかなかったが、馬車便で宿場の依頼が届き始めると、掲示板の前で腕を組んで唸った。「……仕事は、前より増えたね」",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_road_open"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_riefen_branch_annexed"
+        }
+      ]
+    },
+    {
+      "id": "r_late",
+      "when": {
+        "flag": "late"
+      },
+      "outcome": "partial",
+      "title": "刻限の後",
+      "epilogue": "馬車がヴァイデに着いたとき、監察の書類はもう本部へ送られていた。リーフェン支部は、ヴァイデ支部の出張所になる。ファイトは報告書を受け取り、「次は間に合わせてください」とだけ言った。便そのものは再開され、週に一度、鈴が街道を通る。",
+      "rewards": {
+        "xp": 30,
+        "gold": 10,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_road_open"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_riefen_branch_annexed"
+        }
+      ]
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "止まったままの便",
+      "epilogue": "あなたは護衛を引き受けなかった。オスカーは一人で馬車を下らせ、報告書は次の便を待つことになった。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "長い道",
+      "epilogue": "道中で手間取るうちに、話はまとまらないまま終わった。オスカーは報告書を預かり、一人でヴァイデへ向かった。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "街道に倒れて",
+      "epilogue": "気がつくと、あなたは揺れる馬車の荷台にいた。オスカーが手綱を引き返し、リーフェンへ戻っている。「命あっての物種さ」",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "届け先のない報告書",
+      "epilogue": "報告書を託した支部長は、もういない。封蝋の押された束だけが、受付台の上に残った。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 55,
+    "maxGold": 20
+  }
+}

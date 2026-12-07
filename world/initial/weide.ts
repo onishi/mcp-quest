@@ -1,0 +1,29 @@
+import type { FactDef, LocationDef, NpcDef } from "../types.js";
+
+// 宿場町ヴァイデ（2つめの地域、docs/phase2-design.md §5 D2）。
+// リーフェンから街道を一日下った、川の渡しのある宿場町。冒険者ギルドの地方本部がある。
+// ここへの道は、シナリオ weide_road の決着（fact_weide_road_open）で開く。
+
+export const locations: LocationDef[] = [
+  { id: "loc_weide", name: "宿場町ヴァイデ", region: "weide", description: "街道と川が交わる宿場町。柳並木の通りに旅籠と問屋が軒を連ね、駅馬車の鈴が一日中鳴っている。" },
+  { id: "loc_weide_ferry", name: "ヴァイデの渡し", region: "weide", description: "町の手前を流れるヴァイデ川の渡し場。太い綱を張った平底の渡し舟が一艘ある。雨のあとは水が茶色く膨れる。" },
+  { id: "loc_weide_guild", name: "冒険者ギルド ヴァイデ支部", region: "weide", description: "石造り二階建ての地方本部。依頼の掲示板は三枚あり、二階には監察官の執務室がある。" },
+  { id: "loc_weide_inn", name: "旅籠「柳の枝亭」", region: "weide", description: "宿場でいちばん古い旅籠。広い土間に長机が並び、旅人の噂が集まる。" },
+  { id: "loc_weide_market", name: "問屋通り", region: "weide", description: "荷車と問屋の並ぶ通り。王都と辺境の品が、ここで値を付け替えられる。" },
+  { id: "loc_weide_stable", name: "駅馬車の厩", region: "weide", description: "駅馬車と替え馬の厩。御者たちが馬の世話をしながら街道の様子を話している。" },
+];
+
+export const npcs: NpcDef[] = [
+  { id: "npc_veit", manner: "几帳面で抑揚の少ない話し方。数字と記録を重んじるが、話は最後まで聞く。", rumors: ["本部は辺境の支部を三つ閉めるつもりだ", "記録に残らない仕事は、無かったのと同じに扱われる"], name: "監察官ファイト", role: "ギルド本部の監察官", location: "loc_weide_guild", publicProfile: "王都のギルド本部から派遣された監察官。辺境の支部の存廃を見定めている。", goals: ["支部の存廃を公平に決める"], fears: ["記録だけで判断して、現場を見誤ること"], secrets: ["自身も辺境の小さな支部の出身で、閉鎖には気が進まない"] },
+  { id: "npc_oskar", manner: "陽気で声が大きい。馬の名前を人の名前のように呼ぶ。", rumors: ["ヴァイデの渡しは、雨のあとは昼まで待て", "リーフェンまでの便は、もう半年走らせていない"], name: "オスカー", role: "駅馬車の御者", location: "loc_weide_stable", publicProfile: "ヴァイデとリーフェンを結ぶ郵便馬車の御者。二頭の栗毛を家族のように扱う。", goals: ["リーフェン便を再開する"], fears: ["街道で馬を失うこと"], secrets: [] },
+  { id: "npc_ines", manner: "おっとりしているが、宿の切り盛りの話になると早口になる。", rumors: ["リーフェンの妹からの手紙は、いつも噂話でいっぱい", "渡しのグレータさんは、川の機嫌が分かるのよ"], name: "イネス", role: "旅籠の女将", location: "loc_weide_inn", publicProfile: "柳の枝亭の女将。リーフェンの宿屋の女将ヒルダの姉。", goals: ["妹の村と行き来できるようにする"], fears: [], secrets: [] },
+  { id: "npc_greta", manner: "ぶっきらぼうで、川のことを生き物のように話す。", rumors: ["川は機嫌が悪いときに渡るもんじゃない", "昔は上流に浅瀬があった。今は柳の根の向こうだ"], name: "グレータ", role: "渡し守", location: "loc_weide_ferry", publicProfile: "四十年ヴァイデの渡しを守る老婆。川の水位を見るのは誰より早い。", goals: ["渡しで人を死なせない"], fears: ["増水の夜"], secrets: [] },
+  { id: "npc_ulrich", manner: "愛想がよく、何でも損得で言い直す。", rumors: ["辺境の品は、運ぶ手間さえなければ儲かる", "街道が物騒だと、保険の掛け金が上がって困る"], name: "ウルリヒ", role: "問屋の組合長", location: "loc_weide_market", publicProfile: "ヴァイデの問屋組合をまとめる商人。宿場の顔役。", goals: ["辺境との商いを広げる"], fears: ["荷を失うこと"], secrets: ["街道の盗賊に、自分の組合の荷だけ見逃してもらう金を払っていた"] },
+  { id: "npc_nele", manner: "早口で、聞いた話をすぐ誰かに話したがる。", rumors: ["監察官さん、夜中まで帳簿を読んでるんだって", "問屋通りの裏に、王都から来た変な学者が泊まってる"], name: "ネーレ", role: "伝令の少女", location: "loc_weide", publicProfile: "宿場の伝令を引き受ける少女。足が速く、町の噂に詳しい。", goals: ["王都で伝令になる"], fears: [], secrets: [] },
+];
+
+export const facts: FactDef[] = [
+  { id: "fact_weide_road_open", text: "リーフェンと宿場町ヴァイデを結ぶ郵便馬車の便が、半年ぶりに再開した。", visibility: "public" },
+  { id: "fact_riefen_branch_kept", text: "冒険者ギルドのリーフェン支部は本部の監察を通り、支部として存続することが決まった。", visibility: "public", group: "riefen_branch_fate" },
+  { id: "fact_riefen_branch_annexed", text: "冒険者ギルドのリーフェン支部は、ヴァイデ支部の出張所になった。週に一度の馬車便で、宿場の依頼も届くようになった。", visibility: "public", group: "riefen_branch_fate" },
+];

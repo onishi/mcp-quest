@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { factDefinitionErrors, type Kernel } from "@mcp-quest/kernel";
 import { eldiaWorld } from "@mcp-quest/world";
-import { locationVariants, npcVariants } from "../../world/initial/eldia-variants.js";
+import { locationVariants, npcVariants } from "../../world/initial/riefen-variants.js";
 import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
 
 let clock = 0;

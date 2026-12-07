@@ -41,6 +41,7 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_well_closed", rumors: ["広場の井戸、石で塞いじゃったの。水汲みが遠くなって大変"] },
     { when: "fact_seal_in_chapel", rumors: ["井戸の底から出た不思議な石、教会に置いてあるんですって"] },
     { when: "fact_highway_bandits_driven", rumors: ["街道の盗賊がいなくなって、行商人さんがまた泊まりに来るようになったの"] },
+    { when: "fact_weide_road_open", rumors: ["ヴァイデの姉さんから手紙が届いたの。馬車便が戻って、半年ぶりよ"] },
     { when: "fact_harold_coin_returned", rumors: ["ゴルドさん、昔のお友達の銀貨を丘の遺跡に返しに行ったんですって"] },
     { when: "fact_mine_shaft_sealed", rumors: ["山羊を攫ってたの、ゴブリンじゃなくて大きな蜘蛛だったんですって。鉱山の穴は塞いだそうよ"] },
     { when: "fact_mine_nest_burned", rumors: ["鉱山の蜘蛛の巣は焼いたけど、穴はまだ開いてるんですって。ブランさんが渋い顔してたわ"] },
@@ -131,6 +132,17 @@ export const npcVariants: Record<string, NpcVariant[]> = {
   npc_marta: [
     { when: "fact_goblins_driven_out", rumors: ["ゴブリン退治の件で、本部への報告書が書きやすくなったよ"] },
     { when: "fact_highway_bandits_driven", rumors: ["街道が安全になったら、護衛の依頼が減っちまった。痛し痒しだね"] },
+    { when: "fact_weide_road_open", rumors: ["ヴァイデ行きの馬車便がまた走り出した。本部への報告書が、ようやく期日に届くよ"] },
+    {
+      when: "fact_riefen_branch_kept",
+      manner: "豪快で歯切れがいい。監察を通ってから、受付台を叩く音が一段と大きい。",
+      rumors: ["監察官のお墨付きだ。この支部は、まだ閉めさせないよ"],
+    },
+    {
+      when: "fact_riefen_branch_annexed",
+      publicProfile: "元冒険者の豪快な出張所長。ヴァイデ支部の出張所になってからも、依頼の采配は自分で握っている。",
+      rumors: ["看板は『出張所』になったけどね、仕事は前より増えたよ。宿場の依頼が馬車で届くんだ"],
+    },
   ],
 };
 
@@ -155,7 +167,14 @@ export const locationVariants: Record<string, LocationVariant[]> = {
     { when: "fact_goblins_relocated", description: "鉱山の上層は空になり、ゴブリンたちは森の外れへ移った。" },
     { when: "fact_goblin_truce", description: "鉱山の入口近くに、ゴブリンと村の境界を示す杭が打たれている。" },
   ],
-  loc_highway: [{ when: "fact_highway_bandits_driven", description: "街道を行き交う商隊の顔つきが、少し明るくなった。" }],
+  loc_highway: [
+    { when: "fact_highway_bandits_driven", description: "街道を行き交う商隊の顔つきが、少し明るくなった。" },
+    { when: "fact_weide_road_open", description: "週に一度、宿場町ヴァイデ行きの郵便馬車が鈴を鳴らして通る。" },
+  ],
+  loc_guild: [
+    { when: "fact_riefen_branch_kept", description: "受付台の上に、本部の監察を通った印の押された書状が額に入れて掛けてある。" },
+    { when: "fact_riefen_branch_annexed", description: "入口の看板が「ヴァイデ支部 リーフェン出張所」に掛け替えられ、掲示板に宿場の依頼が並んでいる。" },
+  ],
   loc_ruins: [
     { when: "fact_harold_coin_returned", description: "遺跡の前室の空だった壁龕に、銀貨が一枚戻っている。" },
     { when: "fact_gord_keeps_coin", description: "遺跡の前室の壁龕の脇に、小さな刻み文字がある。「ハロルド ここまで来た」" },

@@ -57,7 +57,7 @@
 
 `set_fact`（public / private）、`set_entity_status`（alive / dead / missing / departed）。
 
-事実の定義（`world/initial/eldia.ts` の `facts`）には次を付けられる（`docs/phase2-design.md` §2 A1）。
+事実の定義（`world/initial/<地域>.ts` の `facts`）には次を付けられる（`docs/phase2-design.md` §2 A1）。
 
 - `group`: 同じ問いへの答え（例: `goblin_fate`）。世界の正史になるのは最初に確定した 1 つだけ。後から同じグループの別の事実に到達したキャラクターには、その事実が既知（個人の歴史）として残り、世界の事実・`world_news`・決着の `world_changes` には出ない。1 つの決着で同じグループの事実を 2 つ立てるとコンパイルエラー。
 - `supersedes`: 確定したとき、指定した事実を `superseded`（歴史）にする。削除はしない。置き換えられた事実は `requiresFacts` / `forbidsFacts` の判定に使われない。
@@ -87,6 +87,6 @@
 企画とチェックリストは `docs/scenario-authoring.md`。
 
 1. `world/scenarios/<id>.json` を書く（既存シナリオをひな形にする）。
-2. 必要な場所・NPC・アイテム・事実を `world/initial/eldia.ts` に追加する。
+2. 必要な場所・NPC・事実を地域のファイル（`world/initial/riefen.ts` など）に、アイテムを `world/initial/eldia.ts` に追加する。
 3. `world/index.ts` の `scenarioSources` に登録する。
 4. `npm run check:scenarios` と `npm test` を通す。可能ならダイスに頼らない解決経路のテストを `tests/unit/scenarios.test.ts` に追加する。

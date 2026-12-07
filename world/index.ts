@@ -1,5 +1,5 @@
 import * as eldia from "./initial/eldia.js";
-import { locationVariants, npcVariants } from "./initial/eldia-variants.js";
+import { locationVariants, npcVariants } from "./initial/riefen-variants.js";
 import glowingWell from "./scenarios/glowing_well.json" with { type: "json" };
 import goblinVillage from "./scenarios/goblin_village.json" with { type: "json" };
 import lastDrink from "./scenarios/last_drink.json" with { type: "json" };
@@ -13,6 +13,7 @@ import goblinAftermath from "./scenarios/goblin_aftermath.json" with { type: "js
 import escortHerbs from "./scenarios/escort_herbs.json" with { type: "json" };
 import escortPilgrim from "./scenarios/escort_pilgrim.json" with { type: "json" };
 import escortWagon from "./scenarios/escort_wagon.json" with { type: "json" };
+import weideRoad from "./scenarios/weide_road.json" with { type: "json" };
 import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
@@ -23,7 +24,7 @@ const lyingMerchantShared = {
   eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
 };
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon];
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon, weideRoad];
 
 export const eldiaWorld: WorldDef = {
   id: eldia.WORLD_ID,
