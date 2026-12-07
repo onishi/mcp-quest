@@ -1,5 +1,6 @@
 import * as eldia from "./initial/eldia.js";
-import { locationVariants, npcVariants } from "./initial/riefen-variants.js";
+import * as riefenVariants from "./initial/riefen-variants.js";
+import * as weideVariants from "./initial/weide-variants.js";
 import glowingWell from "./scenarios/glowing_well.json" with { type: "json" };
 import goblinVillage from "./scenarios/goblin_village.json" with { type: "json" };
 import lastDrink from "./scenarios/last_drink.json" with { type: "json" };
@@ -14,6 +15,8 @@ import escortHerbs from "./scenarios/escort_herbs.json" with { type: "json" };
 import escortPilgrim from "./scenarios/escort_pilgrim.json" with { type: "json" };
 import escortWagon from "./scenarios/escort_wagon.json" with { type: "json" };
 import weideRoad from "./scenarios/weide_road.json" with { type: "json" };
+import weideLedger from "./scenarios/weide_ledger.json" with { type: "json" };
+import weideBridge from "./scenarios/weide_bridge.json" with { type: "json" };
 import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
@@ -24,7 +27,11 @@ const lyingMerchantShared = {
   eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
 };
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon, weideRoad];
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon, weideRoad, weideLedger, weideBridge];
+
+// 地域ごとの差分をまとめる（場所・NPC の id は地域をまたいで重複しない）。
+const npcVariants = { ...riefenVariants.npcVariants, ...weideVariants.npcVariants };
+const locationVariants = { ...riefenVariants.locationVariants, ...weideVariants.locationVariants };
 
 export const eldiaWorld: WorldDef = {
   id: eldia.WORLD_ID,

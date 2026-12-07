@@ -1,0 +1,932 @@
+{
+  "id": "weide_ledger",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "問屋の裏帳簿",
+  "kind": "investigation",
+  "difficulty": 2,
+  "targetTurns": 12,
+  "maxTurns": 22,
+  "region": "weide",
+  "hook": "柳の枝亭の女将イネスが、土間の隅で声を潜めた。「うちに泊まってる行商のイーダさん、知ってる？ 街道で荷車ごと盗賊にやられて、すっからかんなの。それなのに、問屋組合の荷車は一度も襲われてないって言い張って……今朝、台所の包丁が一本なくなってたのよ。組合長のウルリヒさんのところへ行く前に、本当のところを確かめてくれない？」",
+  "publicSummary": "宿場町ヴァイデ。盗賊に荷を奪われた行商人イーダは、問屋組合の荷だけが無事なのはおかしいと疑っている。彼女が早まる前に、何があったのかを確かめる。",
+  "gmNotes": "隠された真実・複数の正義（戦闘なし）。真相: 組合長ウルリヒは、街道の盗賊に毎月『見逃し料』を払い、組合の荷だけを通してもらっていた（NPC の秘密）。組合に入れない小さな行商人は襲われ続けた。ウルリヒに悪意はなく、組合の二十家族の暮らしを守るためだったと本気で思っている。証拠は3系統: 問屋の裏帳簿（忍び込む・言いくるめる）、伝令ネーレが運んだ封書、渡し守グレータが見た毎月の受け渡し。どれか2つで真相に届く。盗賊が追い払われた世界では、支払いは撃退の月で途切れている（ウルリヒは『もう払っていない』と言える）。そうでない世界では、今月の受け渡しがまだ続く。決着: 市場で公に暴く（ウルリヒは組合長を退き、組合は小さな行商人にも開かれる）/ 二人だけで迫り、イーダへの償いと組合への受け入れを約束させる / ウルリヒの口止め料を受け取り黙る。イーダの我慢の時計が満ちると、彼女が包丁を持って問屋に乗り込む。",
+  "tags": [
+    "weide",
+    "mystery",
+    "moral"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [
+      "fact_weide_road_open"
+    ],
+    "forbidsFacts": []
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_ulrich",
+      "predicate": "alive"
+    },
+    {
+      "entity": "npc_ines",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_truth",
+      "text": "問屋組合の荷だけが無事だった理由を突き止める",
+      "required": false,
+      "doneWhen": {
+        "clue": "c_payments"
+      }
+    },
+    {
+      "id": "o_end",
+      "text": "イーダとウルリヒの件に決着をつける",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "exposed"
+          },
+          {
+            "flag": "restitution"
+          },
+          {
+            "flag": "silenced"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "inn",
+  "nodes": [
+    {
+      "id": "inn",
+      "name": "旅籠「柳の枝亭」",
+      "location": "loc_weide_inn",
+      "description": "広い土間に長机が並ぶ旅籠。隅の席で、日に焼けた女が冷めたスープを前に動かずにいる。女将のイネスが、心配そうにそちらを窺っている。",
+      "targets": [
+        {
+          "id": "ines",
+          "name": "イネス",
+          "kind": "npc",
+          "entity": "npc_ines",
+          "description": "柳の枝亭の女将。リーフェンのヒルダの姉で、目元がよく似ている。"
+        },
+        {
+          "id": "ida",
+          "name": "イーダ",
+          "kind": "npc",
+          "description": "荷を失った行商人の女。前掛けのポケットが、何か細長いもので膨らんでいる。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "market",
+          "label": "問屋通りへ行く"
+        },
+        {
+          "to": "town",
+          "label": "宿場の通りへ出る"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "name": "宿場の通り",
+      "location": "loc_weide",
+      "description": "柳並木の通りを駅馬車の鈴が行き交う。辻の石に腰かけた少女が、封書の束を数えている。",
+      "targets": [
+        {
+          "id": "nele",
+          "name": "ネーレ",
+          "kind": "npc",
+          "entity": "npc_nele",
+          "description": "宿場の伝令の少女。足が速く、口も速い。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        },
+        {
+          "to": "market",
+          "label": "問屋通りへ行く"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "name": "ヴァイデの渡し",
+      "location": "loc_weide_ferry",
+      "description": "今日の川は穏やかだ。渡し守の老婆が、綱の杭に腰かけてパイプをくゆらせている。",
+      "targets": [
+        {
+          "id": "greta",
+          "name": "グレータ",
+          "kind": "npc",
+          "entity": "npc_greta",
+          "description": "四十年この渡しを守る老婆。人の出入りをよく見ている。"
+        },
+        {
+          "id": "collector",
+          "name": "見慣れない男",
+          "kind": "npc",
+          "description": "渡し場の小屋の陰で誰かを待っている、片目に傷のある男。",
+          "visibleWhen": {
+            "not": {
+              "worldFact": "fact_highway_bandits_driven"
+            }
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        },
+        {
+          "to": "town",
+          "label": "宿場の通りへ出る"
+        },
+        {
+          "to": "market",
+          "label": "問屋通りへ行く"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "name": "問屋通り",
+      "location": "loc_weide_market",
+      "description": "荷車と問屋の並ぶ通り。いちばん大きな問屋の帳場で、恰幅のいい男が算盤を弾いている。帳場の奥に、鍵のかかった棚が見える。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "ida",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "ulrich",
+          "name": "ウルリヒ",
+          "kind": "npc",
+          "entity": "npc_ulrich",
+          "description": "問屋組合の組合長。愛想のいい笑顔を崩さない。"
+        },
+        {
+          "id": "shelf",
+          "name": "鍵のかかった棚",
+          "kind": "object",
+          "description": "帳場の奥の棚。表の帳簿とは別の、黒い表紙の帳面が覗いている。"
+        },
+        {
+          "id": "crowd",
+          "name": "市場の人々",
+          "kind": "feature",
+          "description": "荷を下ろす人足、値切る客、組合に入れない小さな行商人たち。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        },
+        {
+          "to": "town",
+          "label": "宿場の通りへ出る"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_spared",
+      "text": "この半年、街道で襲われたのは問屋組合に入っていない行商人ばかりで、組合の荷車は一台も止められていない。"
+    },
+    {
+      "id": "c_letters",
+      "text": "伝令のネーレは毎月一度、ウルリヒから封をした小さな包みを預かり、渡し場の小屋に置いてくる。中身は硬貨の音がした。"
+    },
+    {
+      "id": "c_purse",
+      "text": "渡し守グレータは、毎月同じ日に、片目に傷のある男が渡し場の小屋から包みを持ち去るのを見ている。"
+    },
+    {
+      "id": "c_ledger",
+      "text": "問屋の黒い帳面には、毎月『道代』として同じ額の支払いが記されている。支払い先は書かれていない。"
+    },
+    {
+      "id": "c_payments",
+      "text": "ウルリヒは街道の盗賊に毎月『見逃し料』を払い、組合の荷だけを通してもらっていた。組合に入れない行商人は、その外で襲われ続けた。",
+      "fact": "fact_ulrich_paid_bandits"
+    },
+    {
+      "id": "c_reason",
+      "text": "ウルリヒの言い分: 盗賊が出始めたとき、組合の二十家族が干上がりかけた。王都の衛兵は来ない。払う以外に、皆を食わせる道がなかった。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "ida",
+      "name": "イーダの我慢",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "問屋通りで悲鳴が上がった。イーダが包丁を握りしめて帳場に踏み込み、ウルリヒに詰め寄っている。人だかりの中で、誰も止められない。"
+        },
+        {
+          "op": "set_flag",
+          "id": "ida_snapped"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_ines",
+      "action": "talk",
+      "target": "ines",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "「イーダさんは三月もうちに泊まってるの。最初は組合に入れてくれって何度も頼みに行ってたけど、門前払い。そのうち街道でやられて……」イネスは声を落とした。「組合の荷車は襲われないって話、私も変だと思うのよ。伝令のネーレちゃんなら、組合の使い走りもしてるから、何か知ってるかもしれない」"
+    },
+    {
+      "id": "t_ida",
+      "action": "talk",
+      "target": "ida",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "「あんたも組合の回し者？」イーダは顔を上げた。目が赤い。「……違うなら聞きな。この半年、街道で止められたのは、あたしみたいな組合に入れない者ばかり。組合の荷車は一台も止められちゃいない。偶然だと思う？」前掛けのポケットの膨らみに、彼女の手が触れた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spared"
+        },
+        {
+          "op": "advance_clock",
+          "id": "ida",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_calm",
+      "action": "talk",
+      "target": "ida",
+      "approach": "persuade",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "ida_snapped"
+        }
+      },
+      "text": "必ず確かめると約束すると、イーダは長いあいだ黙ってから、ポケットの包丁を机に置いた。「……日が暮れるまでだよ。それまでに何も分からなかったら、あたしは自分で行く」イネスがそっと包丁を台所へ戻した。",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "ida",
+          "amount": 1
+        },
+        {
+          "op": "set_flag",
+          "id": "ida_waits"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_ines",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_nele",
+      "action": "talk",
+      "target": "nele",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "text": "「組合の仕事？ してるよ、お駄賃いいもん」ネーレは封書を数える手を止めない。「毎月一回、ウルリヒさんから小さい包みを預かって、渡し場の小屋に置いてくるの。封がしてあって、振るとじゃらじゃら鳴るんだ。……あ、これ言っちゃだめなやつだったかな」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_letters"
+        }
+      ]
+    },
+    {
+      "id": "t_greta",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "ferry"
+      ],
+      "once": true,
+      "text": "「小屋の包みかい」グレータは煙を吐いた。「毎月同じ日に、伝令の子が置いていく。その晩に、片目に傷のある男が取りに来る。川を渡らずに、街道の方へ戻っていくんだ。渡し賃を払わない客のことは、よく覚えてるよ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_purse"
+        }
+      ]
+    },
+    {
+      "id": "t_greta_driven",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "ferry"
+      ],
+      "once": true,
+      "when": {
+        "worldFact": "fact_highway_bandits_driven"
+      },
+      "text": "グレータは付け加えた。「もっとも、その男はこのところ見ない。街道の盗賊が追い払われたって話の頃からさ。伝令の子も、包みを置きに来なくなった」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "payments_stopped"
+        }
+      ]
+    },
+    {
+      "id": "t_collector",
+      "action": "talk",
+      "target": "collector",
+      "once": true,
+      "text": "男はあなたを値踏みするように見た。「渡しに用はねえ。人を待ってるだけだ」小屋の戸口に、封をした小さな包みが置かれている。男はそれを懐に入れようとしていた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_purse"
+        }
+      ]
+    },
+    {
+      "id": "t_ulrich",
+      "action": "talk",
+      "target": "ulrich",
+      "nodes": [
+        "market"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "all": [
+            {
+              "clue": "c_spared"
+            },
+            {
+              "any": [
+                {
+                  "all": [
+                    {
+                      "clue": "c_ledger"
+                    },
+                    {
+                      "clue": "c_letters"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "clue": "c_ledger"
+                    },
+                    {
+                      "clue": "c_purse"
+                    }
+                  ]
+                },
+                {
+                  "all": [
+                    {
+                      "clue": "c_letters"
+                    },
+                    {
+                      "clue": "c_purse"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "text": "「イーダさんの件ですか。お気の毒に」ウルリヒは算盤から目を上げずに言った。「ですが、組合に入るには保証人と積立金が要る。決まりは決まりでしてね。組合の荷が無事なのは、護衛を雇って隊列を組んでいるからですよ。商いは段取りです」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "ida",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_shelf_talk",
+      "action": "attempt",
+      "target": "shelf",
+      "when": {
+        "not": {
+          "clue": "c_ledger"
+        }
+      },
+      "gmHint": "黒い帳面を盗み見る・帳場の者を言いくるめて棚を開けさせる・錠を外す",
+      "accepts": [
+        {
+          "skill": "stealth",
+          "difficulty": 14
+        },
+        {
+          "skill": "deception",
+          "difficulty": 14
+        },
+        {
+          "skill": "perception",
+          "difficulty": 15
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ledger"
+        }
+      ],
+      "successText": "黒い帳面には、毎月同じ日に同じ額が『道代』として記されていた。支払い先の欄は空白だ。最初の記載は、街道に盗賊が出始めた頃の日付だった。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "ida",
+          "amount": 1
+        }
+      ],
+      "failureText": "帳場の手代が振り返った。「お客さん、そちらは組合の者以外は……」ウルリヒの笑顔が、一瞬だけ固くなった。"
+    },
+    {
+      "id": "t_ledger_item",
+      "action": "use_item",
+      "target": "shelf",
+      "item": "thieves_tools",
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_ledger"
+        }
+      },
+      "text": "手代が荷の検品に出た隙に、細工道具で棚の錠を外した。黒い帳面には、毎月同じ日に同じ額が『道代』として記されている。支払い先の欄は空白だ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_ledger"
+        }
+      ]
+    },
+    {
+      "id": "t_crowd",
+      "action": "investigate",
+      "target": "crowd",
+      "once": true,
+      "text": "荷を下ろす小さな行商人たちに話を聞くと、誰もが同じことを言った。組合の隊列は、盗賊の柵の前でも止められずに通っていく。護衛の数は、自分たちと大して変わらないのに。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spared"
+        }
+      ]
+    },
+    {
+      "id": "t_deduce",
+      "action": "talk",
+      "target": "ulrich",
+      "nodes": [
+        "market"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_spared"
+          },
+          {
+            "any": [
+              {
+                "all": [
+                  {
+                    "clue": "c_ledger"
+                  },
+                  {
+                    "clue": "c_letters"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "clue": "c_ledger"
+                  },
+                  {
+                    "clue": "c_purse"
+                  }
+                ]
+              },
+              {
+                "all": [
+                  {
+                    "clue": "c_letters"
+                  },
+                  {
+                    "clue": "c_purse"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "text": "帳面の『道代』、伝令の包み、渡し場の男。並べて見せると、ウルリヒの算盤の手が止まった。手代たちを下がらせてから、彼は低い声で言った。「……盗賊が出始めた年、組合の荷車が三台続けてやられた。二十の家族が干上がりかけたんです。王都の衛兵は来ない。払うしかなかった。組合の荷だけを、通してもらうために」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_payments"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_reason"
+        }
+      ]
+    },
+    {
+      "id": "t_deduce_stopped",
+      "action": "talk",
+      "target": "ulrich",
+      "nodes": [
+        "market"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_payments"
+          },
+          {
+            "flag": "payments_stopped"
+          }
+        ]
+      },
+      "text": "「今はもう払っていません」ウルリヒは帳面の最後の行を指でなぞった。「盗賊が追い払われた月で終わりです。……それで済む話ではないことも、分かっています」"
+    },
+    {
+      "id": "t_expose",
+      "action": "interact",
+      "target": "crowd",
+      "option": "expose",
+      "label": "市場の人々の前で、帳面と証言を突きつけて公に暴く",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_payments"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "exposed"
+                },
+                {
+                  "flag": "restitution"
+                },
+                {
+                  "flag": "silenced"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "あなたが市場の真ん中で帳面を掲げ、伝令と渡し守の話を並べると、通りが静まり返った。小さな行商人たちの目が、一斉にウルリヒに向く。ウルリヒは長いあいだ立ち尽くしてから、組合長の印を帳場に置いた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "exposed"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_ulrich",
+          "delta": -15
+        }
+      ]
+    },
+    {
+      "id": "t_restitution",
+      "action": "interact",
+      "target": "ulrich",
+      "option": "demand_amends",
+      "label": "二人だけで迫り、イーダへの償いと、組合を小さな行商人に開くことを約束させる",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_payments"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "exposed"
+                },
+                {
+                  "flag": "restitution"
+                },
+                {
+                  "flag": "silenced"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ウルリヒは目を閉じて、しばらく算盤の珠を指で弾いていた。「……イーダさんの荷車と荷の分は、組合で償います。保証人も積立金も要らない、小さな行商人の部を作りましょう。それで、許してもらえるなら」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "restitution"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_ulrich",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_silence",
+      "action": "interact",
+      "target": "ulrich",
+      "option": "take_silence",
+      "label": "ウルリヒの差し出す口止め料を受け取り、黙っている",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_payments"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "exposed"
+                },
+                {
+                  "flag": "restitution"
+                },
+                {
+                  "flag": "silenced"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ウルリヒは引き出しから革袋を出し、机の上を滑らせた。「イーダさんには、組合から見舞金を出しておきます。それで、この話はなかったことに」革袋は、ずしりと重かった。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "silenced"
+        },
+        {
+          "op": "gold",
+          "amount": 30
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_ida",
+      "text": "イーダの前掛けのポケットの膨らみが、彼女が身じろぎするたびに揺れる。",
+      "when": {
+        "node": "inn"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "ida_waits"
+          },
+          {
+            "clue": "c_payments"
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_nele",
+      "text": "通りの向こうで、伝令の少女が問屋の印の入った包みを受け取っている。",
+      "when": {
+        "node": "market"
+      },
+      "until": {
+        "clue": "c_letters"
+      }
+    },
+    {
+      "id": "h_shelf",
+      "text": "帳場の手代が、棚の鍵を腰に下げたまま荷の検品に出ていった。",
+      "when": {
+        "node": "market"
+      },
+      "until": {
+        "clue": "c_ledger"
+      }
+    },
+    {
+      "id": "h_ferry",
+      "text": "イネスが言う。「渡しのグレータさんは、川を渡る人を一人残らず覚えてるのよ」",
+      "when": {
+        "node": "inn"
+      },
+      "until": {
+        "clue": "c_purse"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_exposed",
+      "when": {
+        "flag": "exposed"
+      },
+      "outcome": "success",
+      "title": "市場の真ん中で",
+      "epilogue": "ウルリヒは組合長を退いた。組合は寄り合いを開き直し、小さな行商人にも門を開いた。イーダは新しい荷車を組合の積立で手に入れたが、ウルリヒの問屋の前を通るときは、今も目を逸らす。宿場の人々は、しばらくこの話で持ちきりだった。",
+      "rewards": {
+        "xp": 55,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ulrich_exposed"
+        }
+      ]
+    },
+    {
+      "id": "r_restitution",
+      "when": {
+        "flag": "restitution"
+      },
+      "outcome": "success",
+      "title": "小さな行商人の部",
+      "epilogue": "問屋組合に『小さな行商人の部』ができた。保証人も積立金も要らない。最初に名前を書いたのはイーダだった。ウルリヒは組合長のままだが、帳場の黒い帳面は暖炉にくべられた。イーダは礼を言わなかったが、イネスの宿の払いをきちんと済ませて出ていった。",
+      "rewards": {
+        "xp": 55,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_small_traders_guild"
+        }
+      ]
+    },
+    {
+      "id": "r_silenced",
+      "when": {
+        "flag": "silenced"
+      },
+      "outcome": "success",
+      "title": "重い革袋",
+      "epilogue": "イーダには組合から見舞金が届き、彼女は黙って宿場を去った。イネスは何も聞かなかったが、それからあなたの皿にだけ、少しスープが少なくなった。",
+      "rewards": {
+        "xp": 30,
+        "gold": 0,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ulrich_secret_kept"
+        }
+      ]
+    },
+    {
+      "id": "r_snapped",
+      "when": {
+        "flag": "ida_snapped"
+      },
+      "outcome": "partial",
+      "title": "包丁の先",
+      "epilogue": "衛兵が駆けつけ、イーダは取り押さえられた。ウルリヒに怪我はなかったが、市場の人々の前で、彼は何も言い返さなかった。帳場の黒い帳面は、その晩のうちに消えた。",
+      "rewards": {
+        "xp": 20,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "他所の揉めごと",
+      "epilogue": "あなたは宿場の揉めごとに首を突っ込まなかった。イネスは小さくため息をついて、台所の包丁を数え直した。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "日暮れ",
+      "epilogue": "確かなことが分からないまま日が暮れた。イーダは宿を引き払い、どこかへ行ってしまった。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "宿の寝台で",
+      "epilogue": "気がつくと、柳の枝亭の寝台にいた。イネスが濡れた布を額に載せてくれている。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "問う相手のいない問い",
+      "epilogue": "問いただすべき相手は、もう宿場にいない。黒い帳面の行方も、分からないままだ。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 55,
+    "maxGold": 30
+  }
+}

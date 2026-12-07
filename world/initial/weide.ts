@@ -26,4 +26,11 @@ export const facts: FactDef[] = [
   { id: "fact_weide_road_open", text: "リーフェンと宿場町ヴァイデを結ぶ郵便馬車の便が、半年ぶりに再開した。", visibility: "public" },
   { id: "fact_riefen_branch_kept", text: "冒険者ギルドのリーフェン支部は本部の監察を通り、支部として存続することが決まった。", visibility: "public", group: "riefen_branch_fate" },
   { id: "fact_riefen_branch_annexed", text: "冒険者ギルドのリーフェン支部は、ヴァイデ支部の出張所になった。週に一度の馬車便で、宿場の依頼も届くようになった。", visibility: "public", group: "riefen_branch_fate" },
+  { id: "fact_ulrich_paid_bandits", text: "問屋組合長ウルリヒは、街道の盗賊に毎月見逃し料を払い、組合の荷だけを通してもらっていた。", visibility: "secret" },
+  { id: "fact_ulrich_exposed", text: "問屋組合長ウルリヒが盗賊に見逃し料を払っていたことが市場で暴かれ、ウルリヒは組合長を退いた。組合は小さな行商人にも開かれた。", visibility: "public", group: "ulrich_fate" },
+  { id: "fact_weide_small_traders_guild", text: "ヴァイデの問屋組合に、保証人も積立金も要らない『小さな行商人の部』ができた。", visibility: "public", group: "ulrich_fate" },
+  { id: "fact_ulrich_secret_kept", text: "荷を失った行商人イーダは、問屋組合から見舞金を受け取って宿場を去った。", visibility: "public", group: "ulrich_fate" },
+  { id: "fact_weide_bridge_at_ford", text: "ヴァイデ川の橋は、問屋通りの近くではなく、上流の柳の根の浅瀬に架けられることになった。", visibility: "public", group: "weide_bridge_fate" },
+  { id: "fact_weide_ferry_kept", text: "ヴァイデ川に橋を架ける話は見送られ、渡し守グレータの渡しが残った。", visibility: "public", group: "weide_bridge_fate" },
+  { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
 ];

@@ -58,7 +58,7 @@
 
 1. `world/scenarios/<id>.json` を書く（近い既存シナリオをひな形にする）。
 2. 必要な場所・NPC・事実を地域のファイル（`world/initial/riefen.ts` / `weide.ts`）に、アイテム・魔物を `world/initial/eldia.ts` に追加する。新しい地域は `world/initial/<地域>.ts` を作り、`eldia.ts` で連結する。
-   結末の公開事実が正史になったときの村の変化（NPC の噂・口調、場所の変化の一文）は `world/initial/riefen-variants.ts` に書く。少なくとも噂好きのヒルダに1つ。
+   結末の公開事実が正史になったときの村の変化（NPC の噂・口調、場所の変化の一文）は地域の差分ファイル（`world/initial/riefen-variants.ts` / `weide-variants.ts`）に書く。少なくとも噂好きのヒルダに1つ。
 3. `world/index.ts` の `scenarioSources` に登録する。
 4. `npm run check:scenarios`（コンパイラの検査）と `npm test`（ランダム方策シミュレーションで終了性・不変条件）を通す。
 5. ダイスに頼らない解決経路を最低 1 本、`tests/unit/scenarios.test.ts` にテストとして書く。
@@ -100,4 +100,6 @@ v0.3.0 以降、Daily Evolution がこのガイドと同じ基準でシナリオ
 | goblin_aftermath | 後日談（`requiresAnyFacts`: ゴブリンの3つの結末） | 誤解・真犯人（調査 / 戦闘 / 工夫）。正史ごとに協力者が変わる（グリクの集落 / 坑口のグリク / 置き去りの子ども） | 広場・鍛冶屋・森の外れ・鉱山 | 竪穴を塞いだ / 巣を焼いた（排他グループ `mine_shaft_fate`）。鉱山の深部の正体は明かさない |
 | escort_herbs / escort_pilgrim / escort_wagon | 定型（`repeatable`） | 護衛（同じ骨組み: ギルド → 道中 → 障害 → 目的地）。障害は狼 / 沢と鬼火 / 通行料の流れ者。戦う・話す・工夫する・回り道 | ギルド・森沿いの道・丘への小道・街道 | なし（世界の事実を変えない。報酬は XP25・金15 まで） |
 | weide_road | 入口（地域を開く） | 旅・組織の存続・妥協（記録に残らない仕事）。街道は盗賊の正史で変わり、村の正史が監察官への『残す理由』になる | ギルド・街道・ヴァイデの渡し・ヴァイデ支部 | 支部を残す / 出張所になる（排他グループ `riefen_branch_fate`）。どの決着でも `fact_weide_road_open`（ヴァイデが開く） |
+| weide_ledger | 入口（ヴァイデ、`fact_weide_road_open`） | 隠された真実・複数の正義（戦闘なし）。手がかり3系統のうち2つで真相。盗賊の正史で支払いが続いているかが変わる | 旅籠・宿場の通り・渡し・問屋通り | 公に暴く / 償わせる / 口止め料（排他グループ `ulrich_fate`）。秘密 `fact_ulrich_paid_bandits` を既知にする |
+| weide_bridge | 入口（ヴァイデ、`fact_weide_road_open`。初心者向け） | 人間ドラマ・過去の因果（戦闘なし） | 宿場の通り・渡し・旅籠・上流の浅瀬 | 橋を浅瀬へ移す / 渡しを残す / グレータを突き出す（排他グループ `weide_bridge_fate`） |
 | ruins_door | 続編（`requiresAnyFacts`: 古井戸の修復か教会への安置） | 古代の謎・選択（礼を尽くす / 戦う / 墓荒らし） | 長老の家・教会・遺跡の前室・守人の広間 | 扉を閉じ直した / 開けたままにした（排他グループ `ruins_door_fate`）。秘密 `fact_hill_sleeper` を既知にする |

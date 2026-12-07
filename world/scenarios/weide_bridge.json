@@ -1,0 +1,768 @@
+{
+  "id": "weide_bridge",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "抜かれる杭",
+  "kind": "drama",
+  "difficulty": 1,
+  "targetTurns": 11,
+  "maxTurns": 20,
+  "region": "weide",
+  "hook": "伝令のネーレが、辻であなたの袖を引いた。「ねえ、冒険者さん、仕事あるよ！ 王都から来た測量士のヨアヒムさんが困ってるの。渡し場の脇に橋を架けるために杭を打ってるんだけど、毎晩、誰かに抜かれちゃうんだって。今日の夕方に町の寄り合いがあって、橋をどうするか決めるの。それまでに犯人を見つけてほしいって」",
+  "publicSummary": "宿場町ヴァイデに石の橋を架ける話が進んでいる。ところが測量の杭が毎晩抜かれる。夕方の寄り合いまでに、誰が、なぜ抜くのかを確かめる。",
+  "gmNotes": "人間ドラマ・過去の因果（戦闘なし、初心者向け）。杭を抜いているのは渡し守グレータ。四十年前、問屋通りに近い同じ場所に木の橋があり、増水の夜に崩れて夫ハンスが死んだ。川底がそこだけ泥で、橋脚が立たない。誰も彼女の話を聞かなかったので、杭を抜いている。犯人の手がかり: 杭に残る渡し結びの縄の跡、引きずった跡が渡し小屋へ続く、グレータ本人の口から。理由の手がかり: 女将イネスの昔話、上流の柳の根の古い浅瀬の川底は岩（判定、またはイネスの話を聞いていれば判定なし）。決着: グレータを寄り合いに突き出す（橋は予定どおり、グレータは渡しを去る）/ 川底の話で橋を上流の浅瀬へ移させる（町からは遠回りになる。グレータの渡しは役目を終える）/ 橋そのものを見送らせ、渡しを残す（説得の判定）。寄り合いの時計が満ちると、橋は予定どおり決まり、杭の件はうやむやになる。",
+  "tags": [
+    "weide",
+    "drama",
+    "no_combat"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [
+      "fact_weide_road_open"
+    ],
+    "forbidsFacts": []
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_greta",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_who",
+      "text": "杭を抜いているのが誰か突き止める",
+      "required": false,
+      "doneWhen": {
+        "any": [
+          {
+            "clue": "c_knot"
+          },
+          {
+            "clue": "c_vow"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o_end",
+      "text": "寄り合いまでに、橋と杭の件に決着をつける",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "reported"
+          },
+          {
+            "flag": "ford"
+          },
+          {
+            "flag": "ferry_kept"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "town",
+  "nodes": [
+    {
+      "id": "town",
+      "name": "宿場の通り",
+      "location": "loc_weide",
+      "description": "柳並木の辻。図面を丸めて抱えた若い男が、寝不足の顔で立っている。伝令のネーレが、その横で跳ねるように手を振った。",
+      "targets": [
+        {
+          "id": "nele",
+          "name": "ネーレ",
+          "kind": "npc",
+          "entity": "npc_nele",
+          "description": "宿場の伝令の少女。"
+        },
+        {
+          "id": "joachim",
+          "name": "測量士ヨアヒム",
+          "kind": "npc",
+          "description": "王都から来た若い測量士。眼鏡の奥の目が赤い。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        },
+        {
+          "to": "inn",
+          "label": "旅籠「柳の枝亭」へ行く"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "name": "ヴァイデの渡し",
+      "location": "loc_weide_ferry",
+      "description": "渡し場の脇の河原に、新しい杭の穴がいくつも空いている。抜かれた杭が積まれ、その向こうで渡し守の老婆が綱の手入れをしている。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "greta",
+          "name": "グレータ",
+          "kind": "npc",
+          "entity": "npc_greta",
+          "description": "渡し守の老婆。こちらを見ずに、太い綱を撚り直している。"
+        },
+        {
+          "id": "stakes",
+          "name": "抜かれた杭",
+          "kind": "feature",
+          "description": "河原に積まれた測量の杭。どれも根元に泥がこびりついている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "town",
+          "label": "宿場の通りへ戻る"
+        },
+        {
+          "to": "inn",
+          "label": "旅籠へ行く"
+        },
+        {
+          "to": "upstream",
+          "label": "川沿いに上流へ歩く"
+        }
+      ]
+    },
+    {
+      "id": "inn",
+      "name": "旅籠「柳の枝亭」",
+      "location": "loc_weide_inn",
+      "description": "昼下がりの土間は静かだ。女将のイネスが、長机を拭きながら顔を上げた。",
+      "targets": [
+        {
+          "id": "ines",
+          "name": "イネス",
+          "kind": "npc",
+          "entity": "npc_ines",
+          "description": "柳の枝亭の女将。宿場の昔をよく知っている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "town",
+          "label": "宿場の通りへ戻る"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    },
+    {
+      "id": "upstream",
+      "name": "柳の根の浅瀬",
+      "location": "loc_weide_ferry",
+      "description": "上流へしばらく歩くと、柳の古木が根を川に浸している。根の向こうで、流れが白く割れていた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "riverbed",
+          "name": "川底",
+          "kind": "feature",
+          "description": "澄んだ浅瀬の底に、平たい石が並んで見える。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "ferry",
+          "label": "渡し場へ戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_knot",
+      "text": "杭には、渡し舟を舫うときの『渡し結び』の縄の跡が残り、引きずった跡は渡し小屋へ続いている。杭を抜いているのは、渡し守のグレータだ。"
+    },
+    {
+      "id": "c_story",
+      "text": "四十年前、今の杭と同じ場所に木の橋があった。増水の夜に崩れ、渡っていたグレータの夫ハンスが死んだ。グレータはそれから、一人で渡しを守っている。"
+    },
+    {
+      "id": "c_vow",
+      "text": "グレータは、あの場所の川底は泥で、橋脚は立たないと知っている。誰も話を聞かなかったから、杭を抜いてきた。"
+    },
+    {
+      "id": "c_riverbed",
+      "text": "上流の柳の根の浅瀬は、川底が一枚岩だ。橋を架けるなら、問屋通りに近い今の場所ではなく、ここなら立つ。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "council",
+      "name": "寄り合い",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "宿場の鐘が夕刻を告げた。寄り合いが始まり、橋は予定どおりの場所に架けると決まった。杭の件は、うやむやのまま。"
+        },
+        {
+          "op": "set_flag",
+          "id": "council_decided"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_joachim",
+      "action": "talk",
+      "target": "joachim",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "reported"
+                },
+                {
+                  "flag": "ford"
+                },
+                {
+                  "flag": "ferry_kept"
+                }
+              ]
+            }
+          },
+          {
+            "not": {
+              "clue": "c_riverbed"
+            }
+          }
+        ]
+      },
+      "text": "「三晩続けてです」ヨアヒムは丸めた図面を握りしめた。「打った杭が、朝には全部抜かれて河原に積まれている。壊すでもなく、きちんと積んであるのが余計に気味が悪い。問屋組合は、渡しの客を取られたくない誰かの仕業だと言っています。……夕方の寄り合いまでに何とかしないと、組合が雇った見張りが来ます」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_nele",
+      "action": "talk",
+      "target": "nele",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "text": "「あたしね、夜明け前に伝令に出るとき、河原にランタンが揺れてるのを見たよ」ネーレは声を潜めた。「すっごくゆっくり動くの。年寄りの歩き方みたいに」"
+    },
+    {
+      "id": "t_stakes",
+      "action": "investigate",
+      "target": "stakes",
+      "once": true,
+      "text": "杭の頭に、縄が食い込んだ跡がある。結び目の形が独特だ。渡し舟を舫うときの『渡し結び』。河原の砂には、何かを引きずった跡が渡し小屋の方へ続いていた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_knot"
+        }
+      ]
+    },
+    {
+      "id": "t_greta",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "ferry"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "clue": "c_knot"
+        }
+      },
+      "text": "「橋？」グレータは綱から目を離さない。「ここに橋は立たないよ。立ったって、川が持っていく。王都の若いのに言ってやりな」それきり、何を聞いても綱を撚るだけだった。",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_greta_confess",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "ferry"
+      ],
+      "once": true,
+      "when": {
+        "clue": "c_knot"
+      },
+      "text": "渡し結びのことを口にすると、グレータの手が止まった。長い沈黙のあと、彼女は川を見たまま言った。「……抜いたのは、あたしだよ。あそこは川底が泥なんだ。四十年前、同じ場所の橋が増水の夜に崩れた。うちのハンスが、その上にいた」声は震えていなかった。「何度も言ったさ。誰も聞かなかった。だから抜いた。それだけだよ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_vow"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_greta",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_ines",
+      "action": "talk",
+      "target": "ines",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "「杭の場所？ ……ああ、あそこ」イネスは布巾を置いた。「私が子どもの頃、あそこには木の橋があったの。増水の夜に崩れて、渡ってた人が何人も流された。グレータさんの旦那さんのハンスさんも。グレータさんは次の日から、一人で渡しを始めたのよ。もう四十年になるわ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_story"
+        }
+      ]
+    },
+    {
+      "id": "t_riverbed_known",
+      "action": "investigate",
+      "target": "riverbed",
+      "once": true,
+      "when": {
+        "any": [
+          {
+            "clue": "c_story"
+          },
+          {
+            "clue": "c_vow"
+          }
+        ]
+      },
+      "text": "グレータの言っていたことを思い出しながら、浅瀬に手を入れる。指先に触れたのは泥ではなく、冷たく滑らかな一枚岩だった。下流の杭の場所の、足が沈む泥とはまるで違う。橋を架けるなら、ここだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_riverbed"
+        }
+      ]
+    },
+    {
+      "id": "t_riverbed",
+      "action": "attempt",
+      "target": "riverbed",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "clue": "c_riverbed"
+            }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "clue": "c_story"
+                },
+                {
+                  "clue": "c_vow"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "川底の性質を見極める・橋脚の立つ場所を見つける",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 12
+        },
+        {
+          "skill": "lore",
+          "difficulty": 12
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "reveal_clue",
+          "id": "c_riverbed"
+        }
+      ],
+      "successText": "浅瀬の底は、平たい一枚岩だった。下流の杭の場所の泥とはまるで違う。橋脚を立てるなら、こちらの方が確かだ。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ],
+      "failureText": "水は冷たく、流れは思ったより速い。川底を確かめる前に、足を取られかけた。"
+    },
+    {
+      "id": "t_report",
+      "action": "interact",
+      "target": "joachim",
+      "option": "report_greta",
+      "label": "杭を抜いていたのはグレータだと、寄り合いに伝える",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "clue": "c_knot"
+              },
+              {
+                "clue": "c_vow"
+              }
+            ]
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "reported"
+                },
+                {
+                  "flag": "ford"
+                },
+                {
+                  "flag": "ferry_kept"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "ヨアヒムは安堵の息をつき、すぐに寄り合いへ走った。夕刻、グレータは寄り合いに呼ばれ、杭の弁償を言い渡された。彼女は一言も言い返さずに金を置き、渡し場へ戻っていった。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "reported"
+        }
+      ]
+    },
+    {
+      "id": "t_ford",
+      "action": "talk",
+      "target": "joachim",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_riverbed"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "reported"
+                },
+                {
+                  "flag": "ford"
+                },
+                {
+                  "flag": "ferry_kept"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "text": "浅瀬の一枚岩と、四十年前の橋の話をすると、ヨアヒムは図面を広げて黙り込んだ。「……泥の上に橋脚。崩れて当然だ。組合は問屋通りに近い場所を推したが、測量士として、あそこに判は押せません」彼は顔を上げた。「寄り合いには私が話します。橋は上流の浅瀬に架ける」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "ford"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_greta",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_keep_ferry",
+      "action": "attempt",
+      "target": "joachim",
+      "when": {
+        "all": [
+          {
+            "clue": "c_story"
+          },
+          {
+            "clue": "c_vow"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "reported"
+                },
+                {
+                  "flag": "ford"
+                },
+                {
+                  "flag": "ferry_kept"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "橋そのものを見送り、グレータの渡しを残すよう説く",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 14
+        },
+        {
+          "skill": "insight",
+          "difficulty": 15
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "ferry_kept"
+        }
+      ],
+      "successText": "ヨアヒムは長いあいだ図面を見つめ、やがて丸めた。「四十年、一人も死なせなかった渡しがある。王都の予算で急いで橋を架ける理由は……私には書けませんね。寄り合いには、見送りを進言します」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "council",
+          "amount": 1
+        }
+      ],
+      "failureText": "「気持ちは分かります。でも、増水のたびに町が分断されるんです」ヨアヒムは首を振った。"
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_stakes",
+      "text": "積まれた杭の頭に、縄の跡がくっきり残っている。",
+      "when": {
+        "node": "ferry"
+      },
+      "until": {
+        "clue": "c_knot"
+      }
+    },
+    {
+      "id": "h_ines",
+      "text": "ネーレが言う。「昔のことなら、柳の枝亭のイネスさんが何でも知ってるよ」",
+      "when": {
+        "node": "town"
+      },
+      "until": {
+        "clue": "c_story"
+      }
+    },
+    {
+      "id": "h_upstream",
+      "text": "グレータが一度だけ、上流の柳の古木の方へ目をやった。",
+      "when": {
+        "node": "ferry"
+      },
+      "until": {
+        "clue": "c_riverbed"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_ford",
+      "when": {
+        "flag": "ford"
+      },
+      "outcome": "success",
+      "title": "一枚岩の上の橋",
+      "epilogue": "橋は上流の柳の根の浅瀬に架けられることになった。問屋通りからは少し遠回りになり、組合はしばらく文句を言っていた。グレータは、橋脚の最初の石が据えられた日、河原に立ってそれを見ていた。橋が通れば、渡しは役目を終える。「それでいいのさ」と、彼女は言った。",
+      "rewards": {
+        "xp": 45,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_bridge_at_ford"
+        }
+      ]
+    },
+    {
+      "id": "r_ferry_kept",
+      "when": {
+        "flag": "ferry_kept"
+      },
+      "outcome": "success",
+      "title": "四十年の渡し",
+      "epilogue": "寄り合いは橋を見送った。増水の日、町は今も川で分かれる。それでもグレータは毎朝綱を撚り、渡しを出す。ヨアヒムは王都へ帰る前に一度だけ渡しに乗り、渡し賃を倍払っていった。",
+      "rewards": {
+        "xp": 45,
+        "gold": 10,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_ferry_kept"
+        }
+      ]
+    },
+    {
+      "id": "r_reported",
+      "when": {
+        "flag": "reported"
+      },
+      "outcome": "success",
+      "title": "弁償金",
+      "epilogue": "杭はもう抜かれなかった。橋は予定どおり問屋通りの近くに架けられることになり、ヨアヒムは約束の報酬を払ってくれた。その月の終わり、グレータは渡し舟を岸に上げ、二度と出さなかった。",
+      "rewards": {
+        "xp": 35,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_greta_left_ferry"
+        }
+      ]
+    },
+    {
+      "id": "r_council",
+      "when": {
+        "flag": "council_decided"
+      },
+      "outcome": "partial",
+      "title": "夕刻の鐘",
+      "epilogue": "寄り合いは何も知らないまま橋を決めた。その晩も、河原でランタンがゆっくりと揺れていた。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "他人の橋",
+      "epilogue": "あなたは杭の件から手を引いた。ネーレは口を尖らせて、別の冒険者を探しに走っていった。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "長い午後",
+      "epilogue": "答えの出ないまま日が傾いた。杭は今夜も抜かれるだろう。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "河原で",
+      "epilogue": "気がつくと、渡し小屋の中で毛布にくるまっていた。グレータが黙って湯を差し出した。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "主のいない渡し",
+      "epilogue": "渡し守はもういない。河原の杭は、もう誰にも抜かれない。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 45,
+    "maxGold": 20
+  }
+}
