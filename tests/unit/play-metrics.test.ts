@@ -117,7 +117,7 @@ describe("play metrics", () => {
     kernel.call(acc, "act", { episode_id: ep.episode_id, action_id: "withdraw", parameters: {}, expected_turn: ep.turn ?? 0, request_id: rid() });
     const plays = kernel.consoleSnapshot().plays;
     expect(plays).toHaveLength(1);
-    expect(plays[0]).toMatchObject({ episode_id: ep.episode_id, scenario_version: 2, status: "completed", outcome: "withdrawn", rating_comment: null, action_times: ["2026-12-05T00:03:00.000Z"] });
+    expect(plays[0]).toMatchObject({ episode_id: ep.episode_id, scenario_version: 3, status: "completed", outcome: "withdrawn", rating_comment: null, action_times: ["2026-12-05T00:03:00.000Z"] });
     kernel.call(acc, "rate_adventure", { episode_id: ep.episode_id, score: 4, comment: "短すぎた" });
     expect(kernel.consoleSnapshot().plays[0]).toMatchObject({ rating: 4, rating_comment: "短すぎた" });
     expect(Object.keys(plays[0]!)).not.toContain("payload");

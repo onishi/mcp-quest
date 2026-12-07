@@ -1,0 +1,1003 @@
+{
+  "id": "goblin_aftermath",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "鉱山の糸",
+  "kind": "mixed",
+  "difficulty": 2,
+  "targetTurns": 12,
+  "maxTurns": 22,
+  "region": "riefen",
+  "hook": "衛兵ロルフが広場で青い顔をしていた。「ゴブリンの件が片付いて、ようやく落ち着いたと思ったのに……昨夜、また山羊が一頭消えました。柵には妙な白い糸が絡まっていて、足跡は旧鉱山の方へ続いています。村の皆はゴブリンの仕業だと言っていますが、私には分からない。調べてもらえませんか」",
+  "publicSummary": "ゴブリンの一件が決着した後の旧鉱山。また家畜が消え、柵には白い糸。村人はゴブリンを疑うが、本当は何が起きているのかを確かめる。",
+  "gmNotes": "後日談。旧鉱山の深部へ続く竪穴から、温かい坑気に引かれて洞窟グモが上がってきた。家畜を攫っているのはクモで、ゴブリンではない。ゴブリンたちが地下から逃れてきたのも、このクモ（とさらに深くの何か）のせい。冒頭と協力者は、世界の正史（goblin_fate）で変わる。移住の世界ではグリクたちは森の外れの集落にいて、村の疑いに怯えながらも竪穴を塞ぐのを手伝う。休戦の世界ではグリクたちは鉱山の上層にいて、境界の杭が倒され疑いが強まっている。討伐の世界ではゴブリンはおらず、上層に取り残された子どものゴブリン『ピク』が隠れている。決着は、竪穴を塞ぐ（ブランの知る楔の位置か力仕事、ゴブリンの手を借りれば判定なし）か、巣を焼き払う（戦闘）か。時計が満ちるとクモの卵が孵り、撤退するしかなくなる。鉱山の深部の正体はこの冒険では明かさない。",
+  "tags": [
+    "aftermath",
+    "mine",
+    "goblins"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": [],
+    "requiresAnyFacts": [
+      "fact_goblins_relocated",
+      "fact_goblin_truce",
+      "fact_goblins_driven_out"
+    ]
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_rolf",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_who",
+      "text": "家畜を攫っているのが何者かを突き止める",
+      "required": false,
+      "doneWhen": {
+        "clue": "c_spiders"
+      }
+    },
+    {
+      "id": "o_end",
+      "text": "鉱山から上がってくるものを止める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "sealed"
+          },
+          {
+            "flag": "nest_burned"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "square",
+  "nodes": [
+    {
+      "id": "square",
+      "name": "村の広場",
+      "location": "loc_square",
+      "description": "朝市の片付けが始まった広場。家畜の柵の一角が倒れ、白い糸のようなものが朝日にきらめいている。村人たちが遠巻きに鉱山の方を睨んでいる。",
+      "targets": [
+        {
+          "id": "rolf",
+          "name": "ロルフ",
+          "kind": "npc",
+          "entity": "npc_rolf",
+          "description": "真面目な衛兵。眠れていない顔をしている。"
+        },
+        {
+          "id": "fence",
+          "name": "倒れた柵",
+          "kind": "feature",
+          "description": "太い杭がなぎ倒され、白い糸が絡みついている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "smithy",
+          "label": "ブランの鍛冶屋へ行く"
+        },
+        {
+          "to": "mine_entrance",
+          "label": "旧鉱山へ向かう"
+        },
+        {
+          "to": "forest_edge",
+          "label": "森の外れのゴブリンの集落へ行く",
+          "requires": {
+            "worldFact": "fact_goblins_relocated"
+          },
+          "lockedText": "森の外れには、何もない。"
+        }
+      ]
+    },
+    {
+      "id": "smithy",
+      "name": "ブランの鍛冶屋",
+      "location": "loc_smithy",
+      "description": "炉の熱気の中、ブランが槌を止めてこちらを見た。壁には鉱山時代の古いつるはしと、坑道の断面図が掛かっている。",
+      "targets": [
+        {
+          "id": "bran",
+          "name": "ブラン",
+          "kind": "npc",
+          "entity": "npc_bran",
+          "description": "口の悪いドワーフの鍛冶師。鉱山の話になると目つきが変わる。"
+        },
+        {
+          "id": "chart",
+          "name": "坑道の断面図",
+          "kind": "object",
+          "description": "黄ばんだ紙に、旧鉱山の坑道が縦に描かれている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "square",
+          "label": "広場へ戻る"
+        },
+        {
+          "to": "mine_entrance",
+          "label": "旧鉱山へ向かう"
+        }
+      ]
+    },
+    {
+      "id": "forest_edge",
+      "name": "森の外れの集落",
+      "location": "loc_spirit_forest",
+      "description": "森の縁に、枝と皮で組んだ小屋がいくつも並ぶ。ゴブリンたちが鍋を囲んでいたが、人間の姿を見ると子どもを小屋に押し込んだ。",
+      "targets": [
+        {
+          "id": "grik",
+          "name": "族長グリク",
+          "kind": "npc",
+          "entity": "npc_grik",
+          "description": "村と協定を結んだゴブリンの族長。骨の杖を握りしめ、こちらを窺っている。",
+          "visibleWhen": {
+            "worldFact": "fact_goblins_relocated"
+          }
+        }
+      ],
+      "exits": [
+        {
+          "to": "square",
+          "label": "村へ戻る"
+        },
+        {
+          "to": "mine_entrance",
+          "label": "旧鉱山へ向かう"
+        }
+      ]
+    },
+    {
+      "id": "mine_entrance",
+      "name": "旧鉱山の入口",
+      "location": "loc_old_mine",
+      "description": "坑口から、温かく湿った風が吹き出している。入口の岩や梁に、白い糸が幾筋も垂れ下がっていた。",
+      "targets": [
+        {
+          "id": "grik",
+          "name": "族長グリク",
+          "kind": "npc",
+          "entity": "npc_grik",
+          "description": "坑口の内側に槍を構えて立つゴブリンの族長。境界の杭が倒されたことに苛立っている。",
+          "visibleWhen": {
+            "worldFact": "fact_goblin_truce"
+          }
+        },
+        {
+          "id": "stakes",
+          "name": "倒れた境界の杭",
+          "kind": "feature",
+          "description": "村とゴブリンの境界を示す杭。根元から引き倒され、白い糸が巻きついている。",
+          "visibleWhen": {
+            "worldFact": "fact_goblin_truce"
+          }
+        },
+        {
+          "id": "threads",
+          "name": "垂れ下がった糸",
+          "kind": "feature",
+          "description": "指に貼りつく、太く粘る糸。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "square",
+          "label": "村へ戻る"
+        },
+        {
+          "to": "gallery",
+          "label": "坑道の上層へ入る"
+        }
+      ]
+    },
+    {
+      "id": "gallery",
+      "name": "坑道の上層",
+      "location": "loc_old_mine",
+      "description": "かつてゴブリンが暮らしていた採掘場。焚き火の跡は冷え、奥の竪穴から温かい坑気が立ちのぼっている。竪穴の縁は、白い糸で厚く覆われていた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "nest",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "pik",
+          "name": "ゴブリンの子ども",
+          "kind": "npc",
+          "description": "崩れた木箱の陰で膝を抱えている小さなゴブリン。仲間に置いていかれたらしい。",
+          "visibleWhen": {
+            "worldFact": "fact_goblins_driven_out"
+          }
+        },
+        {
+          "id": "bones",
+          "name": "骨の山",
+          "kind": "feature",
+          "description": "竪穴の縁に、糸で巻かれた骨が積まれている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "mine_entrance",
+          "label": "入口へ戻る"
+        },
+        {
+          "to": "shaft",
+          "label": "竪穴の縁へ近づく"
+        }
+      ]
+    },
+    {
+      "id": "shaft",
+      "name": "竪穴の縁",
+      "location": "loc_old_mine",
+      "description": "深部へ続く竪穴。縁には白い巣が袋のように張られ、中で何かが脈打っている。古い支え木が、穴の喉元で斜めに組まれていた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "nest",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "nest",
+          "name": "白い巣",
+          "kind": "feature",
+          "description": "人の背丈ほどもある糸の袋。中に卵の影が透けて見える。"
+        },
+        {
+          "id": "timbers",
+          "name": "支え木",
+          "kind": "feature",
+          "description": "竪穴の喉元を支える古い梁。腐りかけている。"
+        },
+        {
+          "id": "spider_a",
+          "name": "洞窟グモ",
+          "kind": "enemy",
+          "description": "犬ほどもある大蜘蛛。毒牙が濡れて光る。"
+        },
+        {
+          "id": "spider_b",
+          "name": "洞窟グモ",
+          "kind": "enemy",
+          "description": "巣の陰から這い出してきた、もう一匹の大蜘蛛。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "gallery",
+          "label": "上層へ戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_silk",
+      "text": "柵や坑口に絡む白い糸は、獣の毛でも縄でもない。太く粘り、乾くと硬くなる。大きな蜘蛛の糸だ。"
+    },
+    {
+      "id": "c_bite",
+      "text": "見つかった山羊の亡骸には、二つ並んだ深い刺し傷があった。ゴブリンの槍や牙ではない。"
+    },
+    {
+      "id": "c_goblin_word",
+      "text": "ゴブリンたちが地下から上層へ逃げてきたのは、深部から上がってくる大きな蜘蛛のせいだった。『シタカラ、クモ。モット、シタ、ナニカ』"
+    },
+    {
+      "id": "c_shaft_lore",
+      "text": "ブランによれば、竪穴の喉元の支え木を一本外せば、上の岩が落ちて竪穴は塞がる。鉱山を閉じたとき、最後に塞がずに残した穴だという。"
+    },
+    {
+      "id": "c_spiders",
+      "text": "家畜を攫っていたのは、竪穴から温かい坑気に引かれて上がってきた洞窟グモだ。巣には卵がある。",
+      "fact": "fact_goblins_fled_depths"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "nest",
+      "name": "孵化",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "白い巣が裂け、無数の小さな蜘蛛が溢れ出した。坑道の壁という壁が、ざわざわと動き始める。ここにはもう、いられない。"
+        },
+        {
+          "op": "set_flag",
+          "id": "hatched"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "spider_a",
+      "name": "洞窟グモ",
+      "monster": "cave_spider"
+    },
+    {
+      "id": "spider_b",
+      "name": "洞窟グモ",
+      "monster": "cave_spider"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_rolf",
+      "action": "talk",
+      "target": "rolf",
+      "nodes": [
+        "square"
+      ],
+      "once": true,
+      "text": "「消えたのはこれで三頭目です。最初の一頭は、柵の外で見つかりました」ロルフは声を落とした。「首に、二つ並んだ深い傷がありました。ゴブリンの槍の傷には見えなかった。……でも、そう言っても誰も聞いてくれないんです」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_bite"
+        }
+      ]
+    },
+    {
+      "id": "t_fence",
+      "action": "investigate",
+      "target": "fence",
+      "once": true,
+      "text": "杭に絡む糸を指でつまむと、ねっとりと伸びて貼りついた。乾いた部分は細い針金のように硬い。獣の毛でも縄でもない——とてつもなく大きな蜘蛛の糸だ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_silk"
+        }
+      ]
+    },
+    {
+      "id": "t_bran",
+      "action": "talk",
+      "target": "bran",
+      "nodes": [
+        "smithy"
+      ],
+      "once": true,
+      "text": "「白い糸だと？」ブランの顔色が変わった。「……竪穴の蜘蛛か。鉱山を閉じる前、深いところで何人かやられた。坑気の温い穴に巣をかけやがるんだ」ブランは壁の断面図を顎で示した。「上層の竪穴の喉元に、支え木が組んである。あれを一本外しゃあ、上の岩が落ちて穴は塞がる。最後に塞がずに残した穴だ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_shaft_lore"
+        }
+      ]
+    },
+    {
+      "id": "t_chart",
+      "action": "investigate",
+      "target": "chart",
+      "once": true,
+      "text": "断面図の上層の端に、深部へ真っ直ぐ落ちる竪穴が描かれ、その喉元に赤い×印がある。脇にドワーフ文字の走り書き。『要の梁。外せば塞がる』",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_shaft_lore"
+        }
+      ]
+    },
+    {
+      "id": "t_grik_rel",
+      "action": "talk",
+      "target": "grik",
+      "nodes": [
+        "forest_edge"
+      ],
+      "once": true,
+      "text": "グリクは杖を地面に突き立てた。「ムラ、ウタガウ。ゴブリン、ヤギ、トラナイ。ヤクソク」それから声を潜めた。「シタカラ、クモ。ゴブリン、ソレデ、ニゲタ。モット、シタ、ナニカ。……アナ、フサグ？ ゴブリン、テツダウ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_goblin_word"
+        },
+        {
+          "op": "set_flag",
+          "id": "goblins_help"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_grik",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_grik_truce",
+      "action": "talk",
+      "target": "grik",
+      "nodes": [
+        "mine_entrance"
+      ],
+      "once": true,
+      "text": "グリクは槍の穂先を下げなかった。「クイ、タオレタ。ニンゲン、タオシタ？」倒したのは村人ではなく、糸だと伝えると、グリクは低く唸った。「……クモ。シタカラ、クモ。ゴブリン、ソレデ、ニゲタ。モット、シタ、ナニカ。アナ、フサグナラ、テツダウ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_goblin_word"
+        },
+        {
+          "op": "set_flag",
+          "id": "goblins_help"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_grik",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_stakes",
+      "action": "investigate",
+      "target": "stakes",
+      "once": true,
+      "text": "杭は根元から引き倒され、糸が何重にも巻きついている。人の手で抜いたのではない。何か重いものが、杭を足場にして這い上がったのだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_silk"
+        }
+      ]
+    },
+    {
+      "id": "t_pik",
+      "action": "talk",
+      "target": "pik",
+      "once": true,
+      "text": "小さなゴブリンは震えながら、木箱の陰から片言を絞り出した。「ピク……オイテカレタ。シタカラ、クモ、クル。ミンナ、ソレデ、ニゲタ。モット、シタ、ナニカ、イル」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_goblin_word"
+        }
+      ]
+    },
+    {
+      "id": "t_pik_safe",
+      "action": "interact",
+      "target": "pik",
+      "option": "take_pik",
+      "label": "ピクを連れて坑道を出て、村で匿ってもらう",
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "pik_safe"
+        }
+      },
+      "text": "ピクは長いあいだ迷ってから、あなたの外套の端を握った。坑口まで連れ出すと、日の光に目を細めた。宿屋のヒルダに事情を話すと、「まあ、こんなに痩せて」と目を丸くし、裏口からそっと招き入れてくれた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "pik_safe"
+        },
+        {
+          "op": "move_to",
+          "node": "mine_entrance"
+        }
+      ]
+    },
+    {
+      "id": "t_threads",
+      "action": "investigate",
+      "target": "threads",
+      "once": true,
+      "text": "糸は坑道の奥から入口へ、何本も道のように張られている。温かい坑気に揺れて、かすかに鳴っていた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_silk"
+        }
+      ]
+    },
+    {
+      "id": "t_bones",
+      "action": "investigate",
+      "target": "bones",
+      "once": true,
+      "when": {
+        "any": [
+          {
+            "clue": "c_silk"
+          },
+          {
+            "clue": "c_bite"
+          },
+          {
+            "clue": "c_goblin_word"
+          }
+        ]
+      },
+      "text": "糸で巻かれた骨の中に、山羊の角があった。骨には二つ並んだ穴。竪穴の縁の巣から、湿った音がする。家畜を攫っていたのは、竪穴から上がってきた洞窟グモだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spiders"
+        }
+      ]
+    },
+    {
+      "id": "t_bones_plain",
+      "action": "investigate",
+      "target": "bones",
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "clue": "c_silk"
+            },
+            {
+              "clue": "c_bite"
+            },
+            {
+              "clue": "c_goblin_word"
+            }
+          ]
+        }
+      },
+      "text": "糸で巻かれた骨が積まれている。何の骨かは分からないが、ゴブリンの食べ残しにしては、巻き方が奇妙だ。"
+    },
+    {
+      "id": "t_nest_look",
+      "action": "investigate",
+      "target": "nest",
+      "once": true,
+      "text": "糸の袋の中で、卵の影が脈打っている。数えきれない。孵るまで、そう長くはなさそうだ。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_spiders"
+        }
+      ]
+    },
+    {
+      "id": "t_nest_attack",
+      "action": "interact",
+      "target": "nest",
+      "option": "attack_nest",
+      "label": "巣に斬りかかり、蜘蛛を叩く",
+      "once": true,
+      "when": {
+        "not": {
+          "combat": true
+        }
+      },
+      "text": "巣に刃を入れた瞬間、竪穴の縁から二匹の洞窟グモが跳ねるように這い上がってきた。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "spider_a",
+            "spider_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_burn",
+      "action": "interact",
+      "target": "nest",
+      "option": "burn_nest",
+      "label": "巣に火を放ち、卵ごと焼き払う",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "all": [
+              {
+                "defeated": "spider_a"
+              },
+              {
+                "defeated": "spider_b"
+              }
+            ]
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "松明の火が糸を舐めると、巣は一気に燃え上がった。卵の弾ける音が続き、やがて静かになった。竪穴は黒々と口を開けたまま、温い坑気を吐き続けている。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "nest_burned"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_spiders"
+        }
+      ]
+    },
+    {
+      "id": "t_seal_goblins",
+      "action": "interact",
+      "target": "timbers",
+      "option": "seal_with_goblins",
+      "label": "ゴブリンたちの手を借りて、要の梁を外し竪穴を塞ぐ",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "goblins_help"
+          },
+          {
+            "clue": "c_shaft_lore"
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "text": "グリクの合図で、ゴブリンたちが梁に縄をかけた。あなたが要の梁の楔を打ち抜くと、竪穴の喉元で岩が唸り、巣ごと轟音とともに崩れ落ちた。土煙が晴れると、穴は岩で埋まっていた。グリクが、骨の杖で岩を三度叩いた。「フサイダ。ヤクソク」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "sealed"
+        },
+        {
+          "op": "set_flag",
+          "id": "sealed_with_goblins"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_grik",
+          "delta": 10
+        }
+      ]
+    },
+    {
+      "id": "t_seal_known",
+      "action": "interact",
+      "target": "timbers",
+      "option": "pull_keystone",
+      "label": "ブランの言う要の梁を外し、竪穴を塞ぐ",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "clue": "c_shaft_lore"
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          },
+          {
+            "not": {
+              "flag": "goblins_help"
+            }
+          }
+        ]
+      },
+      "text": "断面図の×印どおりの梁を見つけ、楔を打ち抜いて飛びのいた。竪穴の喉元で岩が唸り、巣ごと轟音とともに崩れ落ちる。土煙が晴れると、穴は岩で埋まっていた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "sealed"
+        }
+      ]
+    },
+    {
+      "id": "t_seal_force",
+      "action": "attempt",
+      "target": "timbers",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "clue": "c_shaft_lore"
+            }
+          },
+          {
+            "not": {
+              "combat": true
+            }
+          }
+        ]
+      },
+      "gmHint": "支え木を崩して竪穴を塞ぐ・どの梁が要かを見極める・縄で引き倒す",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        },
+        {
+          "skill": "perception",
+          "difficulty": 13
+        },
+        {
+          "skill": "lore",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "sealed"
+        }
+      ],
+      "successText": "要の梁を見極めて打ち抜くと、竪穴の喉元で岩が唸り、巣ごと崩れ落ちた。土煙が晴れると、穴は岩で埋まっていた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "nest",
+          "amount": 1
+        }
+      ],
+      "failureText": "梁は軋んだだけで動かない。物音に、巣の中の影がざわりと動いた。"
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_fence",
+      "text": "倒れた柵に絡んだ白い糸が、風に揺れてきらめいている。",
+      "when": {
+        "node": "square"
+      },
+      "until": {
+        "clue": "c_silk"
+      }
+    },
+    {
+      "id": "h_bran",
+      "text": "ロルフが呟く。「鉱山のことなら、ブランさんが一番詳しいはずです」",
+      "when": {
+        "node": "square"
+      },
+      "until": {
+        "clue": "c_shaft_lore"
+      }
+    },
+    {
+      "id": "h_shaft",
+      "text": "竪穴から立ちのぼる温い坑気に、湿った音が混じっている。",
+      "when": {
+        "node": "gallery"
+      },
+      "until": {
+        "clue": "c_spiders"
+      }
+    },
+    {
+      "id": "h_timbers",
+      "text": "竪穴の喉元の支え木が、岩の重みでぎしりと鳴った。",
+      "when": {
+        "node": "shaft"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "sealed"
+          },
+          {
+            "flag": "nest_burned"
+          }
+        ]
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_sealed_together",
+      "when": {
+        "flag": "sealed_with_goblins"
+      },
+      "outcome": "success",
+      "title": "岩の約束",
+      "epilogue": "家畜はもう消えなくなった。ロルフが広場で、竪穴を塞いだのはゴブリンたちと冒険者だと触れて回り、村人たちの目つきが少しだけ変わった。グリクは月に一度、塞いだ岩を見に来る。",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_shaft_sealed"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_depths_danger"
+        }
+      ]
+    },
+    {
+      "id": "r_sealed_pik",
+      "when": {
+        "all": [
+          {
+            "flag": "sealed"
+          },
+          {
+            "flag": "pik_safe"
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "置いていかれた子",
+      "epilogue": "竪穴は岩で塞がれ、家畜はもう消えなくなった。宿屋の裏口では、小さなゴブリンが薪を運ぶ姿が時々見られる。ピクはいつか、仲間を探しに森へ出るつもりらしい。",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_shaft_sealed"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_depths_danger"
+        }
+      ]
+    },
+    {
+      "id": "r_sealed",
+      "when": {
+        "flag": "sealed"
+      },
+      "outcome": "success",
+      "title": "塞がれた竪穴",
+      "epilogue": "竪穴は岩で塞がれ、家畜はもう消えなくなった。ロルフはあなたの話をそのまま村に伝えたが、ゴブリンを疑っていた村人たちは、まだ半分しか信じていない。",
+      "rewards": {
+        "xp": 45,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_shaft_sealed"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_depths_danger"
+        }
+      ]
+    },
+    {
+      "id": "r_burned",
+      "when": {
+        "flag": "nest_burned"
+      },
+      "outcome": "success",
+      "title": "焼かれた巣",
+      "epilogue": "巣は焼け落ち、家畜はもう消えなくなった。だが竪穴は今も、温い坑気を吐きながら深部へ口を開けている。ブランは話を聞いて、「穴が開いてる限り、また上がってくるぞ」と唸った。",
+      "rewards": {
+        "xp": 50,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_nest_burned"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_mine_depths_danger"
+        }
+      ]
+    },
+    {
+      "id": "r_hatched",
+      "when": {
+        "flag": "hatched"
+      },
+      "outcome": "partial",
+      "title": "溢れ出した糸",
+      "epilogue": "坑道から転がり出ると、ロルフが坑口に柵を立てていた。蜘蛛の群れは温い坑道を離れようとはしない。しばらくは、鉱山に近づく者はいないだろう。",
+      "rewards": {
+        "xp": 25,
+        "gold": 5,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "柵の見張り",
+      "epilogue": "あなたは調査を引き受けなかった。ロルフは今夜も一人で柵の見張りに立つ。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "長い一日",
+      "epilogue": "決着をつけられないまま日が暮れた。ロルフは礼を言い、柵を二重にすると言った。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "糸の中で",
+      "epilogue": "気がつくと、あなたは宿屋の寝台にいた。坑口で糸に巻かれて倒れていたのを、ロルフが見つけて担いできたのだという。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "依頼人のいない調査",
+      "epilogue": "調査を頼んだ衛兵は、もういない。柵の糸だけが、風に揺れている。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 50,
+    "maxGold": 20
+  }
+}

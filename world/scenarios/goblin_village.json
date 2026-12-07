@@ -1,6 +1,6 @@
 {
   "id": "goblin_village",
-  "version": 2,
+  "version": 3,
   "schemaVersion": 1,
   "title": "ゴブリンたちの村",
   "kind": "mixed",
@@ -16,6 +16,15 @@
     "combat",
     "negotiation"
   ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": [
+      "fact_goblins_relocated",
+      "fact_goblin_truce",
+      "fact_goblins_driven_out"
+    ]
+  },
   "uniqueness": "unique_per_character",
   "dependencies": [
     {

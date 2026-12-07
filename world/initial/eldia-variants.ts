@@ -42,6 +42,8 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_seal_in_chapel", rumors: ["井戸の底から出た不思議な石、教会に置いてあるんですって"] },
     { when: "fact_highway_bandits_driven", rumors: ["街道の盗賊がいなくなって、行商人さんがまた泊まりに来るようになったの"] },
     { when: "fact_harold_coin_returned", rumors: ["ゴルドさん、昔のお友達の銀貨を丘の遺跡に返しに行ったんですって"] },
+    { when: "fact_mine_shaft_sealed", rumors: ["山羊を攫ってたの、ゴブリンじゃなくて大きな蜘蛛だったんですって。鉱山の穴は塞いだそうよ"] },
+    { when: "fact_mine_nest_burned", rumors: ["鉱山の蜘蛛の巣は焼いたけど、穴はまだ開いてるんですって。ブランさんが渋い顔してたわ"] },
     { when: "fact_ruins_door_sealed", rumors: ["丘の上、もう夜に光らないでしょう？ 誰かが遺跡の扉を閉め直したんですって"] },
     { when: "fact_ruins_door_opened", rumors: ["丘の遺跡の奥に、骸骨の王様が座ってる広間があるんですって。子どもたちが怖がっちゃって"] },
     { when: "fact_elena_research_burned", rumors: ["薬屋の奥の部屋、鍵が外されたのよ。アラン様が毎朝通ってるって、もう村中の噂"] },
@@ -61,7 +63,11 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_alan_bran_reconciled", rumors: ["ブランさんとは、今は時々夕食を共にします。口は相変わらずですが"] },
     { when: "fact_seal_in_chapel", rumors: ["祭壇の脇の封印石には、毎朝祈りを捧げています"] },
   ],
-  npc_bran: [{ when: "fact_alan_bran_reconciled", rumors: ["神官とは……まあ、今は話す仲だ。それだけだ"] }],
+  npc_bran: [
+    { when: "fact_alan_bran_reconciled", rumors: ["神官とは……まあ、今は話す仲だ。それだけだ"] },
+    { when: "fact_mine_shaft_sealed", rumors: ["竪穴は塞がった。三十年遅れだがな"] },
+    { when: "fact_mine_nest_burned", rumors: ["巣を焼いても穴が開いてりゃ同じだ。また上がってくるぞ"] },
+  ],
   npc_kass: [
     { when: "fact_kass_exposed", publicProfile: "偽の霊薬を売ったことが暴かれ、村を追われた行商人。" },
     {
@@ -100,11 +106,13 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_goblins_relocated", publicProfile: "村と協定を結び、森の外れに移り住んだゴブリンの族長。", rumors: ["モリ、シズカ。ムラ、ヤクソク"] },
     { when: "fact_goblins_driven_out", publicProfile: "旧鉱山を追われたゴブリンの族長。行方は知れない。" },
     { when: "fact_goblin_truce", rumors: ["クイ、コエナイ。ヤクソク"] },
+    { when: "fact_mine_shaft_sealed", rumors: ["アナ、フサイダ。クモ、コナイ"] },
   ],
   npc_rolf: [
     { when: "fact_highway_bandits_driven", rumors: ["街道の盗賊が追い払われて、ようやく夜の見回りが楽になりました"] },
     { when: "fact_goblins_driven_out", rumors: ["鉱山のゴブリンはもういません。……深部の物音のことは、気にしないことにしています"] },
     { when: "fact_goblin_truce", rumors: ["境界の杭の見回りが、新しい日課になりました"] },
+    { when: "fact_mine_shaft_sealed", rumors: ["家畜はもう消えません。……ゴブリンを疑ったこと、少し恥ずかしく思っています"] },
   ],
   npc_old_wen: [
     { when: "fact_well_restored", rumors: ["井戸の光が消えて、年寄りは安心して眠れるようになった"] },
@@ -115,6 +123,10 @@ export const npcVariants: Record<string, NpcVariant[]> = {
       when: "fact_ruins_door_opened",
       rumors: ["石板の写しを、アラン殿と毎晩読んでおる。丘の下に何が眠っておるのか、もう少しで分かりそうじゃ"],
     },
+  ],
+  npc_mira: [
+    { when: "fact_mine_shaft_sealed", rumors: ["竪穴が塞がったなら、上層だけでも掘り直せるかもしれない"] },
+    { when: "fact_goblins_driven_out", rumors: ["ゴブリンがいなくなった今なら、鉱山を再開できるはずなんだけど"] },
   ],
   npc_marta: [
     { when: "fact_goblins_driven_out", rumors: ["ゴブリン退治の件で、本部への報告書が書きやすくなったよ"] },
@@ -137,6 +149,8 @@ export const locationVariants: Record<string, LocationVariant[]> = {
     { when: "fact_well_closed", description: "広場の古井戸は、石で塞がれている。" },
   ],
   loc_old_mine: [
+    { when: "fact_mine_shaft_sealed", description: "坑道の上層の奥、竪穴のあった場所は岩で埋まっている。" },
+    { when: "fact_mine_nest_burned", description: "坑口の梁に、焼け焦げた白い糸の残りが垂れている。" },
     { when: "fact_goblins_driven_out", description: "鉱山の入口に、ゴブリンの姿はもうない。" },
     { when: "fact_goblins_relocated", description: "鉱山の上層は空になり、ゴブリンたちは森の外れへ移った。" },
     { when: "fact_goblin_truce", description: "鉱山の入口近くに、ゴブリンと村の境界を示す杭が打たれている。" },

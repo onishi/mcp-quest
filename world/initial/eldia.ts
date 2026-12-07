@@ -96,6 +96,8 @@ export const facts: FactDef[] = [
   { id: "fact_goblins_relocated", text: "ゴブリンたちは村と協定を結び、鉱山の上層から森の外れへ移り住んだ。", visibility: "public", group: "goblin_fate", supersedes: ["fact_goblins_in_mine"] },
   { id: "fact_goblins_driven_out", text: "ゴブリンたちは冒険者に討たれ、旧鉱山から追い払われた。", visibility: "public", group: "goblin_fate", supersedes: ["fact_goblins_in_mine"] },
   { id: "fact_goblin_truce", text: "ゴブリンたちは村との境界を守る約束をして鉱山に留まった。", visibility: "public", group: "goblin_fate" },
+  { id: "fact_mine_shaft_sealed", text: "旧鉱山の深部へ続く竪穴は岩で塞がれ、洞窟グモは上がってこなくなった。", visibility: "public", group: "mine_shaft_fate" },
+  { id: "fact_mine_nest_burned", text: "旧鉱山の竪穴の蜘蛛の巣は焼き払われたが、竪穴は今も深部へ口を開けている。", visibility: "public", group: "mine_shaft_fate" },
   { id: "fact_mine_depths_danger", text: "旧鉱山の深部に、正体不明の何かが潜んでいる。", visibility: "public" },
   { id: "fact_tobi_rescued", text: "薬草採りのトビは森で迷い、冒険者に救出された。", visibility: "public", group: "tobi_fate" },
   { id: "fact_tobi_lost", text: "薬草採りのトビは森で行方不明のままだ。", visibility: "public", group: "tobi_fate" },
