@@ -1,0 +1,597 @@
+{
+  "id": "escort_pilgrim",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "護衛依頼: 丘の祠への巡礼",
+  "kind": "mixed",
+  "difficulty": 1,
+  "targetTurns": 9,
+  "maxTurns": 16,
+  "region": "riefen",
+  "hook": "マルタが珍しく声を和らげた。「若いの、今日の依頼は荒事じゃない。巡礼のお婆さんを、丘の麓の祠まで送ってほしいんだ。足が悪いうえに、途中の沢の丸木橋が先週の雨で流された。夕方の祈りの刻に間に合わせてやってくれ」",
+  "publicSummary": "定型の護衛依頼（何度でも受けられる）。足の悪い巡礼の老婆を、流された丸木橋の沢を越えて丘の麓の祠まで送る。",
+  "gmNotes": "定型の護衛依頼（繰り返し可）。世界の事実は変えない。依頼人を目的地まで送り届ける。道中の障害は、戦う・話す・工夫する・避けるのどれでも越えられる。遅れ（時計）が満ちると、依頼人は約束の刻限に間に合わない。障害は橋の流された沢と、夕暮れに出る迷いの鬼火。渡す工夫・鬼火を見破る・浅瀬を探す・鬼火を払うで越えられる。",
+  "tags": [
+    "template",
+    "escort",
+    "repeatable"
+  ],
+  "uniqueness": "repeatable",
+  "objectives": [
+    {
+      "id": "o_deliver",
+      "text": "巡礼のお婆さんを丘の麓の祠まで送り届ける",
+      "required": true,
+      "doneWhen": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "initialNode": "guild",
+  "nodes": [
+    {
+      "id": "guild",
+      "name": "冒険者ギルド",
+      "location": "loc_guild",
+      "description": "傾いた受付台の前で、マルタが依頼書を指で叩いている。その横で、杖をついた小柄な老婆が、椅子にちょこんと座って会釈した。",
+      "targets": [
+        {
+          "id": "marta",
+          "name": "マルタ",
+          "kind": "npc",
+          "entity": "npc_marta",
+          "description": "豪快な支部長。護衛の依頼は久しぶりだと上機嫌だ。"
+        },
+        {
+          "id": "client",
+          "name": "巡礼のマグダ",
+          "kind": "npc",
+          "description": "杖をついた小柄な老婆。首から小さな聖印を下げている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "road",
+          "label": "お婆さんと丘への小道を行く"
+        }
+      ]
+    },
+    {
+      "id": "road",
+      "name": "丘への小道",
+      "location": "loc_riefen",
+      "description": "麦畑の間を抜けて丘へ向かう小道。風車がゆっくり回り、遠くに丘の上の遺跡が小さく見える。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "巡礼のマグダ",
+          "kind": "npc",
+          "description": "杖を頼りに、一歩一歩しっかりと歩いている。歌うように祈りの文句を口ずさむ。"
+        },
+        {
+          "id": "sign",
+          "name": "沢沿いの踏み跡",
+          "kind": "feature",
+          "description": "沢へ下りていく獣道のような踏み跡。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "obstacle",
+          "label": "先へ進む"
+        },
+        {
+          "to": "guild",
+          "label": "村へ引き返す"
+        }
+      ]
+    },
+    {
+      "id": "obstacle",
+      "name": "橋の流された沢",
+      "location": "loc_riefen",
+      "description": "雨で水かさの増した沢。丸木橋は根元から流されていた。夕暮れが近づき、水面の上を青白い光がふわりと漂い始める。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "巡礼のマグダ",
+          "kind": "npc",
+          "description": "沢の手前で立ち止まり、流された橋の跡をじっと見ている。"
+        },
+        {
+          "id": "threat",
+          "name": "沢と鬼火",
+          "kind": "feature",
+          "description": "勢いのある沢の流れ。その上を、旅人を誘うように青白い鬼火が揺れている。",
+          "visibleWhen": {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "all": [
+                    {
+                      "defeated": "wisp_a"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "wisp_a",
+          "name": "迷いの鬼火",
+          "kind": "enemy",
+          "description": "水面すれすれを漂う青白い光。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "destination",
+          "label": "沢を越えて祠へ向かう",
+          "requires": {
+            "any": [
+              {
+                "flag": "way_clear"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "wisp_a"
+                  }
+                ]
+              }
+            ]
+          },
+          "lockedText": "沢は流れが速く、足の悪いお婆さんを連れては渡れない。"
+        },
+        {
+          "to": "road",
+          "label": "来た道を戻る"
+        }
+      ]
+    },
+    {
+      "id": "destination",
+      "name": "丘の麓の祠",
+      "location": "loc_ruins",
+      "description": "丘の麓の小さな石の祠。誰かが供えた野の花が、夕日に染まっている。",
+      "targets": [
+        {
+          "id": "client",
+          "name": "巡礼のマグダ",
+          "kind": "npc",
+          "description": "祠の前で杖を置き、静かに膝をついた。"
+        }
+      ],
+      "exits": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_tip",
+      "text": "マルタによれば、夕暮れの沢には迷いの鬼火が出る。光に誘われて深みに入った旅人が何人もいる。"
+    },
+    {
+      "id": "c_sign",
+      "text": "沢の少し上流に、石伝いに渡れる浅瀬がある。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "delay",
+      "name": "遅れ",
+      "max": 5,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "日が沈んだ。遠くで、夕方の祈りの刻を告げる鐘が鳴り終わった。"
+        },
+        {
+          "op": "set_flag",
+          "id": "late"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "wisp_a",
+      "name": "迷いの鬼火",
+      "monster": "forest_wisp"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_marta",
+      "action": "talk",
+      "target": "marta",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「夕暮れの沢には迷いの鬼火が出る。光に誘われて深みに入るんじゃないよ」マルタは声を落とした。「あのお婆さん、毎年この日に祠へ行くんだ。亡くした息子さんの命日でね」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_tip"
+        }
+      ]
+    },
+    {
+      "id": "t_client",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「ご迷惑をかけますねえ。毎年この日だけは、夕方の祈りを祠で捧げたいの」マグダは皺だらけの手であなたの手を包んだ。"
+    },
+    {
+      "id": "t_client_road",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "road"
+      ],
+      "once": true,
+      "text": "「息子はね、この道を毎日駆けていったのよ。転んでばかりで」マグダは麦畑を眺めて、ふふっと笑った。"
+    },
+    {
+      "id": "t_sign",
+      "action": "investigate",
+      "target": "sign",
+      "once": true,
+      "text": "踏み跡を辿ると、沢の少し上流に、石が飛び飛びに頭を出している浅瀬があった。村の子どもたちが渡る場所らしい。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_sign"
+        }
+      ]
+    },
+    {
+      "id": "t_talk_down",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "gmHint": "お婆さんを背負って渡る・倒木で即席の橋を架ける・鬼火の誘いを見破って正しい足場を選ぶ",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 12
+        },
+        {
+          "skill": "insight",
+          "difficulty": 12
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 12
+        },
+        {
+          "skill": "lore",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "足場を確かめながら、お婆さんを沢の向こうへ渡しきった。鬼火は諦めたように、ふっと消えた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "足を滑らせかけ、冷たい水が膝まで来た。鬼火が、くすくす笑うように揺れている。"
+    },
+    {
+      "id": "t_detour",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "all": [
+          {
+            "clue": "c_sign"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "上流の浅瀬へ回る・石伝いに渡る",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 10
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 11
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 11
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        },
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "successText": "上流の浅瀬で、石伝いにお婆さんの手を引いて渡った。少し遠回りになったが、足元は確かだった。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "石の一つがぐらつき、引き返して別の足場を探すことになった。"
+    },
+    {
+      "id": "t_fight",
+      "action": "interact",
+      "target": "threat",
+      "option": "fight",
+      "label": "鬼火を打ち払う",
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "text": "鬼火に向かって踏み込むと、光は甲高い音を立てて膨れ上がった。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "wisp_a"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_arrive",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "late"
+        }
+      },
+      "text": "祠に着いたのは、ちょうど夕方の祈りの鐘が遠くで鳴った頃だった。マグダは長い祈りを捧げ、それからあなたに小さな包みを渡した。「焼き菓子よ。息子の好物だったの」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    },
+    {
+      "id": "t_arrive_late",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "flag": "late"
+      },
+      "text": "祠に着いたときには、空はもう群青色だった。マグダはそれでも静かに祈りを捧げ、「あの子は時間にうるさい子じゃなかったから」と笑った。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_go",
+      "text": "マグダが杖を握り直し、窓の外の丘を見上げている。",
+      "when": {
+        "node": "guild"
+      },
+      "until": {
+        "node": "road"
+      }
+    },
+    {
+      "id": "h_obs",
+      "text": "マグダが沢の上流を指さす。「子どもの頃、あっちで石を跳んで渡ったものよ」",
+      "when": {
+        "node": "obstacle"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "way_clear"
+          },
+          {
+            "all": [
+              {
+                "defeated": "wisp_a"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_arrive",
+      "text": "依頼人が、ほっとしたように息をついた。目的地に着いたのだ。",
+      "when": {
+        "node": "destination"
+      },
+      "until": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_on_time",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "not": {
+              "flag": "late"
+            }
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "無事に到着",
+      "epilogue": "マグダを村まで送り返すと、彼女は「また来年もお願いね」と手を振った。焼き菓子は、少しだけしょっぱかった。",
+      "rewards": {
+        "xp": 25,
+        "gold": 15,
+        "items": []
+      }
+    },
+    {
+      "id": "r_late",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "flag": "late"
+          }
+        ]
+      },
+      "outcome": "partial",
+      "title": "遅れての到着",
+      "epilogue": "帰り道、マグダは息子の思い出話をずっと聞かせてくれた。祈りの刻には遅れたが、マグダは満足そうだった。",
+      "rewards": {
+        "xp": 15,
+        "gold": 8,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "依頼の返上",
+      "epilogue": "あなたは依頼を返上した。マルタは肩をすくめ、依頼書を掲示板に貼り直した。",
+      "rewards": {
+        "xp": 0,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "日暮れ",
+      "epilogue": "日が暮れ、旅はそこで打ち切りになった。依頼人は礼を言いつつも、残りの道は明日、別の者に頼むと言った。",
+      "rewards": {
+        "xp": 5,
+        "gold": 3,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "護衛失格",
+      "epilogue": "気がつくと、あなたは沢のほとりで、マグダの膝枕に寝かされていた。「無理をする子は、息子にそっくりね」",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 25,
+    "maxGold": 15
+  }
+}

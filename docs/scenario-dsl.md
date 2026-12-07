@@ -76,6 +76,7 @@
 - 終了可能性: 撤退の決着、`turn_limit` と `character_down` の代替処理、依存がある場合の `dependency_lost`
 - 1トリガーあたりの効果数上限（時計の連鎖を含む）、時計の連鎖禁止
 - 報酬が `impactLimits` 以内
+- `uniqueness: "repeatable"`（定型、何度でも遊べる）のシナリオは `worldEffects` を持てない（世界の事実を変えない）
 - 公開テキスト（hook / publicSummary）に秘密の事実 ID を含まない
 - digest（SHA-256）を付与。公開後に内容を変えるときは `version` を上げる
 

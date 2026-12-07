@@ -1,0 +1,618 @@
+{
+  "id": "escort_wagon",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "護衛依頼: 街道の荷馬車",
+  "kind": "mixed",
+  "difficulty": 1,
+  "targetTurns": 9,
+  "maxTurns": 16,
+  "region": "riefen",
+  "hook": "マルタが地図を広げた。「若いの、街道の護衛だ。ブランの鍛冶屋の品を積んだ荷馬車を、街道の分かれ道の宿駅まで送ってくれ。この先で倒木が道を塞いでいて、それを口実に通行料をせびる流れ者が居ついたらしい」",
+  "publicSummary": "定型の護衛依頼（何度でも受けられる）。鍛冶屋の品を積んだ荷馬車を、街道の分かれ道の宿駅まで送り届ける。",
+  "gmNotes": "定型の護衛依頼（繰り返し可）。世界の事実は変えない。依頼人を目的地まで送り届ける。道中の障害は、戦う・話す・工夫する・避けるのどれでも越えられる。遅れ（時計）が満ちると、依頼人は約束の刻限に間に合わない。障害は倒木を口実に通行料をせびる流れ者たち（街道の盗賊の一味とは別）。言いくるめる・脅す・脇道・戦うで越えられる。",
+  "tags": [
+    "template",
+    "escort",
+    "repeatable"
+  ],
+  "uniqueness": "repeatable",
+  "objectives": [
+    {
+      "id": "o_deliver",
+      "text": "荷馬車を街道の分かれ道の宿駅まで送り届ける",
+      "required": true,
+      "doneWhen": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "initialNode": "guild",
+  "nodes": [
+    {
+      "id": "guild",
+      "name": "冒険者ギルド",
+      "location": "loc_guild",
+      "description": "傾いた受付台の前で、マルタが依頼書を指で叩いている。その横で、日焼けした若い御者が、荷台の縄を締め直している。",
+      "targets": [
+        {
+          "id": "marta",
+          "name": "マルタ",
+          "kind": "npc",
+          "entity": "npc_marta",
+          "description": "豪快な支部長。護衛の依頼は久しぶりだと上機嫌だ。"
+        },
+        {
+          "id": "client",
+          "name": "御者のテオ",
+          "kind": "npc",
+          "description": "日焼けした若い御者。荷台の木箱をしきりに気にしている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "road",
+          "label": "荷馬車と街道へ出る"
+        }
+      ]
+    },
+    {
+      "id": "road",
+      "name": "石畳の街道",
+      "location": "loc_highway",
+      "description": "王都へ続く石畳の街道。荷馬車の車輪が規則正しく鳴る。道端の里程標が、宿駅までの距離を告げている。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "御者のテオ",
+          "kind": "npc",
+          "description": "手綱を握り、馬に話しかけながら進んでいる。"
+        },
+        {
+          "id": "sign",
+          "name": "里程標",
+          "kind": "feature",
+          "description": "街道脇の古い石の里程標。裏に、行商人たちの落書きがある。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "obstacle",
+          "label": "先へ進む"
+        },
+        {
+          "to": "guild",
+          "label": "村へ引き返す"
+        }
+      ]
+    },
+    {
+      "id": "obstacle",
+      "name": "倒木の手前",
+      "location": "loc_highway",
+      "description": "街道を塞ぐように大木が横たわっている。その脇で、粗末な身なりの男が二人、通せんぼするように腕を組んでいた。「この先は通行料がいるぜ。木をどけた手間賃さ」",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "御者のテオ",
+          "kind": "npc",
+          "description": "手綱を握りしめ、流れ者たちから目を逸らしている。"
+        },
+        {
+          "id": "threat",
+          "name": "通行料をせびる流れ者",
+          "kind": "feature",
+          "description": "倒木を口実に通行料をせびる二人組。ナイフをちらつかせているが、腰が引けている。",
+          "visibleWhen": {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "all": [
+                    {
+                      "defeated": "drifter_a"
+                    },
+                    {
+                      "defeated": "drifter_b"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "drifter_a",
+          "name": "流れ者",
+          "kind": "enemy",
+          "description": "ナイフをちらつかせる痩せた男。"
+        },
+        {
+          "id": "drifter_b",
+          "name": "流れ者",
+          "kind": "enemy",
+          "description": "棍棒を担いだ大柄な男。目が泳いでいる。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "destination",
+          "label": "宿駅へ向かう",
+          "requires": {
+            "any": [
+              {
+                "flag": "way_clear"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "drifter_a"
+                  },
+                  {
+                    "defeated": "drifter_b"
+                  }
+                ]
+              }
+            ]
+          },
+          "lockedText": "流れ者たちが倒木の脇の隙間を塞いでいる。"
+        },
+        {
+          "to": "road",
+          "label": "来た道を戻る"
+        }
+      ]
+    },
+    {
+      "id": "destination",
+      "name": "分かれ道の宿駅",
+      "location": "loc_highway",
+      "description": "街道が二手に分かれる場所の宿駅。厩と井戸があり、旅人たちが水を汲んでいる。",
+      "targets": [
+        {
+          "id": "client",
+          "name": "御者のテオ",
+          "kind": "npc",
+          "description": "宿駅の厩に馬を繋ぎ、首筋を撫でている。"
+        }
+      ],
+      "exits": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_tip",
+      "text": "マルタによれば、倒木の流れ者は食い詰めた元人足で、本物の盗賊ほど腹は据わっていない。"
+    },
+    {
+      "id": "c_sign",
+      "text": "倒木の手前から右の牧草地を抜ければ、宿駅の裏手に出られる。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "delay",
+      "name": "遅れ",
+      "max": 5,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "日が傾いてきた。宿駅で待つ人たちが、そろそろ帰り支度を始める頃だ。"
+        },
+        {
+          "op": "set_flag",
+          "id": "late"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "drifter_a",
+      "name": "流れ者",
+      "monster": "bandit"
+    },
+    {
+      "id": "drifter_b",
+      "name": "流れ者",
+      "monster": "bandit"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_marta",
+      "action": "talk",
+      "target": "marta",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「倒木の流れ者は、食い詰めた元人足だって話だ。本物の盗賊ほど腹は据わっちゃいない」マルタは鼻を鳴らした。「ま、払ってやる義理もないがね」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_tip"
+        }
+      ]
+    },
+    {
+      "id": "t_client",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「荷はブランさんの鋤と鎌です。宿駅で隣村の人に引き渡す約束で。昼過ぎまでに着かないと、向こうも帰っちまう」テオは縄を叩いた。"
+    },
+    {
+      "id": "t_client_road",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "road"
+      ],
+      "once": true,
+      "text": "「この馬、ハナっていうんです。俺より賢いんですよ」テオが言うと、馬が鼻を鳴らした。"
+    },
+    {
+      "id": "t_sign",
+      "action": "investigate",
+      "target": "sign",
+      "once": true,
+      "text": "里程標の裏に、行商人の落書きがあった。『倒木の先、右の牧草地を抜ければ宿駅の裏手に出る。荷馬車でも通れる』",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_sign"
+        }
+      ]
+    },
+    {
+      "id": "t_talk_down",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "gmHint": "流れ者を言いくるめる・脅して退かせる・一緒に倒木をどかそうと持ちかける",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 11
+        },
+        {
+          "skill": "intimidation",
+          "difficulty": 12
+        },
+        {
+          "skill": "deception",
+          "difficulty": 12
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "流れ者たちは顔を見合わせ、ぶつぶつ言いながら道を空けた。倒木の脇の隙間を、荷馬車がぎりぎり抜けていく。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "「舐めてんのか」流れ者がナイフを抜きかけた。テオの馬が怯えて足踏みする。"
+    },
+    {
+      "id": "t_detour",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "all": [
+          {
+            "clue": "c_sign"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "右の牧草地を抜ける・倒木を迂回する",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 10
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 11
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 11
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        },
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "successText": "里程標の落書きどおり、右の牧草地を抜けた。流れ者たちの呆気にとられた顔が遠ざかっていく。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "牧草地のぬかるみに車輪がはまり、押し出すのにひと苦労した。"
+    },
+    {
+      "id": "t_fight",
+      "action": "interact",
+      "target": "threat",
+      "option": "fight",
+      "label": "武器を抜いて押し通る",
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "text": "武器を抜くと、流れ者たちは慌てて得物を構えた。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "drifter_a",
+            "drifter_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_arrive",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "late"
+        }
+      },
+      "text": "宿駅には、隣村の農夫たちが待っていた。鋤と鎌を受け取ると、彼らは口々に礼を言った。テオはあなたに、宿駅の井戸の冷たい水を一杯汲んでくれた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    },
+    {
+      "id": "t_arrive_late",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "flag": "late"
+      },
+      "text": "宿駅に着いたのは日が傾いてからだった。隣村の人たちは帰りかけていたが、テオが大声で呼び止め、なんとか荷を引き渡せた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_go",
+      "text": "テオが、荷台の縄をもう一度締め直している。",
+      "when": {
+        "node": "guild"
+      },
+      "until": {
+        "node": "road"
+      }
+    },
+    {
+      "id": "h_obs",
+      "text": "流れ者の一人が、腹の虫を鳴らしてばつが悪そうに目を逸らした。",
+      "when": {
+        "node": "obstacle"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "way_clear"
+          },
+          {
+            "all": [
+              {
+                "defeated": "drifter_a"
+              },
+              {
+                "defeated": "drifter_b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_arrive",
+      "text": "依頼人が、ほっとしたように息をついた。目的地に着いたのだ。",
+      "when": {
+        "node": "destination"
+      },
+      "until": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_on_time",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "not": {
+              "flag": "late"
+            }
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "無事に到着",
+      "epilogue": "荷は無事に届き、隣村の畑で鋤が土を返す日も近い。テオは帰り道、ずっと馬に鼻歌を聞かせていた。",
+      "rewards": {
+        "xp": 25,
+        "gold": 15,
+        "items": []
+      }
+    },
+    {
+      "id": "r_late",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "flag": "late"
+          }
+        ]
+      },
+      "outcome": "partial",
+      "title": "遅れての到着",
+      "epilogue": "荷は遅れて届いた。テオは「まあ、届けば勝ちです」と笑い、マルタは報酬を少しだけ値切った。",
+      "rewards": {
+        "xp": 15,
+        "gold": 8,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "依頼の返上",
+      "epilogue": "あなたは依頼を返上した。マルタは肩をすくめ、依頼書を掲示板に貼り直した。",
+      "rewards": {
+        "xp": 0,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "日暮れ",
+      "epilogue": "日が暮れ、旅はそこで打ち切りになった。依頼人は礼を言いつつも、残りの道は明日、別の者に頼むと言った。",
+      "rewards": {
+        "xp": 5,
+        "gold": 3,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "護衛失格",
+      "epilogue": "気がつくと、あなたは荷台の上で木箱に囲まれていた。テオが「流れ者は逃げてきました」と言う。誰が追い払ったのかは、聞かないでおいた。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 25,
+    "maxGold": 15
+  }
+}

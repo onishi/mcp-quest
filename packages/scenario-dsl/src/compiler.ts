@@ -172,6 +172,9 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
     r.rewards.items.forEach((it) => catalog.items.has(it) || err(`resolutions[${i}].rewards`, `unknown item ${it}`));
     if (r.rewards.xp > s.impactLimits.maxXp) err(`resolutions[${i}].rewards.xp`, "exceeds impactLimits.maxXp");
     if (r.rewards.gold > s.impactLimits.maxGold) err(`resolutions[${i}].rewards.gold`, "exceeds impactLimits.maxGold");
+    // Repeatable adventures can be played any number of times by any number of players: they must not change the world.
+    if (s.uniqueness === "repeatable" && r.worldEffects.length > 0)
+      err(`resolutions[${i}].worldEffects`, "a repeatable scenario must not change the world (no worldEffects)");
     const groupsSet = new Map<string, string>();
     r.worldEffects.forEach((w, j) => {
       if (w.op === "set_fact" && !catalog.facts.has(w.fact)) err(`resolutions[${i}].worldEffects[${j}]`, `unknown fact ${w.fact}`);

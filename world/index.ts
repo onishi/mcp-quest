@@ -10,6 +10,9 @@ import gordTrail from "./scenarios/gord_trail.json" with { type: "json" };
 import elenaForbidden from "./scenarios/elena_forbidden.json" with { type: "json" };
 import ruinsDoor from "./scenarios/ruins_door.json" with { type: "json" };
 import goblinAftermath from "./scenarios/goblin_aftermath.json" with { type: "json" };
+import escortHerbs from "./scenarios/escort_herbs.json" with { type: "json" };
+import escortPilgrim from "./scenarios/escort_pilgrim.json" with { type: "json" };
+import escortWagon from "./scenarios/escort_wagon.json" with { type: "json" };
 import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
@@ -20,7 +23,7 @@ const lyingMerchantShared = {
   eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
 };
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath];
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon];
 
 export const eldiaWorld: WorldDef = {
   id: eldia.WORLD_ID,
