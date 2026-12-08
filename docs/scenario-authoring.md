@@ -60,7 +60,7 @@
 2. 必要な場所・NPC・事実を地域のファイル（`world/initial/riefen.ts` / `weide.ts`）に、アイテム・魔物を `world/initial/eldia.ts` に追加する。新しい地域は `world/initial/<地域>.ts` を作り、`eldia.ts` で連結する。
    結末の公開事実が正史になったときの村の変化（NPC の噂・口調、場所の変化の一文）は地域の差分ファイル（`world/initial/riefen-variants.ts` / `weide-variants.ts`）に書く。少なくとも噂好きのヒルダに1つ。
 3. `world/index.ts` の `scenarioSources` に登録する。
-4. `npm run check:scenarios`（コンパイラの検査）と `npm test`（ランダム方策シミュレーションで終了性・不変条件）を通す。
+4. `npm run check:scenarios`（コンパイラの検査。続編の到達可能性も見る: どのシナリオの決着でも開始条件の事実が立たないシナリオは失敗、正史になりえない事実への `worldFact` 条件と NPC・場所の差分は警告。`scripts/fact-reachability.ts`）と `npm test`（ランダム方策シミュレーションで終了性・不変条件）を通す。
 5. ダイスに頼らない解決経路を最低 1 本、`tests/unit/scenarios.test.ts` にテストとして書く。
 6. ステージングで実際に 1 回遊ぶ（Claude のカスタムコネクタ）。導入が伝わるか、迷ったときヒントが効くか、決着の文章が自然かを見る。
 
