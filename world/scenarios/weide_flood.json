@@ -1,0 +1,890 @@
+{
+  "id": "weide_flood",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "増水の夜",
+  "kind": "mixed",
+  "difficulty": 2,
+  "targetTurns": 11,
+  "maxTurns": 20,
+  "region": "weide",
+  "hook": "夜半、柳の枝亭の戸が叩かれた。雨に濡れた伝令のネーレが、息を切らして飛び込んでくる。「大変！ リーフェンからの郵便馬車が、渡しの手前で中洲に取り残されてる！ 川がどんどん上がってて、オスカーさんと、お客さんが二人……誰か、手を貸して！」",
+  "publicSummary": "大雨の夜、ヴァイデ川の中洲にリーフェンからの郵便馬車が取り残された。水が上がりきる前に、人を——できれば馬車も——岸へ戻す。",
+  "gmNotes": "後日談（「抜かれる杭」のどの結末でも開く）。正史で岸の様子が変わる: 橋を浅瀬へ移した世界では、上流に据えかけの橋脚の礎石が並び、グレータは橋が通るまで渡しを続けている。渡しを残した世界では、グレータがすでに渡しを出す支度をしている。グレータが渡しをやめた世界では、舟は岸に上がったまま綱も外され、彼女は小屋にこもっている（もう一度だけ渡しを出してもらうか、自分で綱を張る）。どの世界でも、綱を体に結んで泳いで渡る道がある（判定）。中洲では、乗客を先に渡すかどうか、御者オスカーが手放そうとしない二頭の馬を助けに戻るかどうかが選択。水位の時計が満ちると中洲が沈む。",
+  "tags": [
+    "weide",
+    "rescue",
+    "aftermath"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [],
+    "forbidsFacts": [],
+    "requiresAnyFacts": [
+      "fact_weide_bridge_at_ford",
+      "fact_weide_ferry_kept",
+      "fact_greta_left_ferry"
+    ]
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_oskar",
+      "predicate": "alive"
+    },
+    {
+      "entity": "npc_greta",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_people",
+      "text": "中洲の人々を岸へ戻す",
+      "required": true,
+      "doneWhen": {
+        "flag": "people_safe"
+      }
+    },
+    {
+      "id": "o_horses",
+      "text": "馬車の馬も助ける",
+      "required": false,
+      "doneWhen": {
+        "flag": "horses_safe"
+      }
+    }
+  ],
+  "initialNode": "inn",
+  "nodes": [
+    {
+      "id": "inn",
+      "name": "旅籠「柳の枝亭」",
+      "location": "loc_weide_inn",
+      "description": "屋根を叩く雨の音。土間の明かりの下で、ずぶ濡れのネーレが震えている。女将のイネスが毛布とランタンを抱えて奥から出てきた。",
+      "targets": [
+        {
+          "id": "nele",
+          "name": "ネーレ",
+          "kind": "npc",
+          "entity": "npc_nele",
+          "description": "ずぶ濡れの伝令の少女。"
+        },
+        {
+          "id": "ines",
+          "name": "イネス",
+          "kind": "npc",
+          "entity": "npc_ines",
+          "description": "毛布とランタンを抱えた女将。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "bank",
+          "label": "渡し場へ走る"
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "name": "増水した渡し場",
+      "location": "loc_weide_ferry",
+      "description": "茶色い水が唸りを上げている。ランタンの光の先、川の真ん中の中洲に、幌の白い馬車が傾いて見える。中洲は、見る間に細くなっていく。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "greta",
+          "name": "グレータ",
+          "kind": "npc",
+          "entity": "npc_greta",
+          "description": "雨合羽を着込み、渡し舟の綱を点検している渡し守の老婆。",
+          "visibleWhen": {
+            "any": [
+              {
+                "worldFact": "fact_weide_bridge_at_ford"
+              },
+              {
+                "worldFact": "fact_weide_ferry_kept"
+              }
+            ]
+          }
+        },
+        {
+          "id": "greta",
+          "name": "グレータ",
+          "kind": "npc",
+          "entity": "npc_greta",
+          "description": "渡し小屋の戸口に立ち、岸に上げたままの舟を見つめている老婆。",
+          "visibleWhen": {
+            "worldFact": "fact_greta_left_ferry"
+          }
+        },
+        {
+          "id": "boat",
+          "name": "渡し舟",
+          "kind": "object",
+          "description": "平底の渡し舟。",
+          "visibleWhen": {
+            "any": [
+              {
+                "worldFact": "fact_weide_bridge_at_ford"
+              },
+              {
+                "worldFact": "fact_weide_ferry_kept"
+              }
+            ]
+          }
+        },
+        {
+          "id": "beached",
+          "name": "岸に上げた渡し舟",
+          "kind": "object",
+          "description": "岸に引き上げられ、綱を外されたままの渡し舟。底は乾いている。",
+          "visibleWhen": {
+            "worldFact": "fact_greta_left_ferry"
+          }
+        },
+        {
+          "id": "piers",
+          "name": "据えかけの橋脚",
+          "kind": "feature",
+          "description": "上流の浅瀬に、橋脚の礎石が飛び石のように並んでいる。中洲の上手まで続いている。",
+          "visibleWhen": {
+            "worldFact": "fact_weide_bridge_at_ford"
+          }
+        },
+        {
+          "id": "river",
+          "name": "増水した川",
+          "kind": "feature",
+          "description": "流木を巻き込んで流れる茶色い水。中洲まで、石を投げれば届く距離だ。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        },
+        {
+          "to": "sandbar",
+          "label": "中洲へ渡る",
+          "requires": {
+            "flag": "across"
+          },
+          "lockedText": "この流れを、何の備えもなく渡ることはできない。"
+        }
+      ]
+    },
+    {
+      "id": "sandbar",
+      "name": "中洲",
+      "location": "loc_weide_ferry",
+      "description": "膝まで水に浸かった中洲。傾いた馬車の脇で、御者のオスカーが二頭の栗毛の手綱を握っている。幌の下では、女と小さな男の子が身を寄せ合っていた。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "oskar",
+          "name": "オスカー",
+          "kind": "npc",
+          "entity": "npc_oskar",
+          "description": "ずぶ濡れの御者。馬の首にしがみつくように手綱を握っている。"
+        },
+        {
+          "id": "passengers",
+          "name": "乗客の母子",
+          "kind": "npc",
+          "description": "リーフェンから乗ってきた母親と、五つほどの男の子。"
+        },
+        {
+          "id": "horses",
+          "name": "二頭の栗毛",
+          "kind": "feature",
+          "description": "ハンナとルッツ。馬車につながれたまま、水に怯えて足を踏み鳴らしている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "bank",
+          "label": "岸へ戻る",
+          "requires": {
+            "flag": "people_safe"
+          },
+          "lockedText": "人を置いては戻れない。"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_sandbar",
+      "text": "郵便馬車は増水した渡しの手前で立ち往生し、浅瀬を探して中洲に乗り上げた。中洲は一刻ほどで沈む。"
+    },
+    {
+      "id": "c_horses",
+      "text": "オスカーは馬を置いていけないと言う。馬は馬車から外せば自分で泳げるが、外すには水の中で留め具を外さなければならない。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "water",
+      "name": "水位",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "上流から鈍い音がして、水がひと息に膨れ上がった。中洲が消え、馬車が横倒しになって流されていく。"
+        },
+        {
+          "op": "set_flag",
+          "id": "swamped"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_nele",
+      "action": "talk",
+      "target": "nele",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "「暗くなる前に着くはずだったのに、雨で遅れたんだって。渡しの手前で浅瀬を探して、中洲に乗り上げちゃったの。オスカーさんが大声で叫んでるのが聞こえた。お客さんは、お母さんと小さい子」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_sandbar"
+        }
+      ]
+    },
+    {
+      "id": "t_ines",
+      "action": "talk",
+      "target": "ines",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "「これ、持っていって」イネスはランタンと毛布を押しつけた。「グレータさんのところへ行って。この川のことは、あの人がいちばん分かってる」",
+      "effects": [
+        {
+          "op": "give_item",
+          "item": "rope",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "t_greta_runs",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "bank"
+      ],
+      "once": true,
+      "when": {
+        "any": [
+          {
+            "worldFact": "fact_weide_bridge_at_ford"
+          },
+          {
+            "worldFact": "fact_weide_ferry_kept"
+          }
+        ]
+      },
+      "text": "「来たね」グレータは綱を叩いた。「一人じゃ舟が流される。あんたが後ろで綱を手繰りな。あたしが舳先で川を読む」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "greta_ready"
+        }
+      ]
+    },
+    {
+      "id": "t_cross_ferry",
+      "action": "interact",
+      "target": "boat",
+      "option": "cross_with_greta",
+      "label": "グレータと二人で渡し舟を出す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "greta_ready"
+          },
+          {
+            "not": {
+              "flag": "across"
+            }
+          }
+        ]
+      },
+      "text": "グレータの掛け声に合わせて綱を手繰る。舟は流れに押されて大きく傾いたが、彼女は川の膨らみを一つずつ読んで、舳先を中洲へ滑り込ませた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "across"
+        },
+        {
+          "op": "set_flag",
+          "id": "by_ferry"
+        }
+      ]
+    },
+    {
+      "id": "t_greta_left",
+      "action": "talk",
+      "target": "greta",
+      "nodes": [
+        "bank"
+      ],
+      "once": true,
+      "when": {
+        "worldFact": "fact_greta_left_ferry"
+      },
+      "text": "「渡しはやめたんだ」グレータは戸口から動かない。「寄り合いがそう決めた。橋ができるんだろう」だが彼女の目は、中洲の白い幌から離れなかった。",
+      "effects": []
+    },
+    {
+      "id": "t_greta_plea",
+      "action": "talk",
+      "target": "greta",
+      "approach": "persuade",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "worldFact": "fact_greta_left_ferry"
+          },
+          {
+            "not": {
+              "flag": "across"
+            }
+          }
+        ]
+      },
+      "text": "中洲に子どもがいると告げると、グレータの手が震えた。長い沈黙のあと、彼女は小屋の奥から太い綱を引きずり出した。「……今夜だけだ。四十年、この川で人を死なせなかった。今夜も、死なせない」二人で舟を川へ押し出し、綱を張る。グレータの読みは、少しも衰えていなかった。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "across"
+        },
+        {
+          "op": "set_flag",
+          "id": "by_ferry"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_greta",
+          "delta": 15
+        }
+      ]
+    },
+    {
+      "id": "t_piers",
+      "action": "attempt",
+      "target": "piers",
+      "when": {
+        "not": {
+          "flag": "across"
+        }
+      },
+      "gmHint": "据えかけの橋脚の礎石を飛び石にして中洲へ渡る",
+      "accepts": [
+        {
+          "skill": "acrobatics",
+          "difficulty": 12
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "across"
+        }
+      ],
+      "successText": "濡れた礎石を一つずつ跳ぶ。最後の石から中洲の上手へ飛び降りると、足元の砂がずるりと動いた。一枚岩の上の礎石は、この水でもびくともしていない。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        },
+        {
+          "op": "damage",
+          "amount": "1d4"
+        }
+      ],
+      "failureText": "三つ目の石で足が滑り、膝まで水に浸かって岸へ這い戻った。"
+    },
+    {
+      "id": "t_swim",
+      "action": "attempt",
+      "target": "river",
+      "when": {
+        "not": {
+          "flag": "across"
+        }
+      },
+      "gmHint": "綱を体に結んで泳いで中洲へ渡る・流木を避けて渡る",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 15
+        },
+        {
+          "skill": "acrobatics",
+          "difficulty": 16
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "across"
+        }
+      ],
+      "successText": "綱を体に結び、上流から斜めに流れへ飛び込んだ。流木が肩をかすめる。足が砂を掴んだときには、中洲の上手にいた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        },
+        {
+          "op": "damage",
+          "amount": "1d6"
+        }
+      ],
+      "failureText": "流れに押し戻され、岸の柳の根に叩きつけられた。綱が引かれて、どうにか這い上がる。"
+    },
+    {
+      "id": "t_oskar",
+      "action": "talk",
+      "target": "oskar",
+      "nodes": [
+        "sandbar"
+      ],
+      "once": true,
+      "text": "「来てくれたか！」オスカーは手綱を握ったまま叫んだ。「客を先に頼む！ ……ハンナとルッツは、俺が何とかする。馬車から外せば泳げるんだ。だが留め具が水の下で、手が届かねえ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_horses"
+        }
+      ]
+    },
+    {
+      "id": "t_passengers_ferry",
+      "action": "interact",
+      "target": "passengers",
+      "option": "ferry_people",
+      "label": "母子を舟で岸へ渡す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "by_ferry"
+          },
+          {
+            "not": {
+              "flag": "people_safe"
+            }
+          }
+        ]
+      },
+      "text": "母親が男の子を抱きしめたまま舟に乗る。グレータの読みどおりに綱を手繰ると、舟は岸に着いた。ネーレとイネスが毛布を広げて待っていた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "people_safe"
+        },
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_passengers_rope",
+      "action": "attempt",
+      "target": "passengers",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "flag": "by_ferry"
+            }
+          },
+          {
+            "not": {
+              "flag": "people_safe"
+            }
+          }
+        ]
+      },
+      "gmHint": "綱を張って母子を岸へ渡す・子どもを背負って渡る",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 12
+        },
+        {
+          "skill": "persuasion",
+          "difficulty": 12
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "people_safe"
+        },
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ],
+      "successText": "張った綱に母親の手を掛けさせ、男の子を背負って水に入る。冷たさに息が止まりそうになったが、岸ではネーレが手を伸ばしていた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ],
+      "failureText": "母親は水を見て足がすくみ、男の子が泣き出した。中洲の砂が、またひとかたまり崩れた。"
+    },
+    {
+      "id": "t_horses",
+      "action": "attempt",
+      "target": "horses",
+      "when": {
+        "all": [
+          {
+            "flag": "people_safe"
+          },
+          {
+            "not": {
+              "flag": "horses_safe"
+            }
+          },
+          {
+            "not": {
+              "flag": "swamped"
+            }
+          }
+        ]
+      },
+      "gmHint": "水の下の留め具を外して馬を放す・怯えた馬をなだめる",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        },
+        {
+          "skill": "insight",
+          "difficulty": 13
+        },
+        {
+          "skill": "acrobatics",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "horses_safe"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_oskar",
+          "delta": 10
+        }
+      ],
+      "successText": "水に潜って留め具を探り当て、外す。オスカーが名を呼ぶと、ハンナとルッツは首を並べて流れに入り、岸へ泳ぎ着いた。空の馬車だけが、中洲に傾いて残った。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "water",
+          "amount": 1
+        }
+      ],
+      "failureText": "留め具は泥に噛まれて動かない。馬が跳ね、水しぶきが顔を打った。"
+    },
+    {
+      "id": "t_leave",
+      "action": "interact",
+      "target": "oskar",
+      "option": "leave_now",
+      "label": "馬を諦め、オスカーを連れて岸へ戻る",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "people_safe"
+          },
+          {
+            "not": {
+              "flag": "horses_safe"
+            }
+          },
+          {
+            "not": {
+              "flag": "done"
+            }
+          }
+        ]
+      },
+      "text": "オスカーは最後に二頭の首を抱いてから、あなたの手を取った。岸に戻ったとき、背後で中洲が崩れる音がした。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "done"
+        }
+      ]
+    },
+    {
+      "id": "t_return",
+      "action": "interact",
+      "target": "oskar",
+      "option": "return_all",
+      "label": "オスカーと馬と一緒に岸へ戻る",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "horses_safe"
+          },
+          {
+            "not": {
+              "flag": "done"
+            }
+          }
+        ]
+      },
+      "text": "オスカーと並んで綱を伝い、岸へ戻る。岸では二頭の栗毛が、湯気を上げて主人を待っていた。",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "done"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_greta",
+      "text": "渡し小屋の窓に、明かりがともっている。",
+      "when": {
+        "node": "bank"
+      },
+      "until": {
+        "flag": "across"
+      }
+    },
+    {
+      "id": "h_piers",
+      "text": "上流の礎石の上を、波が白く越えていく。石そのものは、少しも動いていない。",
+      "when": {
+        "all": [
+          {
+            "node": "bank"
+          },
+          {
+            "worldFact": "fact_weide_bridge_at_ford"
+          }
+        ]
+      },
+      "until": {
+        "flag": "across"
+      }
+    },
+    {
+      "id": "h_horses",
+      "text": "馬が首を振るたびに、水の下で留め具がガチャリと鳴る。",
+      "when": {
+        "all": [
+          {
+            "node": "sandbar"
+          },
+          {
+            "flag": "people_safe"
+          }
+        ]
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "horses_safe"
+          },
+          {
+            "flag": "done"
+          }
+        ]
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_all",
+      "when": {
+        "all": [
+          {
+            "flag": "done"
+          },
+          {
+            "flag": "horses_safe"
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "ハンナとルッツ",
+      "epilogue": "夜明けには水が引き始め、中洲に傾いた空の馬車が見えた。オスカーは馬車を引き揚げ、三日後にはまたリーフェンへの便を走らせた。母子はイネスの宿で一晩を過ごし、男の子はグレータの膝で眠った。",
+      "rewards": {
+        "xp": 50,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_flood_all_saved"
+        }
+      ]
+    },
+    {
+      "id": "r_people",
+      "when": {
+        "flag": "done"
+      },
+      "outcome": "success",
+      "title": "流された馬車",
+      "epilogue": "人は皆助かった。馬車と二頭の栗毛は、夜のうちに流された。オスカーはしばらく厩に座り込んでいたが、ひと月後、ウルリヒの組合から借りた新しい馬車で便を再開した。新しい馬には、まだ名前を付けていない。",
+      "rewards": {
+        "xp": 45,
+        "gold": 10,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_flood_coach_lost"
+        }
+      ]
+    },
+    {
+      "id": "r_swamped",
+      "when": {
+        "flag": "swamped"
+      },
+      "outcome": "partial",
+      "title": "沈んだ中洲",
+      "epilogue": "中洲は沈んだ。あなたは綱にしがみついて岸へ引き上げられた。下流の柳の枝に、オスカーと母子が掴まっているのが夜明けに見つかった。皆、命だけは助かった。",
+      "rewards": {
+        "xp": 20,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "岸の見物人",
+      "epilogue": "あなたは岸から見ていることしかできなかった。夜明けに、誰かが中洲の人々を助け出したと聞いた。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "長い夜",
+      "epilogue": "夜は長く、川はなかなか引かなかった。気づけば、夜が明けていた。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "流れの中で",
+      "epilogue": "気がつくと、柳の枝亭の暖炉の前にいた。下流の河原に打ち上げられていたのを、ネーレが見つけたのだという。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "誰もいない中洲",
+      "epilogue": "中洲にいるはずの人は、もういなかった。川だけが、唸り続けている。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 50,
+    "maxGold": 15
+  }
+}

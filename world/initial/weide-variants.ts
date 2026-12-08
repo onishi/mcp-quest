@@ -12,6 +12,8 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_weide_bridge_at_ford", rumors: ["橋は上流の浅瀬に架けるんですって。四十年前の橋と同じ場所じゃなくて、本当によかった"] },
     { when: "fact_weide_ferry_kept", rumors: ["橋の話、流れたの。グレータさんは今朝も渡しを出してたわ"] },
     { when: "fact_greta_left_ferry", rumors: ["グレータさん、渡しをやめちゃったの。舟は岸に上げたまま。……寂しいわね"] },
+    { when: "fact_weide_flood_all_saved", rumors: ["増水の夜に中洲から助けられた男の子、グレータさんの膝で眠ってたのよ"] },
+    { when: "fact_weide_flood_coach_lost", rumors: ["郵便馬車が流されたの。人が助かっただけでもよかったって、皆で言ってるわ"] },
   ],
   npc_ulrich: [
     {
@@ -28,6 +30,14 @@ export const npcVariants: Record<string, NpcVariant[]> = {
       when: "fact_greta_left_ferry",
       publicProfile: "元渡し守の老婆。四十年守った渡しをやめ、河原の小屋で綱ばかり撚っている。",
       rumors: ["渡しはもう出さないよ。橋が架かるんだろう"],
+    },
+  ],
+  npc_oskar: [
+    { when: "fact_weide_flood_all_saved", rumors: ["ハンナとルッツは、あの夜から水たまりも跨がなくなった。気持ちは分かる"] },
+    {
+      when: "fact_weide_flood_coach_lost",
+      manner: "陽気で声が大きいが、新しい馬の話になると少し黙る。",
+      rumors: ["新しい馬車は組合の借り物だ。馬の名前は……まだ決めてない"],
     },
   ],
   npc_nele: [

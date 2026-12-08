@@ -42,6 +42,7 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_seal_in_chapel", rumors: ["井戸の底から出た不思議な石、教会に置いてあるんですって"] },
     { when: "fact_highway_bandits_driven", rumors: ["街道の盗賊がいなくなって、行商人さんがまた泊まりに来るようになったの"] },
     { when: "fact_weide_road_open", rumors: ["ヴァイデの姉さんから手紙が届いたの。馬車便が戻って、半年ぶりよ"] },
+    { when: "fact_weide_flood_coach_lost", rumors: ["ヴァイデの郵便馬車、増水で流されたんですって。姉さんの手紙が、ひと月遅れて届いたわ"] },
     { when: "fact_harold_coin_returned", rumors: ["ゴルドさん、昔のお友達の銀貨を丘の遺跡に返しに行ったんですって"] },
     { when: "fact_mine_shaft_sealed", rumors: ["山羊を攫ってたの、ゴブリンじゃなくて大きな蜘蛛だったんですって。鉱山の穴は塞いだそうよ"] },
     { when: "fact_mine_nest_burned", rumors: ["鉱山の蜘蛛の巣は焼いたけど、穴はまだ開いてるんですって。ブランさんが渋い顔してたわ"] },

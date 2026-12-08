@@ -17,6 +17,7 @@ import escortWagon from "./scenarios/escort_wagon.json" with { type: "json" };
 import weideRoad from "./scenarios/weide_road.json" with { type: "json" };
 import weideLedger from "./scenarios/weide_ledger.json" with { type: "json" };
 import weideBridge from "./scenarios/weide_bridge.json" with { type: "json" };
+import weideFlood from "./scenarios/weide_flood.json" with { type: "json" };
 import type { WorldDef } from "./types.js";
 
 export * from "./types.js";
@@ -27,7 +28,7 @@ const lyingMerchantShared = {
   eligibility: { forbidsFacts: ["fact_kass_redeemed", "fact_kass_arrested", "fact_kass_exposed"] },
 };
 
-export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon, weideRoad, weideLedger, weideBridge];
+export const scenarioSources: unknown[] = [goblinVillage, missingHerbalist, lastDrink, glowingWell, lyingMerchantShared, silentBell, gordTrail, elenaForbidden, ruinsDoor, goblinAftermath, escortHerbs, escortPilgrim, escortWagon, weideRoad, weideLedger, weideBridge, weideFlood];
 
 // 地域ごとの差分をまとめる（場所・NPC の id は地域をまたいで重複しない）。
 const npcVariants = { ...riefenVariants.npcVariants, ...weideVariants.npcVariants };

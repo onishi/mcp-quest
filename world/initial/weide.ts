@@ -33,4 +33,6 @@ export const facts: FactDef[] = [
   { id: "fact_weide_bridge_at_ford", text: "ヴァイデ川の橋は、問屋通りの近くではなく、上流の柳の根の浅瀬に架けられることになった。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_weide_ferry_kept", text: "ヴァイデ川に橋を架ける話は見送られ、渡し守グレータの渡しが残った。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
+  { id: "fact_weide_flood_all_saved", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客、二頭の馬が、冒険者に助け出された。", visibility: "public", group: "weide_flood_fate" },
+  { id: "fact_weide_flood_coach_lost", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客は助け出されたが、馬車と二頭の馬は流された。", visibility: "public", group: "weide_flood_fate" },
 ];
