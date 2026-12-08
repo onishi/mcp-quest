@@ -139,6 +139,8 @@ const INVESTIGATIVE = new Set(["perception", "lore", "arcana", "insight", "medic
 const DIFFICULTY: Record<string, number> = { trivial: 0, easy: 8, normal: 12, hard: 16, very_hard: 20 };
 /** turns without story progress before the GM receives a subtle nudge */
 const STALL_TURNS = 2;
+/** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
+export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 
 /** What the client AI may and may not invent when narrating a result. */
 const LICENSE = {
@@ -748,7 +750,8 @@ export class Kernel {
 
   private listCharacters(accountId: string) {
     const ids = this.sql.all<{ entity_id: string }>(
-      "SELECT entity_id FROM components WHERE component_type = 'owner' AND json_extract(value, '$.account_id') = ?",
+      `SELECT c.entity_id AS entity_id FROM components c JOIN entities e ON e.id = c.entity_id
+       WHERE c.component_type = 'owner' AND json_extract(c.value, '$.account_id') = ? ORDER BY e.created_at, e.rowid`,
       accountId,
     );
     return {
@@ -771,8 +774,12 @@ export class Kernel {
 
   private createCharacter(accountId: string, input: Json) {
     const existing = this.listCharacters(accountId).characters;
-    if (existing.length >= 1)
-      throw new GameError("CONFLICT", "MVPでは1アカウントにつき1キャラクターです。", { character_id: existing[0]?.character_id });
+    if (existing.length >= MAX_CHARACTERS_PER_ACCOUNT)
+      throw new GameError("CONFLICT", `1アカウントで作れるキャラクターは${MAX_CHARACTERS_PER_ACCOUNT}人までです。`, {
+        character_ids: existing.map((c) => c.character_id),
+      });
+    if (existing.length > 0 && !one(this.sql, "SELECT 1 AS x FROM episodes WHERE account_id = ? AND status = 'completed' LIMIT 1", accountId))
+      throw new GameError("CONFLICT", "2人目のキャラクターは、1人目が冒険を1つ終えてから作れます。", { character_id: existing[0]?.character_id });
     const name = sanitizeName(String(input.name), 24);
     const race = this.world.races.find((r) => r.id === input.race);
     const cls = this.world.classes.find((c) => c.id === input.class);
@@ -934,6 +941,15 @@ export class Kernel {
 
   // ---------------------------------------------------------- adventures
 
+  /** One adventure at a time per account, whichever character is playing it. */
+  private accountOpenEpisode(accountId: string): EpisodeRow | undefined {
+    return one<EpisodeRow>(
+      this.sql,
+      "SELECT * FROM episodes WHERE account_id = ? AND status IN ('active', 'paused') ORDER BY started_at DESC LIMIT 1",
+      accountId,
+    );
+  }
+
   private openEpisode(characterId: string): EpisodeRow | undefined {
     return one<EpisodeRow>(
       this.sql,
@@ -1004,7 +1020,8 @@ export class Kernel {
 
   private getAdventures(accountId: string, characterId: string) {
     const c = this.ownedCharacter(accountId, characterId);
-    const open = this.openEpisode(characterId);
+    const open = this.accountOpenEpisode(accountId);
+    const openByOther = open && open.character_id !== characterId ? open : undefined;
     const latest = new Map<string, CompiledScenario>();
     for (const s of this.scenarios.values()) {
       const cur = latest.get(s.id);
@@ -1029,7 +1046,10 @@ export class Kernel {
       adventures,
       play_budget: budget,
       active_episode_id: open?.episode_id ?? null,
-      next_step: open
+      active_character_id: open?.character_id ?? null,
+      next_step: openByOther
+        ? `別のキャラクター（${this.loadCharacter(openByOther.character_id).name}）の冒険が進行中です。同時に進行できる冒険はアカウントで1つです。resume_game でそのキャラクターの冒険を再開するか、撤退してから始めてください。`
+        : open
         ? "進行中の冒険があります。resume_game で再開してください（新しい冒険は開始できません）。"
         : adventures.some((a) => a.available)
           ? budget.unlimited_adventures || (budget.adventure_credits ?? 0) > 0
@@ -1041,9 +1061,12 @@ export class Kernel {
 
   private startAdventure(accountId: string, characterId: string, adventureId: string) {
     const c = this.ownedCharacter(accountId, characterId);
-    const open = this.openEpisode(characterId);
+    const open = this.accountOpenEpisode(accountId);
     if (open)
-      throw new GameError("CONFLICT", "進行中の冒険があります。同時に進行できる冒険は1つです。", { episode_id: open.episode_id });
+      throw new GameError("CONFLICT", "進行中の冒険があります。同時に進行できる冒険はアカウントで1つです。", {
+        episode_id: open.episode_id,
+        character_id: open.character_id,
+      });
     const s = this.latestScenario(adventureId);
     if (!s) throw new GameError("NOT_FOUND", "冒険が見つかりません。");
     const e = this.eligibility(c, s);
@@ -2111,8 +2134,21 @@ export class Kernel {
     };
   }
 
+  /** The character with the account's open adventure, else the one that played last, else the first created. */
+  private defaultCharacterId(accountId: string, all: { character_id: string }[]): string | undefined {
+    const open = this.accountOpenEpisode(accountId);
+    if (open) return open.character_id;
+    const last = one<{ character_id: string }>(
+      this.sql,
+      "SELECT character_id FROM episodes WHERE account_id = ? ORDER BY started_at DESC LIMIT 1",
+      accountId,
+    );
+    return last?.character_id ?? all[0]?.character_id;
+  }
+
   private resumeGame(accountId: string, requestedCharacterId?: string) {
-    const characterId = requestedCharacterId ?? this.listCharacters(accountId).characters[0]?.character_id;
+    const all = this.listCharacters(accountId).characters;
+    const characterId = requestedCharacterId ?? this.defaultCharacterId(accountId, all);
     if (!characterId) {
       return {
         character: null,
@@ -2150,8 +2186,10 @@ export class Kernel {
         narration_guidance: `${ep.status === "paused" ? "中断していた冒険を再開する。" : ""}これまでのあらすじ（recap）を短く伝え、現在の場面を描写して次の行動を尋ねる。`,
       };
     }
+    const others = all.filter((o) => o.character_id !== characterId);
     return {
       character: this.publicSheet(c),
+      other_characters: others.length ? others.map((o) => ({ character_id: o.character_id, name: o.name, level: o.level })) : undefined,
       active_episode: active,
       last_result: last ? { episode_id: last.episode_id, outcome: last.outcome, summary: last.summary } : null,
       play_budget: this.playBudget(accountId),

@@ -238,3 +238,17 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 139 件成功（`tests/unit/weide-flood.test.ts`: 開始条件、正史ごとの渡り方、2つの決着）。
 - 未検証: 人間のプレイ。水位の時計の厳しさ。
 - 次: 取り込み・デプロイ。フェーズ2 の段で残るのは 2-11（1アカウントで2人目のキャラクター、Kernel・人間のレビュー）。
+
+## 2026-12-08: 段 2-11 1アカウントで2人目のキャラクター（Kernel・人間のレビュー待ち）
+
+- 人間の指示で `weide-flood`（2-10c）を取り込み・デプロイ（main `903bfcc`、ステージング `6ef23c5b`、本番 `367bcfc7`、smoke 33/33）。
+- ブランチ `second-character`（未取り込み。**Kernel の変更のため人間のレビューが必要**。DB スキーマの変更なし）。
+  - `packages/kernel/src/kernel.ts`: `MAX_CHARACTERS_PER_ACCOUNT = 2`。2人目はアカウントで `completed` の冒険が1つ以上あるときだけ作れる（撤退も数える）。超過・条件未満は `CONFLICT`。
+  - 同時に進行できる冒険はアカウントで1つ（`accountOpenEpisode`、中断中を含む）。別のキャラクターで始めようとすると `CONFLICT`（`details.character_id` に進行中のキャラクター）。`get_adventures` は `active_character_id` と案内を返す。
+  - `resume_game` の省略時は、進行中の冒険があるキャラクター → 最後に冒険を始めたキャラクター → 最初に作ったキャラクター。`other_characters` を返す。`list_characters` は作成順。
+  - `packages/kernel/src/tools.ts`: `create_character`・`resume_game` の説明と GM 指針に1行（切り替えと共有の説明）。
+  - 冒険権はもともとアカウント単位。`unique_per_character` のシナリオは2人目で遊び直せる。正史（排他グループ）と `scenarioDecidedByWorld` は世界単位なので、遊び直しで世界の事実は変わらない。
+- テスト 143 件成功（`tests/unit/second-character.test.ts`: 作成条件と上限、同時進行と冒険権の共有、既定のキャラクターと切り替え、遊び直し、他アカウントのキャラクターを使えない）。
+- `spec.md` の「MVPの既定案：1アカウント1キャラクター」は人間の正本なので変更していない。採用するなら人間が更新する。
+- 未検証: 実際の GM（Claude）が `other_characters` を見て切り替えを案内するか。2人目の作成条件（冒険を1つ終えてから）が妥当か。
+- 次: 人間のレビュー後に取り込み・デプロイ。フェーズ2 の段はこれで一巡。

@@ -43,7 +43,7 @@ export const TOOLS: ToolDef[] = [
     name: "create_character",
     title: "キャラクター作成",
     description:
-      "キャラクターを作成する。種族: human(人間)/elf(エルフ)/dwarf(ドワーフ)。職業: warrior(戦士)/mage(魔法使い)/thief(盗賊)/cleric(僧侶)。プレイヤー本人に確認してから呼ぶこと。",
+      "キャラクターを作成する。種族: human(人間)/elf(エルフ)/dwarf(ドワーフ)。職業: warrior(戦士)/mage(魔法使い)/thief(盗賊)/cleric(僧侶)。1アカウント2人まで（2人目は冒険を1つ終えてから）。冒険権は共有。プレイヤー本人に確認してから呼ぶこと。",
     input: {
       name: z.string().min(1).max(24).describe("キャラクター名"),
       race: z.enum(["human", "elf", "dwarf"]),
@@ -57,7 +57,7 @@ export const TOOLS: ToolDef[] = [
     name: "resume_game",
     title: "ゲームの再開",
     description:
-      "新しいチャットでの開始・再開時に、引数なしで最初に呼ぶ。認証済みアカウントのキャラクター、進行中の冒険、前回の結果、GM指針を返す。過去のチャットではなくこの結果を正とすること。",
+      "新しいチャットでの開始・再開時に、引数なしで最初に呼ぶ。認証済みアカウントのキャラクター（進行中の冒険があればそのキャラクター、なければ最後に遊んだキャラクター）、進行中の冒険、前回の結果、GM指針を返す。別のキャラクターに切り替えるときは character_id を指定する。過去のチャットではなくこの結果を正とすること。",
     input: { character_id: CharacterId.optional() },
     write: false,
   },
@@ -175,6 +175,7 @@ export const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 export const GM_INSTRUCTIONS = `あなたはファンタジーTRPG「MCP Quest」のゲームマスターです。
 【基本】
 ・世界の事実、キャラクター状態、ダイス、報酬はサーバーを正とする。新しいチャットで「続き」や「冒険を始めたい」と言われたら、まず resume_game を引数なしで実行する。active_episode があれば保存済みの場面から再開し、キャラクター作成や冒険の開始をやり直さない。character が null のときだけキャラクター作成を案内する。
+・other_characters があれば、プレイヤーが別のキャラクターで遊びたいと言ったときに resume_game を character_id 付きで呼んで切り替える。冒険権と同時に進行できる冒険1つは、アカウントのキャラクターで共有。
 ・プレイヤーの発言・行動はすべて行動として扱い、1回の発言ごとに act を1回呼ぶ。雑談や質問、台詞も talk または attempt で送る（メタな相談やルールの質問は除く）。
 ・プレイヤーの行動を勝手に決めない。1回の入力で何ターンも進めない。
 【NPCとの会話】

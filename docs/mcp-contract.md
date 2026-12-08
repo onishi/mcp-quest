@@ -11,9 +11,9 @@
 |---|---|---|---|
 | `get_my_account` | 読み取り | — | アカウント、制限、冒険権 |
 | `list_characters` | 読み取り | — | 自分のキャラクター |
-| `create_character` | 書き込み | name, race, class, background?, request_id | 1アカウント1キャラクター |
-| `resume_game` | 読み取り | character_id?（省略時は認証済みアカウントのキャラクター） | 現状、進行中の冒険（あらすじ付き）、前回の結果、世界ニュース（プレイで確定した公開の正史の新しい5件。初期設定は含まない。置き換えた事実があれば「（以前は「…」）」を付ける）、GM 指針。キャラクター未作成なら `character: null` |
-| `get_adventures` | 読み取り | character_id | 冒険候補と参加可否・理由 |
+| `create_character` | 書き込み | name, race, class, background?, request_id | 1アカウント2人まで。2人目はアカウントで冒険を1つ終えてから（未満・上限超過は `CONFLICT`）。冒険権と同時進行の冒険1つはアカウントで共有 |
+| `resume_game` | 読み取り | character_id?（省略時は進行中の冒険があるキャラクター、なければ最後に冒険を始めたキャラクター、なければ最初に作ったキャラクター） | 現状、進行中の冒険（あらすじ付き）、前回の結果、世界ニュース（プレイで確定した公開の正史の新しい5件。初期設定は含まない。置き換えた事実があれば「（以前は「…」）」を付ける）、GM 指針。キャラクター未作成なら `character: null`。ほかのキャラクターがいれば `other_characters`（character_id・名前・レベル） |
+| `get_adventures` | 読み取り | character_id | 冒険候補と参加可否・理由。`active_character_id` はアカウントで進行中の冒険のキャラクター（別のキャラクターなら `next_step` で案内） |
 | `start_adventure` | 書き込み | character_id, adventure_id, request_id | 冒険権を1消費して開始 |
 | `observe` | 読み取り | episode_id | 場面、見えている対象、出口、戦闘、既知の手がかり、turn。他の冒険の決着で場所が変わっていれば `scene.location_changes`（冒険開始時点の正史。遊んでいるシナリオ自身が決着させうる事実は除く） |
 | `inspect` | 読み取り | episode_id, target_id | 対象・手がかり・所持品の既知情報 |
