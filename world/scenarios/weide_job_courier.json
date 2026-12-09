@@ -1,0 +1,621 @@
+{
+  "id": "weide_job_courier",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "護衛依頼: 夕暮れの早馬",
+  "kind": "mixed",
+  "difficulty": 1,
+  "targetTurns": 9,
+  "maxTurns": 16,
+  "region": "weide",
+  "hook": "ロッテが、封蝋の押された革袋を受付台に置いた。「急ぎの護衛です。伝令のハンスさんを、湿原沿いの街道から西の宿駅まで。日が落ちると湿原に鬼火が出て、馬が怯えて進まなくなるんです。宿駅の夜便に間に合えば、報酬は満額」",
+  "publicSummary": "ヴァイデの定型の護衛依頼（何度でも受けられる）。急ぎの書状を運ぶ伝令を、鬼火の出る湿原沿いの街道から西の宿駅まで送り届ける。",
+  "gmNotes": "定型の護衛依頼（繰り返し可）。世界の事実は変えない。依頼人を目的地まで送り届ける。道中の障害は、戦う・話す・工夫する・避けるのどれでも越えられる。遅れ（時計）が満ちると、依頼人は約束の刻限に間に合わない。障害は湿原の迷いの鬼火。正体を見破る・光や祈りで払う・土手道へ回る・戦うで越えられる。ヴァイデ支部の受付係ロッテ（このシナリオだけの人物）が依頼を出す。",
+  "tags": [
+    "template",
+    "escort",
+    "repeatable",
+    "weide"
+  ],
+  "uniqueness": "repeatable",
+  "objectives": [
+    {
+      "id": "o_deliver",
+      "text": "伝令のハンスを西の宿駅まで送り届ける",
+      "required": true,
+      "doneWhen": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "initialNode": "guild",
+  "nodes": [
+    {
+      "id": "guild",
+      "name": "冒険者ギルド ヴァイデ支部",
+      "location": "loc_weide_guild",
+      "description": "三枚の掲示板の前で、受付係のロッテが依頼書を一枚はがして差し出した。その横で、革袋を斜めに掛けた若い伝令が、鹿毛の馬の手綱を握って足踏みしている。",
+      "targets": [
+        {
+          "id": "clerk",
+          "name": "受付係ロッテ",
+          "kind": "npc",
+          "description": "ヴァイデ支部の受付係。眼鏡を押し上げながら、三枚の掲示板の依頼書を手早く仕分けている。"
+        },
+        {
+          "id": "client",
+          "name": "伝令のハンス",
+          "kind": "npc",
+          "description": "革袋を斜めに掛けた若い伝令。鹿毛の馬の手綱を握り、落ち着きなく足踏みしている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "road",
+          "label": "ハンスと西の街道へ出る"
+        }
+      ]
+    },
+    {
+      "id": "road",
+      "name": "湿原沿いの街道",
+      "location": "loc_highway",
+      "description": "ヴァイデから西へ延びる街道。右手には葦の湿原が広がり、夕日が水たまりを赤く染めている。蛙の声がだんだん大きくなる。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "伝令のハンス",
+          "kind": "npc",
+          "description": "馬の首を叩いてなだめながら、西の空の色を何度も確かめている。"
+        },
+        {
+          "id": "sign",
+          "name": "古い里程標",
+          "kind": "feature",
+          "description": "街道脇に立つ石の里程標。西の宿駅までの距離と、もう一本の道が刻まれている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "obstacle",
+          "label": "先へ進む"
+        },
+        {
+          "to": "guild",
+          "label": "宿場へ引き返す"
+        }
+      ]
+    },
+    {
+      "id": "obstacle",
+      "name": "湿原の真ん中",
+      "location": "loc_highway",
+      "description": "街道が湿原の中央を突っ切るあたり。日が沈むと、葦の上に青白い光がいくつも灯った。光はゆらゆらと揺れながら、道の先へ先へと誘うように並ぶ。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "client",
+          "name": "伝令のハンス",
+          "kind": "npc",
+          "description": "怯えて後ずさる馬の手綱を必死に引いている。顔が青い。"
+        },
+        {
+          "id": "threat",
+          "name": "湿原の鬼火",
+          "kind": "feature",
+          "description": "葦の上を漂う青白い光。見つめていると、道がどちらか分からなくなってくる。",
+          "visibleWhen": {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "all": [
+                    {
+                      "defeated": "wisp_a"
+                    },
+                    {
+                      "defeated": "wisp_b"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "wisp_a",
+          "name": "迷いの鬼火",
+          "kind": "enemy",
+          "description": "道の真上を漂う、ひときわ明るい光。"
+        },
+        {
+          "id": "wisp_b",
+          "name": "迷いの鬼火",
+          "kind": "enemy",
+          "description": "葦の陰でまたたく、小さく冷たい光。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "destination",
+          "label": "西の宿駅へ急ぐ",
+          "requires": {
+            "any": [
+              {
+                "flag": "way_clear"
+              },
+              {
+                "all": [
+                  {
+                    "defeated": "wisp_a"
+                  },
+                  {
+                    "defeated": "wisp_b"
+                  }
+                ]
+              }
+            ]
+          },
+          "lockedText": "鬼火が道の上を漂い、馬が棹立ちになって進まない。このままでは湿原に迷い込む。"
+        },
+        {
+          "to": "road",
+          "label": "来た道を戻る"
+        }
+      ]
+    },
+    {
+      "id": "destination",
+      "name": "西の宿駅",
+      "location": "loc_highway",
+      "description": "街道沿いの石造りの宿駅。軒先のランタンの下で、夜便の馬車が出発の支度をしている。",
+      "targets": [
+        {
+          "id": "client",
+          "name": "伝令のハンス",
+          "kind": "npc",
+          "description": "宿駅の柵に馬をつなぎ、革袋を胸に抱えて大きく息をついた。"
+        }
+      ],
+      "exits": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_tip",
+      "text": "ロッテによれば、湿原の鬼火は沼の気が燃えているだけのことも多い。光を見つめず、足もとの轍だけを見て進めば惑わされにくい。"
+    },
+    {
+      "id": "c_sign",
+      "text": "湿原の外側を回る古い土手道がある。遠回りだが、湿原の真ん中は通らない。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "delay",
+      "name": "遅れ",
+      "max": 5,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "西の空から、最後の夕焼けが消えた。遠くで、宿駅の夜便の出発を告げる鈴が鳴った。"
+        },
+        {
+          "op": "set_flag",
+          "id": "late"
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "wisp_a",
+      "name": "迷いの鬼火",
+      "monster": "forest_wisp"
+    },
+    {
+      "id": "wisp_b",
+      "name": "迷いの鬼火",
+      "monster": "forest_wisp"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_clerk",
+      "action": "talk",
+      "target": "clerk",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「湿原の鬼火は、たいてい沼の気が燃えているだけです。見つめないこと。轍だけ見て進めば迷いません」ロッテは眼鏡を拭きながら言った。「……たいてい、ですけど」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_tip"
+        }
+      ]
+    },
+    {
+      "id": "t_client",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「この書状、宿駅の夜便に乗せないと王都に三日遅れるんです」ハンスは革袋を叩いた。「中身は知りません。知らないのが伝令の仕事なので」"
+    },
+    {
+      "id": "t_client_road",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "road"
+      ],
+      "once": true,
+      "text": "「こいつ、栗っていうんです。足は速いけど臆病で」ハンスは馬の首を撫でた。「去年、鬼火に驚いて湿原に落ちかけて。それ以来、夕方は駄目なんですよ」"
+    },
+    {
+      "id": "t_sign",
+      "action": "investigate",
+      "target": "sign",
+      "once": true,
+      "text": "里程標の裏に、古い字で『土手道　湿原を避く』と刻まれていた。目を凝らすと、湿原の外側を回る土手が遠くに見える。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_sign"
+        }
+      ]
+    },
+    {
+      "id": "t_talk_down",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "gmHint": "鬼火の正体を見抜いて馬を落ち着かせる・灯火や祈りで光を払う・馬の目を覆って轍だけ見て進む",
+      "accepts": [
+        {
+          "skill": "arcana",
+          "difficulty": 12
+        },
+        {
+          "skill": "insight",
+          "difficulty": 12
+        },
+        {
+          "skill": "medicine",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "青白い光はふっと揺らいで、一つ、また一つと葦の間に沈んでいった。馬が鼻を鳴らし、落ち着きを取り戻す。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "鬼火はかえって数を増やしたように見えた。馬がいななき、ハンスが手綱ごと引きずられかける。"
+    },
+    {
+      "id": "t_detour",
+      "action": "attempt",
+      "target": "threat",
+      "when": {
+        "all": [
+          {
+            "clue": "c_sign"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "里程標の土手道へ回る・湿原の外側の土手伝いに進む",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 10
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 11
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 11
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        },
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "successText": "土手道は草ぼうぼうだったが、湿原の外側を確かに回っていた。振り返ると、青白い光は湿原の真ん中に取り残されていた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "土手の一部が崩れていて、馬を引いて下りるのに手間取った。日はどんどん暮れていく。"
+    },
+    {
+      "id": "t_fight",
+      "action": "interact",
+      "target": "threat",
+      "option": "fight",
+      "label": "武器を構えて光に斬りかかる",
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "way_clear"
+            },
+            {
+              "combat": true
+            }
+          ]
+        }
+      },
+      "text": "武器を抜いて踏み込むと、二つの鬼火がすうっと寄ってきて、冷たい火花を散らした。",
+      "effects": [
+        {
+          "op": "start_combat",
+          "enemies": [
+            "wisp_a",
+            "wisp_b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t_arrive",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "flag": "late"
+        }
+      },
+      "text": "宿駅に滑り込むと、夜便の御者が「待ってたぞ！」と手を振った。ハンスは革袋を渡し、膝に手をついて笑った。「間に合った……。栗、よくやった。あなたも」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    },
+    {
+      "id": "t_arrive_late",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "destination"
+      ],
+      "once": true,
+      "when": {
+        "flag": "late"
+      },
+      "text": "宿駅に着いたとき、夜便の馬車はもう出たあとだった。ハンスはしばらく黙っていたが、やがて革袋を握り直した。「明日の朝便で行きます。書状は無事なんだ、それで十分です」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "arrived"
+        }
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_go",
+      "text": "ハンスが、窓の外の西日の傾きを何度も確かめている。",
+      "when": {
+        "node": "guild"
+      },
+      "until": {
+        "node": "road"
+      }
+    },
+    {
+      "id": "h_obs",
+      "text": "馬の栗が、光を見ないように首を振っている。目を覆ってやれば落ち着くかもしれない。",
+      "when": {
+        "node": "obstacle"
+      },
+      "until": {
+        "any": [
+          {
+            "flag": "way_clear"
+          },
+          {
+            "all": [
+              {
+                "defeated": "wisp_a"
+              },
+              {
+                "defeated": "wisp_b"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "h_arrive",
+      "text": "依頼人が、ほっとしたように息をついた。目的地に着いたのだ。",
+      "when": {
+        "node": "destination"
+      },
+      "until": {
+        "flag": "arrived"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_on_time",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "not": {
+              "flag": "late"
+            }
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "無事に到着",
+      "epilogue": "書状は夜便に乗り、予定どおり王都に届いたという。ギルドの掲示板には、また新しい護衛の依頼が貼られている。",
+      "rewards": {
+        "xp": 25,
+        "gold": 15,
+        "items": []
+      }
+    },
+    {
+      "id": "r_late",
+      "when": {
+        "all": [
+          {
+            "flag": "arrived"
+          },
+          {
+            "flag": "late"
+          }
+        ]
+      },
+      "outcome": "partial",
+      "title": "遅れての到着",
+      "epilogue": "書状は一日遅れで王都に届いた。報酬は少し減ったが、ロッテは「伝令が無事なら、次があります」と淡々と言った。",
+      "rewards": {
+        "xp": 15,
+        "gold": 8,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "依頼の返上",
+      "epilogue": "あなたは依頼を返上した。ロッテは眉ひとつ動かさず、依頼書を掲示板の元の位置に貼り直した。",
+      "rewards": {
+        "xp": 0,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "日暮れ",
+      "epilogue": "日が暮れ、旅はそこで打ち切りになった。依頼人は礼を言いつつも、残りの道は明日、別の者に頼むと言った。",
+      "rewards": {
+        "xp": 5,
+        "gold": 3,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "護衛失格",
+      "epilogue": "気がつくと、あなたは馬の背に括りつけられていた。ハンスが栗を引いて、湿原を抜けてくれたらしい。立場があべこべだ。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 25,
+    "maxGold": 15
+  },
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [
+      "fact_weide_road_open"
+    ],
+    "forbidsFacts": []
+  }
+}
