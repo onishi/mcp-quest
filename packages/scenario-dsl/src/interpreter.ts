@@ -153,12 +153,14 @@ export function applyEffects(s: CompiledScenario, st: EpisodeState, host: Host, 
         }
         break;
       case "start_combat":
-        st.combat.active = true;
         for (const id of e.enemies) {
           if (st.defeated.includes(id) || st.combat.enemies[id]) continue;
           st.combat.enemies[id] = host.spawnEnemy(id);
           out.combatStarted.push(id);
         }
+        // Enemies already defeated stay defeated: with nobody left, there is no fight
+        // (a combat with no enemies would offer attack with no targets and never end).
+        if (Object.keys(st.combat.enemies).length) st.combat.active = true;
         break;
       case "end_combat":
         st.combat = { active: false, enemies: {} };
