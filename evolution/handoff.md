@@ -319,3 +319,14 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - ローカル確認: `wrangler dev`（2つの設定）で `/__scheduled` を2回実行。1回目 `snapshot 2026-12-08 done`、2回目 `0 done`。evolution の `/` は 404。
 - 未実施: evolution Worker のデプロイ（ステージング・本番とも）。コンソールに日次の結果を出す表示。
 - 次: レビュー後に取り込み。デプロイは game → evolution の順（`docs/operations.md`「日次処理」）。その次は 3-2（定型の世界報告）。
+
+## 2026-12-10: 3-1 のデプロイと 3-2 定型の世界報告
+
+- 人間の指示で `daily-runs`（3-1）を取り込み・デプロイ。main `c67a2e7`。game: ステージング `e90156c2`・本番 `e7bdaf2f`。evolution（初回）: ステージング `17739fd4`・本番 `e1f881f6`（Cron `0 19 * * *`、`GAME` → `mcp-quest-game(-production)#DailyGate`）。smoke 33/33（両方）。evolution の workers.dev は 404。
+- 最初の Cron 実行は 2026-12-11 04:00 JST。デプロイ先での実行結果はまだ確認していない（evolution のログか、3-2 取り込み後の `/console/daily` で確認する）。
+- ブランチ `daily-report`（未取り込み。**Kernel の変更のため人間のレビュー**。マイグレーションなし）。判断は設計 §9。
+  - Kernel `dailyReport(day)`: その世界日に確定した公開の正史（初期設定を除く）を確定順に、置き換えた以前の事実と根拠イベント ID つきで。同じ日に置き換えられた事実は「以前は」にだけ出す。素材なしは「静かな一日だった。」。完了済みは最初の結果を返す（のちの正史の変化で書き換えない）。`DAILY_JOBS = ["snapshot", "report"]`、未処理日は両方が完了するまで残る。
+  - game: World DO `dailyReport`、`DailyGate.report`。運営コンソールに「日次処理」（`/console/daily`、最新30件、要約と失敗理由をエスケープして表示）。
+  - evolution: `runDaily` が日ごとに snapshot → report。
+- テスト 161 件成功（`tests/unit/daily-runs.test.ts` に報告の中身・秘密とプレイヤー名が入らない・静かな日・最初の報告が残る・両方の完了まで未処理、`tests/security/console-pages.test.ts` に日次処理の画面）。ローカルで2つの Worker を起動し Cron を2回（1回目 `snapshot/report 2026-12-09 done quiet`、2回目 `0 done`）。
+- 次: レビュー後に取り込み・デプロイ（game → evolution）。その後 3-3（公開ページ。§7-1 に従い事実の本文だけ。leaks テストと smoke の範囲を変える）。

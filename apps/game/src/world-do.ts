@@ -125,6 +125,10 @@ export class WorldDO extends DurableObject<Env> {
     return this.wrap(() => this.kernel.dailySnapshot(day));
   }
 
+  dailyReport(day: string) {
+    return this.wrap(() => this.kernel.dailyReport(day));
+  }
+
   // Public read model (no private data)
   publicSnapshot() {
     return this.wrap(() => this.kernel.publicSnapshot());

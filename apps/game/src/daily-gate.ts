@@ -21,4 +21,10 @@ export class DailyGate extends WorkerEntrypoint<Env> {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
     return worldStub(this.env).dailySnapshot(day);
   }
+
+  /** The fixed-form world report of one finished world day (3-2). Idempotent like the snapshot. */
+  report(day: string) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    return worldStub(this.env).dailyReport(day);
+  }
 }

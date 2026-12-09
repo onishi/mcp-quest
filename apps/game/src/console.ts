@@ -64,6 +64,18 @@ type Section = {
 
 const FACT_STATUS: Record<string, string> = { established: "確定（現在）", superseded: "置き換え済み（歴史）", personal: "個人の歴史（正史と別の結末）" };
 const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
+const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）" };
+function dailySummary(job: string, raw: string | null): string {
+  if (!raw) return "";
+  try {
+    const r = JSON.parse(raw) as Record<string, any>;
+    if (job === "snapshot") return `イベント ${r.events}（公開 ${r.public_events}）・確定した公開の事実 ${r.public_facts_established}`;
+    if (job === "report") return String(r.text ?? "");
+  } catch {
+    // fall through
+  }
+  return raw.slice(0, 200);
+}
 const fmt = (v: number | null, unit = "") => (v === null ? "—" : `${v}${unit}`);
 
 function summaryTiles(m: PlaySummary): string {
@@ -164,6 +176,14 @@ const SECTIONS: Section[] = [
     headers: ["作成", "表示名", "ID", "役割", "状態", "信頼度", "冒険権"],
     rows: (s) =>
       s.accounts.map((a) => [time(a.created_at), `<a href="/console/accounts/${encodeURIComponent(String(a.account_id))}">${cell(a.display_name)}</a>`, `<span class="mono">${cell(a.account_id)}</span>`, cell(a.role), badge(a.status), cell(a.trust_level), cell(a.credits)]),
+  },
+  {
+    id: "daily",
+    title: "日次処理",
+    count: (s) => `最新 ${s.daily_runs.length} 件（evolution の Cron、JST 04:00）`,
+    headers: ["世界日", "処理", "状態", "完了", "内容"],
+    rows: (s) =>
+      s.daily_runs.map((r) => [cell(r.world_day), cell(DAILY_JOB_LABELS[r.job] ?? r.job), badge(r.status), time(r.finished_at), cell(r.error ?? dailySummary(r.job, r.result))]),
   },
   {
     id: "feature-requests",

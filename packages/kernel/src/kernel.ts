@@ -153,6 +153,8 @@ export function parseEpisodeState(raw: string): EpisodeState {
 
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
+/** Daily jobs run for each finished world day, in this order (phase 3). */
+export const DAILY_JOBS = ["snapshot", "report"] as const;
 
 /** What the client AI may and may not invent when narrating a result. */
 const LICENSE = {
@@ -457,7 +459,7 @@ export class Kernel {
   }
 
   /**
-   * Finished world days that have no completed daily snapshot yet, oldest
+   * Finished world days where some daily job (DAILY_JOBS) is not completed yet, oldest
    * first, within the last `maxDays` days (and not before the first event).
    * Phase 3, 3-1: called only by the evolution Worker through the game's
    * DailyGate entrypoint.
@@ -468,7 +470,12 @@ export class Kernel {
     const windowStart = addDays(today, -maxDays);
     const done = new Set(
       this.sql
-        .all<{ world_day: string }>("SELECT world_day FROM daily_runs WHERE job = 'snapshot' AND status = 'completed' AND world_day >= ?", windowStart)
+        .all<{ world_day: string }>(`SELECT world_day FROM daily_runs WHERE status = 'completed' AND world_day >= ? AND job IN (${DAILY_JOBS.map(() => "?").join(",")})
+           GROUP BY world_day HAVING COUNT(DISTINCT job) = ?`,
+          windowStart,
+          ...DAILY_JOBS,
+          DAILY_JOBS.length,
+        )
         .map((r) => r.world_day),
     );
     const days: string[] = [];
@@ -517,6 +524,61 @@ export class Kernel {
         day,
         result.input.from_seq,
         result.input.to_seq,
+        JSON.stringify(result),
+        nowIso,
+        nowIso,
+      );
+      return { ...result, replayed: false };
+    });
+  }
+
+  /**
+   * The fixed-form world report of one finished world day (phase 3, 3-2; no
+   * LLM). Lists the public canon established that day (texts from the world
+   * definition, never player text or names), each with what it replaced and
+   * its source event ids. A day without any is a quiet day: nothing is made
+   * up (spec §9.1). Idempotent like the snapshot: the first result stays.
+   */
+  dailyReport(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be reported");
+    const runId = `${this.world.id}:${day}:report`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    return this.sql.transaction(() => {
+      const ofDay = this.sql
+        .all<{ id: string; text: string; source_event_ids: string; established_at: string; superseded_by: string | null }>(
+          "SELECT id, text, source_event_ids, established_at, superseded_by FROM facts WHERE visibility = 'public' AND status IN ('established', 'superseded') ORDER BY established_at, rowid",
+        )
+        .filter((f) => !this.initialFacts.has(f.id) && worldDay(new Date(f.established_at)) === day);
+      const ids = new Set(ofDay.map((f) => f.id));
+      // A fact replaced the same day appears once, as "previously" of the one that replaced it.
+      const items = ofDay
+        .filter((f) => !(f.superseded_by && ids.has(f.superseded_by)))
+        .map((f) => ({
+          fact_id: f.id,
+          text: f.text,
+          replaced: this.sql
+            .all<{ text: string }>("SELECT text FROM facts WHERE superseded_by = ? AND visibility = 'public' ORDER BY rowid", f.id)
+            .map((r) => r.text),
+          source_event_ids: JSON.parse(f.source_event_ids || "[]") as string[],
+        }));
+      const lines = items.map((i) => `・${i.text}${i.replaced.length ? `（以前は「${i.replaced.join("」「")}」）` : ""}`);
+      const result = {
+        run_id: runId,
+        world_day: day,
+        job: "report",
+        quiet: items.length === 0,
+        items,
+        text: items.length ? lines.join("\n") : "静かな一日だった。",
+      };
+      const nowIso = this.iso();
+      this.sql.run(
+        `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+         VALUES (?, ?, 'report', 'completed', NULL, NULL, ?, NULL, ?, ?)
+         ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+        runId,
+        day,
         JSON.stringify(result),
         nowIso,
         nowIso,
@@ -587,6 +649,10 @@ export class Kernel {
          FROM accounts a LEFT JOIN adventure_credits c ON c.account_id = a.account_id ORDER BY a.created_at DESC`,
       ),
       feature_requests: this.featureRequests(30),
+      daily_runs: this.sql
+        .all<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>(
+          "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 30",
+        ),
       audit: this.auditLog(30),
       plays: this.playTimelines(limits.plays ?? 200),
     };

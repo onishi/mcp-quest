@@ -49,6 +49,7 @@ export interface WorldApi {
   >;
   dailyPendingDays(): Promise<RpcResult<string[]>>;
   dailySnapshot(day: string): Promise<RpcResult<DailySnapshot>>;
+  dailyReport(day: string): Promise<RpcResult<DailyReport>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
 }
@@ -65,6 +66,17 @@ export interface DailySnapshot {
   replayed: boolean;
 }
 
+/** The fixed-form world report of one day: public canon texts from the world definition only. */
+export interface DailyReport {
+  run_id: string;
+  world_day: string;
+  job: "report";
+  quiet: boolean;
+  items: Array<{ fact_id: string; text: string; replaced: string[]; source_event_ids: string[] }>;
+  text: string;
+  replayed: boolean;
+}
+
 type Row = Record<string, string | number | null>;
 export interface ConsoleSnapshot {
   world: { id: string; name: string; day: string; kernel_version: string };
@@ -75,6 +87,7 @@ export interface ConsoleSnapshot {
   events: Row[];
   accounts: Row[];
   feature_requests: Row[];
+  daily_runs: Array<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>;
   audit: Row[];
   plays: PlayTimeline[];
 }

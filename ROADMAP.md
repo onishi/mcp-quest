@@ -87,8 +87,9 @@
 
 | 段 | 内容 | 状態 |
 |---|---|---|
-| 3-1 | 日次の器（LLM なし）: `apps/evolution`（Cron JST 04:00）→ game の `DailyGate`（service binding の入口）→ World DO の `daily_runs`（マイグレーション 3）。終わった世界日のスナップショット、未処理日の検出（最大7日）、再実行で重複なし。`check:llm-free` に「game に Cron を置かない」「evolution は DailyGate 経由だけ」を追加 | 🟡 ブランチ `daily-runs`（インフラ・Kernel。人間のレビュー。evolution Worker は未デプロイ） |
-| 3-2〜3-6 | 定型の世界報告 / 公開ページ / 冒険録 / LLM ゲートウェイ / 新聞の編集 | ⬜ |
+| 3-1 | 日次の器（LLM なし）: `apps/evolution`（Cron JST 04:00）→ game の `DailyGate`（service binding の入口）→ World DO の `daily_runs`（マイグレーション 3）。終わった世界日のスナップショット、未処理日の検出（最大7日）、再実行で重複なし。`check:llm-free` に「game に Cron を置かない」「evolution は DailyGate 経由だけ」を追加 | ✅ 本番反映（2026-12-10、game ステージング `e90156c2`・本番 `e7bdaf2f`、evolution ステージング `17739fd4`・本番 `e1f881f6`、smoke 33/33）。最初の Cron は 2026-12-11 04:00 JST、実行の確認は未 |
+| 3-2 | 定型の世界報告（LLM なし）: 終わった世界日ごとに、その日に確定した公開の正史の本文（置き換えた以前の事実と根拠イベント ID つき）。素材がない日は「静かな一日だった。」。運営コンソール `/console/daily` に日次処理の一覧 | 🟡 ブランチ `daily-report`（Kernel。人間のレビュー） |
+| 3-3〜3-6 | 公開ページ / 冒険録 / LLM ゲートウェイ / 新聞の編集 | ⬜ |
 
 ## 環境
 

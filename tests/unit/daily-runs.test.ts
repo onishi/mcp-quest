@@ -27,6 +27,7 @@ function gateFor(kernel: any, failDay?: string): DailyGateApi {
       if (day === failDay) throw new Error("boom");
       return kernel.dailySnapshot(day);
     }),
+    report: (day: string) => wrap(() => kernel.dailyReport(day)),
   };
 }
 
@@ -46,9 +47,13 @@ describe("daily runs (phase 3, 3-1)", () => {
     expect(first.done.map((d) => d.day)).toEqual(["2026-12-10", "2026-12-11", "2026-12-12"]);
     expect(first.done[0]).toMatchObject({ replayed: false, events: 1 });
     expect(first.done[1]).toMatchObject({ events: 0 });
-    const rows = () => kernel.sql.all<any>("SELECT run_id, status, result FROM daily_runs ORDER BY world_day");
+    const rows = () => kernel.sql.all<any>("SELECT run_id, status, result FROM daily_runs ORDER BY world_day, job DESC");
     const before = JSON.stringify(rows());
-    expect(rows().map((r) => r.run_id)).toEqual(["eldia:2026-12-10:snapshot", "eldia:2026-12-11:snapshot", "eldia:2026-12-12:snapshot"].map((id) => id.replace("eldia", kernel.world.id)));
+    const w = kernel.world.id;
+    expect(rows().map((r) => r.run_id)).toEqual(
+      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:report`]),
+    );
+    expect(first.done.every((d) => d.quiet)).toBe(true);
 
     // Rerun (cron retried, or an operator ran it again): nothing pending, nothing written.
     expect(kernel.dailyPendingDays()).toEqual([]);
@@ -122,5 +127,42 @@ describe("daily runs (phase 3, 3-1)", () => {
     await runDaily(gateFor(kernel), () => {});
     expect(JSON.stringify(kernel.playBudget(acc))).toBe(budget);
     expect((kernel.call(acc, "observe", { episode_id: ep.episode_id }) as any).turn).toBe(ep.turn);
+  });
+
+  it("reports the public canon of the day in fixed form, with what it replaced, and a quiet day as quiet", async () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    const acc = newPlayer(kernel, "秘密の表示名");
+    kernel.call(acc, "create_character", { name: "秘密のキャラ名", race: "human", class: "warrior", request_id: rid() });
+    // Write the facts table the way an ending does (the endings themselves are covered by the scenario tests).
+    const ts = now.toISOString();
+    kernel.sql.run("INSERT OR REPLACE INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES ('fact_highway_bandits_driven', '街道で行商人を脅していた盗賊の一味が追い払われた。', 'established', 'public', '[\"evt_1\"]', ?)", ts);
+    kernel.sql.run("INSERT OR REPLACE INTO facts (id, text, status, visibility, source_event_ids, established_at, superseded_by) VALUES ('fact_highway_bandits', '街道には、行商人から金を巻き上げる盗賊の一味がいる。', 'superseded', 'public', '[]', ?, 'fact_highway_bandits_driven')", ts);
+    kernel.sql.run("INSERT OR REPLACE INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES ('fact_ulrich_paid_bandits', '秘密の事実', 'established', 'secret', '[]', ?)", ts);
+    now = new Date("2026-12-12T03:00:00Z");
+    const r = kernel.dailyReport("2026-12-10") as any;
+    expect(r.quiet).toBe(false);
+    expect(r.items.map((i: any) => i.fact_id)).toEqual(["fact_highway_bandits_driven"]); // the replaced one appears only as "previously"
+    expect(r.items[0].replaced).toEqual(["街道には、行商人から金を巻き上げる盗賊の一味がいる。"]);
+    expect(r.items[0].source_event_ids).toEqual(["evt_1"]);
+    expect(r.text).toBe("・街道で行商人を脅していた盗賊の一味が追い払われた。（以前は「街道には、行商人から金を巻き上げる盗賊の一味がいる。」）");
+    const all = JSON.stringify(r);
+    for (const hidden of ["秘密の事実", "秘密の表示名", "秘密のキャラ名", acc]) expect(all).not.toContain(hidden);
+    const quiet = kernel.dailyReport("2026-12-11") as any;
+    expect(quiet).toMatchObject({ quiet: true, items: [], text: "静かな一日だった。" });
+    // The first report stays, even if canon changes later (it is the record of that day).
+    kernel.sql.run("UPDATE facts SET text = 'changed' WHERE id = 'fact_highway_bandits_driven'");
+    expect((kernel.dailyReport("2026-12-10") as any)).toMatchObject({ replayed: true, text: r.text });
+  });
+
+  it("a day stays pending until both the snapshot and the report are done", () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    newCharacter(kernel, newPlayer(kernel));
+    now = new Date("2026-12-11T03:00:00Z");
+    kernel.dailySnapshot("2026-12-10");
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
+    kernel.dailyReport("2026-12-10");
+    expect(kernel.dailyPendingDays()).toEqual([]);
   });
 });

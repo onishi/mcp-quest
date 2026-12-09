@@ -13,6 +13,12 @@ const snap: ConsoleSnapshot = {
   events: [],
   accounts: [],
   feature_requests: [],
+  daily_runs: [
+    { run_id: "w:2026-12-09:report", world_day: "2026-12-09", job: "report", status: "completed", finished_at: "2026-12-09T19:00:01Z", error: null,
+      result: JSON.stringify({ text: "・ヴァイデへの街道が開いた。", quiet: false }) },
+    { run_id: "w:2026-12-09:snapshot", world_day: "2026-12-09", job: "snapshot", status: "completed", finished_at: "2026-12-09T19:00:00Z", error: evil,
+      result: JSON.stringify({ events: 5, public_events: 2, public_facts_established: 1 }) },
+  ],
   audit: [],
   plays: [
     { episode_id: "e1", scenario_id: "goblin_village", scenario_version: 2, status: "completed", outcome: "success", turn: 3, started_at: "2026-12-01T00:00:00Z",
@@ -23,6 +29,14 @@ const snap: ConsoleSnapshot = {
 const viewer = { sub: "u", email: "ops@example.com" };
 
 describe("operator console pages", () => {
+  it("the daily section shows each run with its summary, escaping errors", () => {
+    const html = renderSection(snap, viewer, "dev", "daily") ?? "";
+    expect(sectionTitle("daily")).toBe("日次処理");
+    expect(html).toContain("世界報告（定型）");
+    expect(html).toContain("・ヴァイデへの街道が開いた。");
+    expect(html).not.toContain(evil);
+  });
+
   it("dashboard shows stats and only the latest rows of each section, linking to the full page", () => {
     const html = renderDashboard(snap, viewer, "dev");
     expect(html).toContain("完了した冒険");
