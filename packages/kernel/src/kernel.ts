@@ -139,6 +139,18 @@ const INVESTIGATIVE = new Set(["perception", "lore", "arcana", "insight", "medic
 const DIFFICULTY: Record<string, number> = { trivial: 0, easy: 8, normal: 12, hard: 16, very_hard: 20 };
 /** turns without story progress before the GM receives a subtle nudge */
 const STALL_TURNS = 2;
+/**
+ * Parse a stored episode state. Before 2026-12-09, `start_combat` naming only
+ * defeated enemies left `combat.active` with nobody to fight (attack had no
+ * target and the fight could not be won). Such stored states read as out of
+ * combat; the next act saves the healed state.
+ */
+export function parseEpisodeState(raw: string): EpisodeState {
+  const st = JSON.parse(raw) as EpisodeState;
+  if (st.combat?.active && Object.keys(st.combat.enemies ?? {}).length === 0) st.combat = { active: false, enemies: {} };
+  return st;
+}
+
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 
@@ -1187,7 +1199,7 @@ export class Kernel {
   private observe(accountId: string, episodeId: string) {
     const ep = this.loadEpisode(accountId, episodeId);
     const s = this.scenarioFor(ep);
-    const st = JSON.parse(ep.state) as EpisodeState;
+    const st = parseEpisodeState(ep.state);
     const c = this.loadCharacter(ep.character_id);
     const view = this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status);
     if (ep.status === "completed")
@@ -1208,7 +1220,7 @@ export class Kernel {
   private inspect(accountId: string, episodeId: string, targetId: string) {
     const ep = this.loadEpisode(accountId, episodeId);
     const s = this.scenarioFor(ep);
-    const st = JSON.parse(ep.state) as EpisodeState;
+    const st = parseEpisodeState(ep.state);
     const c = this.loadCharacter(ep.character_id);
     const target = visibleTargets(s, st, this.readHost(c, ep.turn)).find((t) => t.id === targetId);
     if (target) {
@@ -1236,7 +1248,7 @@ export class Kernel {
     const ep = this.loadEpisode(accountId, episodeId);
     if (ep.status === "completed") return { episode_id: episodeId, actions: [], note: "冒険は終了しています。" };
     const s = this.scenarioFor(ep);
-    const st = JSON.parse(ep.state) as EpisodeState;
+    const st = parseEpisodeState(ep.state);
     const c = this.loadCharacter(ep.character_id);
     return {
       episode_id: episodeId,
@@ -1403,7 +1415,7 @@ export class Kernel {
     if (input.expected_turn !== ep.turn)
       throw new GameError("STALE_STATE", "ターンが一致しません。最新の状態を取得してください。", { current_turn: ep.turn });
     const s = this.scenarioFor(ep);
-    const st = JSON.parse(ep.state) as EpisodeState;
+    const st = parseEpisodeState(ep.state);
     const c = this.ownedCharacter(accountId, ep.character_id);
     const turn = ep.turn + 1;
     const dice = new DiceStream(ep.rng_seed, turn);
@@ -1804,7 +1816,7 @@ export class Kernel {
   }): Json {
     const { ep, s, st, c, turn, out } = a;
     const before = this.loadCharacter(c.character_id);
-    const prev = JSON.parse(ep.state) as EpisodeState;
+    const prev = parseEpisodeState(ep.state);
     const progressed =
       st.clues.length > prev.clues.length ||
       st.flags.length !== prev.flags.length ||
@@ -2171,7 +2183,7 @@ export class Kernel {
     let active: Json | null = null;
     if (ep) {
       const s = this.scenarioFor(ep);
-      const st = JSON.parse(ep.state) as EpisodeState;
+      const st = parseEpisodeState(ep.state);
       const recent = this.sql
         .all<{ payload: string }>(
           "SELECT payload FROM world_events WHERE episode_id = ? AND type = 'episode.action_resolved' ORDER BY seq DESC LIMIT 3",
