@@ -4,6 +4,7 @@ import { GAME_SCOPES } from "./auth.js";
 import type { Env } from "./env.js";
 import { mcpApiHandler } from "./mcp.js";
 
+export { DailyGate } from "./daily-gate.js";
 export { WorldDO } from "./world-do.js";
 
 const providers = new Map<string, OAuthProvider<Env>>();

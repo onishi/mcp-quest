@@ -305,3 +305,17 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 3-1 以降はインフラ（`apps/evolution`、Cron、Workflow、保存先）・Kernel・公開方針・Secrets の変更で、すべて人間のレビューが必要。§6 の5項目（公開ページに正史を出す範囲、冒険録の同意の形、LLM の提供元と予算、インフラの追加、世界日の速さ）が決まるまで実装しない。
 - 未決のまま: `fact_tobi_lost` の扱い。
 - 次: §6 の決定。決まれば 3-1 から。人間の作業（新シナリオのプレイ、`/console/facts`、別アカウントでの比較）は引き続き未実施。
+
+## 2026-12-10: フェーズ3 方針合意と 3-1 日次の器
+
+- 人間の指示で `phase3-design` を取り込み（main `2f70b55`、文書のみでデプロイなし）。
+- 人間の決定（`docs/phase3-design.md` §7）: 公開ページの出来事は最小（事実の本文だけ）、冒険者名は伏せる、LLM は外部 API の Gemini、日次処理の作りは任せる、世界日は 1:1 のまま。冒険録の同意の単位は未決（3-4 で「冒険ごと・既定は非公開」を案として確認する）。
+- ブランチ `daily-runs`（未取り込み。**インフラ・Kernel の変更のため人間のレビュー**）。実装判断は設計 §8。
+  - Kernel: マイグレーション 3 `daily_runs`。`dailyPendingDays(maxDays=7)`（最初のイベント以降・7日以内の、終わった世界日でスナップショット未完了の日）と `dailySnapshot(day)`（今日・未来・不正な日付は拒否。完了済みなら最初の結果を返し何も書かない。記録するのはイベントの seq 範囲と件数、その日に確定した公開の事実の件数だけ）。`util.ts` に `addDays`・`isWorldDay`。
+  - game: `DailyGate`（`WorkerEntrypoint`、`apps/game/src/daily-gate.ts`）を export。World DO に `dailyPendingDays`・`dailySnapshot`。HTTP の経路は足していない。
+  - `apps/evolution`: Cron `0 19 * * *`、service binding `GAME` → `DailyGate`（本番は `mcp-quest-game-production`）。`runDaily` は未処理日を古い順に処理し、失敗した日は残して次へ進む。fetch は 404。Secret・LLM なし。Workflow は 3-5 まで入れない。
+  - `scripts/check-llm-free.mjs`: game の wrangler に `triggers` を置かない、evolution の game への service binding は `entrypoint: "DailyGate"` 必須、evolution に Durable Object を直接バインドしない。わざと外して失敗することを確認した。
+- テスト 158 件成功（`tests/unit/daily-runs.test.ts`: 一度だけ記録・再実行で何も変わらない、公開の事実だけ数える、今日・未来・不正な日付の拒否、失敗日は残り後日の日は進む、7日まで、プレイ・冒険権に影響しない）。
+- ローカル確認: `wrangler dev`（2つの設定）で `/__scheduled` を2回実行。1回目 `snapshot 2026-12-08 done`、2回目 `0 done`。evolution の `/` は 404。
+- 未実施: evolution Worker のデプロイ（ステージング・本番とも）。コンソールに日次の結果を出す表示。
+- 次: レビュー後に取り込み。デプロイは game → evolution の順（`docs/operations.md`「日次処理」）。その次は 3-2（定型の世界報告）。

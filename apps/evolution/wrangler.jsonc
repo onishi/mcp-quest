@@ -1,0 +1,20 @@
+// evolution Worker (phase 3): the daily jobs, started by Cron at 04:00 JST.
+// The only place where operator-side LLM calls will be allowed (from 3-5, through
+// a budgeted gateway). In 3-1 it uses no LLM and has no secrets.
+// It reaches the world only through the game's DailyGate entrypoint (daily commands only).
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "mcp-quest-evolution",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["0 19 * * *"] },
+  "services": [{ "binding": "GAME", "service": "mcp-quest-game", "entrypoint": "DailyGate" }],
+  "env": {
+    "production": {
+      "name": "mcp-quest-evolution-production",
+      "triggers": { "crons": ["0 19 * * *"] },
+      "services": [{ "binding": "GAME", "service": "mcp-quest-game-production", "entrypoint": "DailyGate" }]
+    }
+  }
+}

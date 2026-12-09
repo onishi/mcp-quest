@@ -89,6 +89,20 @@ export function worldDay(now: Date): string {
   return shifted.toISOString().slice(0, 10);
 }
 
+/** True for a real calendar date written as YYYY-MM-DD. */
+export function isWorldDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const d = new Date(`${day}T00:00:00.000Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day;
+}
+
+/** A world day (YYYY-MM-DD) shifted by n days. */
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 /** Next boundary (04:00 JST) after `now`, as ISO string. */
 export function nextDayBoundary(now: Date): string {
   const day = worldDay(now);

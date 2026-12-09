@@ -47,8 +47,22 @@ export interface WorldApi {
       stats: { accounts: number; completed_adventures: number };
     }>
   >;
+  dailyPendingDays(): Promise<RpcResult<string[]>>;
+  dailySnapshot(day: string): Promise<RpcResult<DailySnapshot>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
+}
+
+/** Result of one daily snapshot run (counts only; no event or fact content). */
+export interface DailySnapshot {
+  run_id: string;
+  world_day: string;
+  job: "snapshot";
+  input: { from_seq: number | null; to_seq: number | null };
+  events: number;
+  public_events: number;
+  public_facts_established: number;
+  replayed: boolean;
 }
 
 type Row = Record<string, string | number | null>;

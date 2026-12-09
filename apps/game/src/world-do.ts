@@ -116,6 +116,15 @@ export class WorldDO extends DurableObject<Env> {
     });
   }
 
+  // Daily commands (phase 3, 3-1): reachable only through the DailyGate entrypoint (service binding from evolution)
+  dailyPendingDays() {
+    return this.wrap(() => this.kernel.dailyPendingDays());
+  }
+
+  dailySnapshot(day: string) {
+    return this.wrap(() => this.kernel.dailySnapshot(day));
+  }
+
   // Public read model (no private data)
   publicSnapshot() {
     return this.wrap(() => this.kernel.publicSnapshot());

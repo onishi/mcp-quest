@@ -109,6 +109,15 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE facts ADD COLUMN superseded_by TEXT;
   ALTER TABLE facts ADD COLUMN superseded_at TEXT
   `,
+  // 3: daily runs (phase 3, 3-1). run_id = worldId:worldDay:job; one row per run, rewritten only until it completes
+  `
+  CREATE TABLE IF NOT EXISTS daily_runs (
+    run_id TEXT PRIMARY KEY, world_day TEXT NOT NULL, job TEXT NOT NULL, status TEXT NOT NULL,
+    input_from_seq INTEGER, input_to_seq INTEGER, result TEXT, error TEXT,
+    started_at TEXT NOT NULL, finished_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS daily_runs_by_day ON daily_runs (job, world_day)
+  `,
 ];
 
 export function migrate(sql: Sql): void {

@@ -29,7 +29,8 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 ## 構成
 
 ```text
-apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, 運営コンソール, 公開ページ
+apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, 運営コンソール, 公開ページ, 日次コマンドの入口 DailyGate
+apps/evolution/         Cloudflare Worker: 日次処理（Cron、JST 04:00）。唯一の運営側 LLM 起点（3-5 以降。3-1 は LLM なし）
 packages/kernel/        World Kernel（状態・ルール・コマンド処理）。LLM なし・ネットワークなし
 packages/scenario-dsl/  Scenario DSL のスキーマ・コンパイラ・実行器
 world/                  初期世界（エルディア。地域ごとのファイル: リーフェン村 / 宿場町ヴァイデ）とシナリオ JSON

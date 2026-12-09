@@ -45,7 +45,7 @@ import {
   skillModifier,
 } from "./rules.js";
 import { GM_INSTRUCTIONS, TOOL_BY_NAME } from "./tools.js";
-import { DiceStream, daysBetween, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
+import { DiceStream, addDays, daysBetween, isWorldDay, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
 
 export interface KernelOptions {
   sql: Sql;
@@ -454,6 +454,75 @@ export class Kernel {
         completed_adventures: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'")?.n ?? 0,
       },
     };
+  }
+
+  /**
+   * Finished world days that have no completed daily snapshot yet, oldest
+   * first, within the last `maxDays` days (and not before the first event).
+   * Phase 3, 3-1: called only by the evolution Worker through the game's
+   * DailyGate entrypoint.
+   */
+  dailyPendingDays(maxDays = 7): string[] {
+    const today = this.today();
+    const first = one<{ d: string | null }>(this.sql, "SELECT MIN(world_day) AS d FROM world_events")?.d ?? addDays(today, -1);
+    const windowStart = addDays(today, -maxDays);
+    const done = new Set(
+      this.sql
+        .all<{ world_day: string }>("SELECT world_day FROM daily_runs WHERE job = 'snapshot' AND status = 'completed' AND world_day >= ?", windowStart)
+        .map((r) => r.world_day),
+    );
+    const days: string[] = [];
+    for (let d = first > windowStart ? first : windowStart; d < today; d = addDays(d, 1)) if (!done.has(d)) days.push(d);
+    return days;
+  }
+
+  /**
+   * Record the input range of one finished world day (idempotent: a completed
+   * run is returned as is, nothing is written). Reads only; the counts are of
+   * public material, for the world report of 3-2.
+   */
+  dailySnapshot(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be snapshotted");
+    const runId = `${this.world.id}:${day}:snapshot`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    return this.sql.transaction(() => {
+      const range = one<{ from_seq: number | null; to_seq: number | null; n: number; pub: number }>(
+        this.sql,
+        "SELECT MIN(seq) AS from_seq, MAX(seq) AS to_seq, COUNT(*) AS n, SUM(CASE WHEN visibility = 'public' THEN 1 ELSE 0 END) AS pub FROM world_events WHERE world_day = ?",
+        day,
+      );
+      const facts = this.sql
+        .all<{ id: string; established_at: string | null }>(
+          "SELECT id, established_at FROM facts WHERE visibility = 'public' AND status IN ('established', 'superseded') AND established_at IS NOT NULL",
+        )
+        .filter((f) => !this.initialFacts.has(f.id) && worldDay(new Date(f.established_at!)) === day).length;
+      const result = {
+        run_id: runId,
+        world_day: day,
+        job: "snapshot",
+        input: { from_seq: range?.from_seq ?? null, to_seq: range?.to_seq ?? null },
+        events: range?.n ?? 0,
+        public_events: range?.pub ?? 0,
+        public_facts_established: facts,
+      };
+      const nowIso = this.iso();
+      this.sql.run(
+        `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+         VALUES (?, ?, 'snapshot', 'completed', ?, ?, ?, NULL, ?, ?)
+         ON CONFLICT(run_id) DO UPDATE SET status = 'completed', input_from_seq = excluded.input_from_seq, input_to_seq = excluded.input_to_seq,
+           result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+        runId,
+        day,
+        result.input.from_seq,
+        result.input.to_seq,
+        JSON.stringify(result),
+        nowIso,
+        nowIso,
+      );
+      return { ...result, replayed: false };
+    });
   }
 
   /**

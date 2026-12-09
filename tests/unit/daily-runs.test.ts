@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import { runDaily, type DailyGateApi } from "../../apps/evolution/src/daily.js";
+import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
+
+function expectCode(fn: () => unknown, code: string) {
+  try {
+    fn();
+  } catch (e: any) {
+    expect(e.code).toBe(code);
+    return;
+  }
+  throw new Error(`expected ${code}`);
+}
+
+/** The evolution side talks to the Kernel the way DailyGate → World DO does: RpcResult wrapping. */
+function gateFor(kernel: any, failDay?: string): DailyGateApi {
+  const wrap = async <T>(fn: () => T) => {
+    try {
+      return { ok: true, result: fn() };
+    } catch (e: any) {
+      return { ok: false, error: { code: e.code ?? "TEMPORARY_UNAVAILABLE", message: e.message } };
+    }
+  };
+  return {
+    pendingDays: () => wrap(() => kernel.dailyPendingDays()),
+    snapshot: (day: string) => wrap(() => {
+      if (day === failDay) throw new Error("boom");
+      return kernel.dailySnapshot(day);
+    }),
+  };
+}
+
+describe("daily runs (phase 3, 3-1)", () => {
+  it("snapshots finished days once, and a rerun changes nothing", async () => {
+    let now = new Date("2026-12-10T03:00:00Z"); // world day 2026-12-10 (JST 12:00)
+    const { kernel } = makeKernel({ now: () => now });
+    const acc = newPlayer(kernel);
+    newCharacter(kernel, acc); // one event on 2026-12-10
+    expect(kernel.dailyPendingDays()).toEqual([]); // the world began today: no finished day yet
+    now = new Date("2026-12-12T20:00:00Z"); // world day 2026-12-13 (JST 05:00)
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-10", "2026-12-11", "2026-12-12"]);
+
+    const logs: string[] = [];
+    const first = await runDaily(gateFor(kernel), (l) => logs.push(l));
+    expect(first.failed).toEqual([]);
+    expect(first.done.map((d) => d.day)).toEqual(["2026-12-10", "2026-12-11", "2026-12-12"]);
+    expect(first.done[0]).toMatchObject({ replayed: false, events: 1 });
+    expect(first.done[1]).toMatchObject({ events: 0 });
+    const rows = () => kernel.sql.all<any>("SELECT run_id, status, result FROM daily_runs ORDER BY world_day");
+    const before = JSON.stringify(rows());
+    expect(rows().map((r) => r.run_id)).toEqual(["eldia:2026-12-10:snapshot", "eldia:2026-12-11:snapshot", "eldia:2026-12-12:snapshot"].map((id) => id.replace("eldia", kernel.world.id)));
+
+    // Rerun (cron retried, or an operator ran it again): nothing pending, nothing written.
+    expect(kernel.dailyPendingDays()).toEqual([]);
+    const second = await runDaily(gateFor(kernel));
+    expect(second.days).toEqual([]);
+    // Even an explicit snapshot of a done day only returns the first result.
+    const again = kernel.dailySnapshot("2026-12-10") as any;
+    expect(again).toMatchObject({ replayed: true, events: 1 });
+    expect(JSON.stringify(rows())).toBe(before);
+    expect(logs.some((l) => l.includes("2026-12-10"))).toBe(true);
+  });
+
+  it("counts public facts established on the day, not the initial setting", async () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    kernel.sql.run(
+      "INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at) VALUES ('fact_weide_road_open', 'x', 'established', 'public', ?)",
+      now.toISOString(),
+    );
+    kernel.sql.run(
+      "INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at) VALUES ('fact_ulrich_paid_bandits', 'x', 'established', 'secret', ?)",
+      now.toISOString(),
+    );
+    now = new Date("2026-12-11T03:00:00Z");
+    expect((kernel.dailySnapshot("2026-12-10") as any).public_facts_established).toBe(1);
+  });
+
+  it("refuses unfinished or malformed days", () => {
+    const now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    expectCode(() => kernel.dailySnapshot("2026-12-10"), "INVALID_INPUT");
+    expectCode(() => kernel.dailySnapshot("2026-12-11"), "INVALID_INPUT");
+    expectCode(() => kernel.dailySnapshot("2026-02-30"), "INVALID_INPUT");
+    expectCode(() => kernel.dailySnapshot("yesterday"), "INVALID_INPUT");
+    expect(kernel.sql.all("SELECT 1 FROM daily_runs")).toHaveLength(0);
+  });
+
+  it("a failed day stays pending for the next run, and later days still run", async () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    newCharacter(kernel, newPlayer(kernel));
+    now = new Date("2026-12-12T20:00:00Z");
+    const r = await runDaily(gateFor(kernel, "2026-12-11"), () => {});
+    expect(r.failed.map((f) => f.day)).toEqual(["2026-12-11"]);
+    expect(r.done.map((d) => d.day)).toEqual(["2026-12-10", "2026-12-12"]);
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-11"]);
+    const retry = await runDaily(gateFor(kernel), () => {});
+    expect(retry.done.map((d) => d.day)).toEqual(["2026-12-11"]);
+    expect(kernel.dailyPendingDays()).toEqual([]);
+  });
+
+  it("looks back at most 7 days after a long outage", () => {
+    let now = new Date("2026-11-01T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    newCharacter(kernel, newPlayer(kernel));
+    now = new Date("2026-12-10T03:00:00Z");
+    const days = kernel.dailyPendingDays();
+    expect(days).toHaveLength(7);
+    expect(days[0]).toBe("2026-12-03");
+    expect(days.at(-1)).toBe("2026-12-09");
+  });
+
+  it("does not touch play: adventures and credits are unaffected", async () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc);
+    const ep = kernel.call(acc, "start_adventure", { character_id: chr, adventure_id: "goblin_village", request_id: rid() }) as any;
+    now = new Date("2026-12-11T03:00:00Z");
+    const budget = JSON.stringify(kernel.playBudget(acc));
+    await runDaily(gateFor(kernel), () => {});
+    expect(JSON.stringify(kernel.playBudget(acc))).toBe(budget);
+    expect((kernel.call(acc, "observe", { episode_id: ep.episode_id }) as any).turn).toBe(ep.turn);
+  });
+});

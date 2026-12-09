@@ -34,6 +34,7 @@ const FORBIDDEN_WRANGLER = [
   [/"workflows"\s*:/, "Workflow binding (Evolution only)"],
   [/"services"\s*:[^\]]*evolution/s, "service binding to evolution"],
   [/(OPENAI|ANTHROPIC|GEMINI|LLM)_/, "LLM-related variable"],
+  [/"triggers"\s*:/, "Cron trigger (daily jobs start from evolution only)"],
 ];
 
 const errors = [];
@@ -75,6 +76,21 @@ for (const app of RUNTIME_APPS) {
     }
     const noComments = text.replace(/^\s*\/\/.*$/gm, "");
     for (const [re, what] of FORBIDDEN_WRANGLER) if (re.test(noComments)) errors.push(`${app}/${f}: ${what}`);
+  }
+}
+
+// 2b. evolution reaches the world only through the game's DailyGate entrypoint (phase 3, docs/phase3-design.md §8)
+{
+  let text;
+  try {
+    text = readFileSync(join(root, "apps/evolution/wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  } catch {
+    text = undefined;
+  }
+  if (text !== undefined) {
+    if (/"durable_objects"\s*:/.test(text)) errors.push("apps/evolution/wrangler.jsonc: direct Durable Object binding (use the DailyGate service binding)");
+    for (const m of text.matchAll(/\{[^{}]*"service"\s*:\s*"mcp-quest-game[^"]*"[^{}]*\}/g))
+      if (!/"entrypoint"\s*:\s*"DailyGate"/.test(m[0])) errors.push(`apps/evolution/wrangler.jsonc: service binding to game without entrypoint DailyGate: ${m[0]}`);
   }
 }
 

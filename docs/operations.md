@@ -28,6 +28,15 @@
 
 本番へのデプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。
 
+## 日次処理（evolution Worker、フェーズ3）
+
+`apps/evolution` は Cron（`0 19 * * *` = JST 04:00）で動く。game の `DailyGate`（service binding の入口。HTTP には出ない）を呼び、終わった世界日のスナップショットを World DO の `daily_runs` に記録する（3-1。LLM は使わない、Secret なし）。設計は `docs/phase3-design.md`。
+
+- **デプロイの順序**: game を先に（`DailyGate` を含む版）、次に evolution。`cd apps/evolution && npx wrangler deploy`（本番は `--env production`。本番は人間の指示があるときだけ）。evolution だけを先に出すと、service binding の入口がなくて失敗する。
+- **同じ日を何度実行してもよい**: runId = `worldId:worldDay:snapshot`。完了した日は最初の結果を返して何も書かない。失敗した日は未処理のまま残り、次の実行が拾う（最大7日さかのぼる）。それより古い日は拾わない。
+- **手で実行する**: ローカルでは `npx wrangler dev -c apps/evolution/wrangler.jsonc -c apps/game/wrangler.jsonc --test-scheduled --port <port>` を起動し、`curl "http://127.0.0.1:<port>/__scheduled?cron=0+19+*+*+*"`。デプロイ先では Cloudflare ダッシュボードの evolution Worker → Settings → Triggers から Cron を実行するか、次の 04:00 を待つ。結果は evolution Worker のログ（`daily: snapshot <day> done events=<n>`）。
+- **止める**: evolution Worker の Cron Trigger を外すか、Worker を削除する。game とプレイには影響しない（game から evolution への経路はない）。
+
 ## デプロイ後の確認（smoke）
 
 ```bash
