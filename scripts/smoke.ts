@@ -71,7 +71,8 @@ async function publicSurface() {
     const res = await get("/api/world");
     const body = (await res.json()) as Record<string, unknown>;
     check("GET /api/world → 200", res.status === 200, `status ${res.status}`);
-    check("/api/world has only world and stats", JSON.stringify(Object.keys(body).sort()) === '["stats","world"]', `keys ${Object.keys(body)}`);
+    check("/api/world has only world, stats and events", JSON.stringify(Object.keys(body).sort()) === '["events","stats","world"]', `keys ${Object.keys(body)}`);
+    check("/api/world events are plain texts", Array.isArray(body.events) && (body.events as unknown[]).every((e) => typeof e === "string"), "events");
   });
 }
 

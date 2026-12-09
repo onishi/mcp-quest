@@ -44,7 +44,7 @@ BASE_URL=https://mcp-quest-game.wagaya.workers.dev npx tsx scripts/smoke.ts   # 
 BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 本番
 ```
 
-ログインが不要な範囲を確認する（33 項目）: `/healthz`、公開ページ、`/api/world` が概要のみ、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
+ログインが不要な範囲を確認する（34 項目）: `/healthz`、公開ページ、`/api/world` が概要と出来事の文だけ（キーは world・stats・events）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
 
 - ゲームの DB には書き込まない。OAuth の動的クライアント登録を 1 件行う（MCP クライアントが接続のたびに行うのと同じ）。`SMOKE_NO_REGISTER=1` で同意まわりと登録を省略する。
 - `EXPECT_CLIENT_ID` を渡すと、転送先の Wagaya ID クライアント ID まで照合する。
@@ -66,7 +66,7 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 
 ## 運営コンソール（/console）
 
-運営者がブラウザーで世界の詳細を読み、アカウントを操作するページ。公開トップページと `/api/world` は世界の概要と件数だけを返す。
+運営者がブラウザーで世界の詳細を読み、アカウントを操作するページ。公開トップページと `/api/world` は世界の概要と件数、「最近の出来事」（日次の世界報告に載った公開の正史の本文、新しい順に最大10件。世界日・地域・以前の状態・プレイヤーは出さない）だけを返す。
 
 | パス | 内容 |
 |---|---|

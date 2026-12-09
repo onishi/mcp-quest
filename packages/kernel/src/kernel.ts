@@ -455,7 +455,28 @@ export class Kernel {
         accounts: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM accounts")?.n ?? 0,
         completed_adventures: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'")?.n ?? 0,
       },
+      events: this.publicEvents(),
     };
+  }
+
+  /**
+   * Public page (phase 3, 3-3; design §7-1: start minimal). The texts of the
+   * public canon from the completed daily world reports, newest first: fact
+   * texts of the world definition only, without world day, region, scenario,
+   * "previously" or any player. Taken from the daily reports, so an ending
+   * shows up on the next day's run, not the moment it is reached.
+   */
+  private publicEvents(limit = 10): string[] {
+    const rows = this.sql.all<{ result: string }>(
+      "SELECT result FROM daily_runs WHERE job = 'report' AND status = 'completed' ORDER BY world_day DESC LIMIT 60",
+    );
+    const out: string[] = [];
+    for (const r of rows) {
+      const items = ((JSON.parse(r.result) as { items?: Array<{ text: string }> }).items ?? []).map((i) => i.text).reverse();
+      for (const t of items) if (!out.includes(t)) out.push(t);
+      if (out.length >= limit) break;
+    }
+    return out.slice(0, limit);
   }
 
   /**

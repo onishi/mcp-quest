@@ -45,6 +45,8 @@ export interface WorldApi {
     RpcResult<{
       world: { id: string; name: string; intro: string; day: string };
       stats: { accounts: number; completed_adventures: number };
+      /** texts of public canon from the daily reports, newest first (no day, region or player) */
+      events: string[];
     }>
   >;
   dailyPendingDays(): Promise<RpcResult<string[]>>;

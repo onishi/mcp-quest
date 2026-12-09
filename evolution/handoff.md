@@ -330,3 +330,14 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - evolution: `runDaily` が日ごとに snapshot → report。
 - テスト 161 件成功（`tests/unit/daily-runs.test.ts` に報告の中身・秘密とプレイヤー名が入らない・静かな日・最初の報告が残る・両方の完了まで未処理、`tests/security/console-pages.test.ts` に日次処理の画面）。ローカルで2つの Worker を起動し Cron を2回（1回目 `snapshot/report 2026-12-09 done quiet`、2回目 `0 done`）。
 - 次: レビュー後に取り込み・デプロイ（game → evolution）。その後 3-3（公開ページ。§7-1 に従い事実の本文だけ。leaks テストと smoke の範囲を変える）。
+
+## 2026-12-10: 3-2 のデプロイと 3-3 公開ページ「最近の出来事」
+
+- 人間の指示で `daily-report`（3-2）を取り込み・デプロイ。main `843876e`。game: ステージング `1e148d80`・本番 `fa367e76`。evolution: ステージング `12e344eb`・本番 `81b9660c`。smoke 33/33（両方）。
+- ブランチ `public-events`（未取り込み。公開範囲の変更なので人間のレビュー）。判断は設計 §10。
+  - Kernel `publicSnapshot().events`（`publicEvents`）: 完了した日次の世界報告の項目の本文を新しい順に最大10件。日付・地域・以前の状態・ID・プレイヤーは出さない。
+  - `/` に「最近の出来事」（出来事がなければ節ごと出さない）。`/api/world` にキー `events`。
+  - smoke: `/api/world` のキーを `events,stats,world` に、`events` が文字列の配列であること（34 項目）。**この smoke は新しい版にだけ通る**ので、デプロイしてから実行する。
+- テスト 163 件成功（`tests/security/leaks.test.ts` を書き直し、`tests/security/public-page.test.ts` を追加）。
+- 未確認: 本番の最初の Cron（2026-12-11 04:00 JST）が動いたか（`/console/daily` で確認できる）。
+- 次: レビュー後に取り込み・デプロイ（game だけ。evolution は変更なし）。その後 3-4（冒険録。同意の単位を確認してから）か 3-5（Gemini のゲートウェイと予算）。

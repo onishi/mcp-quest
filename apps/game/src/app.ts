@@ -64,6 +64,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
     `<h1>MCP Quest</h1>
      <p class="muted">一日一話、あなたの冒険が世界の歴史になる。</p>
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
+     ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です（毎朝 4 時に更新）。</p></section>` : ""}
      <section class="card"><h2>遊び方</h2>
        <p>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
        <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>

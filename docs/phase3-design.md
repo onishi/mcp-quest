@@ -19,7 +19,7 @@ spec §18 の v0.3.0: 「Cron/Workflows、世界日、Evolution専用LLMゲー�
 |---|---|
 | 世界日 | `worldDay()`（JST 04:00 境界）。イベントに `world_day` を記録。冒険権の付与もこの境界 |
 | 公開イベントの送り出し | `visibility = 'public'` のイベントは `outbox`（destination `chronicle`、status `pending`）に積まれる。**読み出す側がなく、溜まる一方** |
-| 公開ページ | `/` と `/api/world` は世界の紹介と件数だけ。事実・イベントは出さない（`tests/security/leaks.test.ts` と smoke で固定） |
+| 公開ページ | （2026-12-09 時点）`/` と `/api/world` は世界の紹介と件数だけ。事実・イベントは出さない（`tests/security/leaks.test.ts` と smoke で固定）。3-3 で「最近の出来事」を追加 |
 | 正史 | `facts`（排他グループ・置き換え）と `world_news`（プレイヤー向け、`resume_game`） |
 | 日次の処理 | なし。Cron なし。`apps/game` の wrangler 設定には AI Binding を置かない注記がある |
 | LLM | Runtime からの呼び出しは 0（`npm run check:llm-free` で CI 強制） |
@@ -98,3 +98,10 @@ Cron (JST 04:00) ─▶ evolution Worker ─▶ Workflow（runId = world:day:job
 - **最初の報告を残す**: 完了した日の報告は、のちに正史が変わっても書き換えない（その日の記録）。
 - **未処理日の判定**: 世界日ごとに `DAILY_JOBS`（snapshot・report）がすべて完了するまで未処理として残す。
 - **公開は 3-3**: 3-2 では運営コンソールの「日次処理」（`/console/daily`）でだけ見える。公開ページへの掲載は §7-1（事実の本文だけ）に従って 3-3 で行う。
+
+## 10. 3-3 の実装判断（2026-12-10）
+
+- **載せるのは事実の本文だけ**（§7-1）: `publicSnapshot().events` は、完了した日次の世界報告の項目の本文を新しい順に最大10件（重複なし）。世界日・地域・「以前は」・事実 ID・根拠イベント・冒険・プレイヤーは出さない。`/` に「最近の出来事」、`/api/world` にキー `events`。
+- **出典は日次の報告**: 結末に達した瞬間ではなく、翌朝の日次処理のあとに載る。見ている人が「いま誰が何をしたか」を結びつけにくくし、報告と同じ記録（一度書いたら変えない）を公開に使うため。
+- **年表（日付順のページ）は見送り**: §7-1 で世界日を出さないと決めたため。日付を出すと決めたら追加する。
+- テスト: `tests/security/leaks.test.ts`（報告の前は空、報告の後は本文だけ。秘密・以前の文・日付・ID・プレイヤー名なし）、`tests/security/public-page.test.ts`（エスケープ、出来事がない時は節を出さない）。smoke は `/api/world` のキーを `events,stats,world` に。

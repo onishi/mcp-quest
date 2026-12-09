@@ -34,17 +34,42 @@ describe("player responses never leak server-only data", () => {
     expect(text).not.toContain("r_victory");
   });
 
-  it("the public snapshot is an overview only: no facts, events or per-player detail", () => {
-    const { kernel } = makeKernel();
+  it("the public snapshot is an overview plus the canon texts of finished daily reports: no day, region, history or player", () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
     const acc = newPlayer(kernel, "公開されない名前");
     newCharacter(kernel, acc);
+    const establish = (id: string, visibility: string, extra = "") =>
+      kernel.sql.run(
+        `INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at${extra ? ", superseded_by" : ""}) VALUES (?, ?, ?, ?, ?${extra ? ", ?" : ""})`,
+        id,
+        eldiaWorld.facts.find((f) => f.id === id)!.text,
+        extra ? "superseded" : "established",
+        visibility,
+        now.toISOString(),
+        ...(extra ? [extra] : []),
+      );
+    establish("fact_highway_bandits_driven", "public");
+    establish("fact_highway_bandits", "public", "fact_highway_bandits_driven");
+    establish("fact_ulrich_paid_bandits", "secret");
+    // Before the daily report, nothing is public yet.
+    expect(kernel.publicSnapshot().events).toEqual([]);
+    now = new Date("2026-12-11T03:00:00Z");
+    kernel.dailySnapshot("2026-12-10");
+    kernel.dailyReport("2026-12-10");
     const snap = kernel.publicSnapshot();
-    expect(Object.keys(snap).sort()).toEqual(["stats", "world"]);
+    expect(Object.keys(snap).sort()).toEqual(["events", "stats", "world"]);
+    expect(snap.events).toEqual([eldiaWorld.facts.find((f) => f.id === "fact_highway_bandits_driven")!.text]);
     const text = JSON.stringify(snap);
     for (const secret of SECRET_STRINGS) expect(text).not.toContain(secret);
-    for (const f of eldiaWorld.facts) expect(text).not.toContain(f.text);
+    // Only the current texts: not what they replaced, not the day they happened, no ids.
+    expect(text).not.toContain(eldiaWorld.facts.find((f) => f.id === "fact_highway_bandits")!.text);
+    expect(text).not.toContain("以前は");
+    expect(text).not.toContain("2026-12-10");
+    expect(text).not.toContain("fact_");
     expect(text).not.toContain("公開されない名前");
     expect(text).not.toContain("アリア");
+    expect(text).not.toContain(acc);
   });
 
   it("the operator console snapshot never includes rng seeds, episode state or identities", () => {
