@@ -1,6 +1,7 @@
 // evolution Worker (phase 3): the daily jobs, started by Cron at 04:00 JST.
-// The only place where operator-side LLM calls will be allowed (from 3-5, through
-// a budgeted gateway). In 3-1 it uses no LLM and has no secrets.
+// The only place where operator-side LLM calls are allowed: Gemini API through the budgeted
+// gateway (src/gateway.ts, src/ledger.ts). Off unless GEMINI_API_KEY (Secret), GEMINI_MODEL and
+// a positive LLM_DAILY_TOKEN_BUDGET are all set.
 // It reaches the world only through the game's DailyGate entrypoint (daily commands only).
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -9,12 +10,17 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   "triggers": { "crons": ["0 19 * * *"] },
+  "vars": { "GEMINI_MODEL": "", "LLM_DAILY_TOKEN_BUDGET": "0" },
   "services": [{ "binding": "GAME", "service": "mcp-quest-game", "entrypoint": "DailyGate" }],
+  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "EvolutionLedger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EvolutionLedger"] }],
   "env": {
     "production": {
       "name": "mcp-quest-evolution-production",
       "triggers": { "crons": ["0 19 * * *"] },
-      "services": [{ "binding": "GAME", "service": "mcp-quest-game-production", "entrypoint": "DailyGate" }]
+      "vars": { "GEMINI_MODEL": "", "LLM_DAILY_TOKEN_BUDGET": "0" },
+      "services": [{ "binding": "GAME", "service": "mcp-quest-game-production", "entrypoint": "DailyGate" }],
+      "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "EvolutionLedger" }] }
     }
   }
 }

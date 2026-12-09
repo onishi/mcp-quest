@@ -59,6 +59,7 @@ for (const d of RUNTIME_DIRS) {
       const spec = m[1];
       const pkg = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
       if (FORBIDDEN_PACKAGES.some((re) => re.test(pkg))) errors.push(`${rel}: imports LLM package ${pkg}`);
+      if (/(^|\/)evolution(\/|$)|@mcp-quest\/evolution/.test(spec)) errors.push(`${rel}: imports evolution code (${spec})`);
     }
     if (NO_NETWORK_DIRS.some((nd) => rel.startsWith(nd)) && /\bfetch\s*\(|WebSocket|XMLHttpRequest|connect\(/.test(src))
       errors.push(`${rel}: network access is not allowed in the kernel/DSL/world`);
@@ -88,7 +89,9 @@ for (const app of RUNTIME_APPS) {
     text = undefined;
   }
   if (text !== undefined) {
-    if (/"durable_objects"\s*:/.test(text)) errors.push("apps/evolution/wrangler.jsonc: direct Durable Object binding (use the DailyGate service binding)");
+    // evolution may have its own Durable Objects (the LLM budget ledger), never the game's World DO.
+    if (/"script_name"\s*:/.test(text) || /"class_name"\s*:\s*"WorldDO"/.test(text))
+      errors.push("apps/evolution/wrangler.jsonc: binds the game's Durable Object (use the DailyGate service binding)");
     for (const m of text.matchAll(/\{[^{}]*"service"\s*:\s*"mcp-quest-game[^"]*"[^{}]*\}/g))
       if (!/"entrypoint"\s*:\s*"DailyGate"/.test(m[0])) errors.push(`apps/evolution/wrangler.jsonc: service binding to game without entrypoint DailyGate: ${m[0]}`);
   }

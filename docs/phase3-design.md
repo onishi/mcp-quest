@@ -105,3 +105,19 @@ Cron (JST 04:00) ─▶ evolution Worker ─▶ Workflow（runId = world:day:job
 - **出典は日次の報告**: 結末に達した瞬間ではなく、翌朝の日次処理のあとに載る。見ている人が「いま誰が何をしたか」を結びつけにくくし、報告と同じ記録（一度書いたら変えない）を公開に使うため。
 - **年表（日付順のページ）は見送り**: §7-1 で世界日を出さないと決めたため。日付を出すと決めたら追加する。
 - テスト: `tests/security/leaks.test.ts`（報告の前は空、報告の後は本文だけ。秘密・以前の文・日付・ID・プレイヤー名なし）、`tests/security/public-page.test.ts`（エスケープ、出来事がない時は節を出さない）。smoke は `/api/world` のキーを `events,stats,world` に。
+
+## 11. 3-5 の実装判断（2026-12-10）
+
+- **ゲートウェイ**（`apps/evolution/src/gateway.ts`）: Gemini API（`generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`）を `fetch` で呼ぶ。SDK は入れない。API キーは `x-goog-api-key` ヘッダーで送り、URL に入れない。タイムアウト 60 秒。
+- **既定で止まっている**: Secret `GEMINI_API_KEY`、var `GEMINI_MODEL`、var `LLM_DAILY_TOKEN_BUDGET`（> 0）の3つがそろうまで、外部への通信を一切しない。リポジトリの既定は `GEMINI_MODEL=""`・予算 `0`。
+- **予算台帳**（`apps/evolution/src/ledger.ts`、evolution 自身の Durable Object `EvolutionLedger`）: 呼ぶ前に見積もり（プロンプトの文字数＋出力上限）を予約し、呼んだあとに Gemini が返す `totalTokenCount` で精算する。世界日（JST 04:00）ごとに `LLM_DAILY_TOKEN_BUDGET` を超える予約は、通信の前に断る。1つの (runId, step) は一度しか呼ばない（日次の再実行で二重に使わない。失敗した手順もその日は呼び直さず、3-6 では定型版にフォールバックする）。
+- **失敗の記録**: 400 番台は課金されないとして 0、500 番台・通信失敗・タイムアウトは予約分を使ったものとして数える。記録するのは状態コードなどの短い理由だけで、プロンプト・出力・キーは記録もログもしない。
+- **game の World DO とは分ける**: 予算は evolution の DO に置く。`check:llm-free` は「evolution の DO は自分のものだけ（`WorldDO`・`script_name` を禁止）」「Runtime から evolution のコードを import しない」を検査する。
+- **Workflow はまだ入れない**: 3-6 の新聞は1日1回・1呼び出しで、Cron の実行時間に収まる。呼び出しが増えたら Workflow に移す。
+- **まだどのジョブも使っていない**: 3-6 で新聞の編集に使う。
+
+### 人間の作業（3-6 の前に）
+
+1. Gemini の API キーを evolution の Secret に設定する（チャット・ログ・git に出さない）:
+   `cd apps/evolution && npx wrangler secret put GEMINI_API_KEY`（本番は `--env production`）
+2. 使うモデルと1日の予算を決める（`GEMINI_MODEL`、`LLM_DAILY_TOKEN_BUDGET`）。新聞だけなら1日数千トークンで足りる見込み（未計測）。

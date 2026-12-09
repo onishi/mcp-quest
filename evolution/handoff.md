@@ -341,3 +341,15 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 163 件成功（`tests/security/leaks.test.ts` を書き直し、`tests/security/public-page.test.ts` を追加）。
 - 未確認: 本番の最初の Cron（2026-12-11 04:00 JST）が動いたか（`/console/daily` で確認できる）。
 - 次: レビュー後に取り込み・デプロイ（game だけ。evolution は変更なし）。その後 3-4（冒険録。同意の単位を確認してから）か 3-5（Gemini のゲートウェイと予算）。
+
+## 2026-12-10: 3-3 のデプロイと 3-5 LLM ゲートウェイ
+
+- 人間の指示で `public-events`（3-3）を取り込み・デプロイ（game のみ）。main `1fb3754`。ステージング `f3c2f5df`・本番 `aa907178`。smoke: 本番 34/34。ステージングはデプロイ直後の1回目が 31/34（`/` と `/api/world` が旧版を返した。反映待ち）、再実行で 34/34。
+- 人間の確認（スクリーンショット）: 本番 `/console/daily` は 0 件。最初の Cron（2026-12-11 04:00 JST）の前なので想定どおり。
+- ブランチ `llm-gateway`（未取り込み。**インフラ（evolution の DO とマイグレーション）・Secrets の扱いのため人間のレビュー**）。判断は設計 §11。
+  - `apps/evolution/src/gateway.ts`（Gemini、`fetch`、キーはヘッダー、60 秒）、`ledger.ts`（予約・精算・世界日ごとの上限・(runId, step) は一度だけ）、`ledger-do.ts`（`EvolutionLedger`）。`index.ts` に `gatewayConfig`・`ledgerOf`。まだどのジョブも呼ばない。
+  - wrangler: vars `GEMINI_MODEL=""`・`LLM_DAILY_TOKEN_BUDGET="0"`、DO `LEDGER`、migration v1。キーは Secret（未設定）。
+  - `check:llm-free`: evolution は自分の DO だけ（`WorldDO`・`script_name` 禁止）、Runtime から evolution の import 禁止。
+- テスト 170 件成功（`tests/unit/llm-gateway.test.ts`: 無効時は通信なし、キーは URL に出ない、同じ手順は一度だけ、予算超過は通信前に拒否、04:00 で予算が戻る、失敗の記録にプロンプト・キーがない、タイムアウト）。ローカルで evolution（DO つき）と game を起動し Cron を実行（`0 done`）。
+- 実際の Gemini への接続は未確認（キーなし）。
+- 次: レビュー後に取り込み・デプロイ（evolution のみ。DO のマイグレーションが入る）。人間が `GEMINI_API_KEY` を設定し、モデルと予算を決めたら 3-6（新聞の編集）。3-4（冒険録）は同意の単位の確認待ち。

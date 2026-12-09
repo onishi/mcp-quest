@@ -36,6 +36,7 @@
 - **同じ日を何度実行してもよい**: runId = `worldId:worldDay:snapshot`。完了した日は最初の結果を返して何も書かない。失敗した日は未処理のまま残り、次の実行が拾う（最大7日さかのぼる）。それより古い日は拾わない。
 - **手で実行する**: ローカルでは `npx wrangler dev -c apps/evolution/wrangler.jsonc -c apps/game/wrangler.jsonc --test-scheduled --port <port>` を起動し、`curl "http://127.0.0.1:<port>/__scheduled?cron=0+19+*+*+*"`。デプロイ先では Cloudflare ダッシュボードの evolution Worker → Settings → Triggers から Cron を実行するか、次の 04:00 を待つ。結果は evolution Worker のログ（`daily: snapshot <day> done events=<n>`、`daily: report <day> done quiet|items=<n>`）と `/console/daily`。
 - **止める**: evolution Worker の Cron Trigger を外すか、Worker を削除する。game とプレイには影響しない（game から evolution への経路はない）。
+- **LLM（Gemini、3-5）**: 既定では止まっている。動かすには evolution に Secret `GEMINI_API_KEY`（`npx wrangler secret put GEMINI_API_KEY`、本番は `--env production`）と、vars の `GEMINI_MODEL`・`LLM_DAILY_TOKEN_BUDGET`（世界日あたりのトークン上限、0 で停止）を設定する。キーは evolution 以外（game・kernel・world）に置かない。予算の消費は evolution の Durable Object `EvolutionLedger` に記録される。LLM を止めたいときは `LLM_DAILY_TOKEN_BUDGET` を 0 にする（日次処理の定型の部分はそのまま動く）。
 
 ## デプロイ後の確認（smoke）
 

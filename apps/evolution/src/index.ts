@@ -1,12 +1,30 @@
 /**
  * evolution Worker (phase 3). Cron-only: no public HTTP surface.
- * See docs/phase3-design.md §2 and §8.
+ * See docs/phase3-design.md §2, §8 and §11.
  */
 import { type DailyGateApi, runDaily } from "./daily.js";
+import type { GatewayConfig, LedgerApi } from "./gateway.js";
+
+export { EvolutionLedger } from "./ledger-do.js";
 
 export interface Env {
   /** Service binding to the game Worker's DailyGate entrypoint. */
   GAME: DailyGateApi;
+  /** evolution's own budget ledger (Durable Object). */
+  LEDGER: DurableObjectNamespace;
+  /** Worker Secret (evolution only, set by a human; never in git, logs or chat). */
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  /** Tokens per world day for all LLM jobs. "0" (default) keeps the gateway off. */
+  LLM_DAILY_TOKEN_BUDGET?: string;
+}
+
+export function gatewayConfig(env: Env): GatewayConfig {
+  return { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, dailyTokenBudget: Number(env.LLM_DAILY_TOKEN_BUDGET ?? "0") || 0 };
+}
+
+export function ledgerOf(env: Env): LedgerApi {
+  return env.LEDGER.get(env.LEDGER.idFromName("ledger")) as unknown as LedgerApi;
 }
 
 export default {
