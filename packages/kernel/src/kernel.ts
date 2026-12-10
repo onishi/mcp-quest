@@ -154,7 +154,7 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures"] as const;
 /** Upper bound of a daily newspaper text (characters). */
 export const NEWS_MAX_CHARS = 1200;
 
@@ -458,7 +458,21 @@ export class Kernel {
         completed_adventures: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'")?.n ?? 0,
       },
       events: this.publicEvents(),
+      adventures: this.publicAdventures(),
     };
+  }
+
+  /** Public page: the anonymous adventure log lines of finished days, newest first (3-4). */
+  private publicAdventures(limit = 10): string[] {
+    const rows = this.sql.all<{ result: string }>(
+      "SELECT result FROM daily_runs WHERE job = 'adventures' AND status = 'completed' ORDER BY world_day DESC LIMIT 60",
+    );
+    const out: string[] = [];
+    for (const r of rows) {
+      out.push(...((JSON.parse(r.result) as { lines?: string[] }).lines ?? []).slice().reverse());
+      if (out.length >= limit) break;
+    }
+    return out.slice(0, limit);
   }
 
   /**
@@ -609,6 +623,50 @@ export class Kernel {
       );
       return { ...result, replayed: false };
     });
+  }
+
+  /**
+   * The anonymous adventure log of one finished world day (phase 3, 3-4;
+   * design §7-6: published anonymously, "ある冒険者"). One line per adventure
+   * completed that day: scenario title, ending title and outcome. No player,
+   * character, epilogue (it can carry secrets and the solution), withdrawn
+   * adventures or repeatable jobs. Idempotent like the other daily jobs.
+   */
+  dailyAdventures(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be logged");
+    const runId = `${this.world.id}:${day}:adventures`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const rows = this.sql
+      .all<EpisodeRow>("SELECT * FROM episodes WHERE status = 'completed' AND completed_at IS NOT NULL AND outcome != 'withdrawn' ORDER BY completed_at, rowid")
+      .filter((e) => worldDay(new Date(e.completed_at!)) === day);
+    const entries = rows.flatMap((e) => {
+      const s = this.scenarioFor(e);
+      if (s.uniqueness === "repeatable") return [];
+      const r = s.resolutions.find((x) => x.id === e.resolution_id);
+      if (!r) return [];
+      return [{ scenario_title: s.title, ending_title: r.title, outcome: outcomeName(r.outcome) }];
+    });
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "adventures",
+      entries,
+      lines: entries.map((x) => `ある冒険者が「${x.scenario_title}」に挑み、「${x.ending_title}」で決着した（${x.outcome}）。`),
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'adventures', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
   }
 
   /**

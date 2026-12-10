@@ -366,3 +366,12 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - **デプロイすると**: 既存の日（snapshot・report 済み）にも news が足りないので、次の Cron で7日以内の日に定型版の新聞が付く（LLM は最新の日だけ）。
 - 未確認: 実際の Gemini の応答（素材のある日がまだない。静かな日は呼ばない）。最初に呼ばれるのは、正史が立った日の翌朝。
 - 次: レビュー後に取り込み・デプロイ（game → evolution）。何日分か新聞を読み、公開するかを人間が決める。3-4（冒険録）は同意の単位の確認待ち。
+
+## 2026-12-11: 3-4 冒険録
+
+- 人間の決定（2026-12-10）: 冒険録は匿名で公開（「ある冒険者が…」）。同意は取らない。
+- ブランチ `adventure-log`（**`daily-news` の上に積んでいる**。未取り込み。公開方針・Kernel の変更のため人間のレビュー）。判断は設計 §13。
+  - Kernel: `DAILY_JOBS` に `adventures`。`dailyAdventures(day)`（終わった日だけ、冪等、撤退と repeatable を除く、名前・epilogue・要約なし）。`publicSnapshot().adventures`（新しい順で最大10行）。
+  - game: World DO・`DailyGate.adventures`、公開ページに「冒険録」の欄、コンソールに「冒険録」の行。evolution: `runDaily` が news のあとに adventures。
+- テスト 179 件成功（`tests/unit/adventure-log.test.ts`、`tests/security/leaks.test.ts` に冒険録の漏れ検査、`tests/security/public-page.test.ts`）。ローカルで2つの Worker を起動し Cron（過去の日に `adventures ... done 0`）。
+- 次: レビュー後に `daily-news` と一緒に取り込み・デプロイ（game → evolution）。

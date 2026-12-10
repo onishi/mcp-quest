@@ -28,6 +28,12 @@ export class DailyGate extends WorkerEntrypoint<Env> {
     return worldStub(this.env).dailyReport(day);
   }
 
+  /** The anonymous adventure log of the day (3-4). */
+  adventures(day: string) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    return worldStub(this.env).dailyAdventures(day);
+  }
+
   /** The day's newspaper (3-6): the Kernel checks the draft and falls back to the fixed form. */
   news(day: string, draft: NewsDraft) {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };

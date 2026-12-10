@@ -38,7 +38,14 @@ describe("player responses never leak server-only data", () => {
     let now = new Date("2026-12-10T03:00:00Z");
     const { kernel } = makeKernel({ now: () => now });
     const acc = newPlayer(kernel, "公開されない名前");
-    newCharacter(kernel, acc);
+    const chr = newCharacter(kernel, acc);
+    // A finished adventure on the same day, for the anonymous adventure log (3-4).
+    const v = kernel.sql.all<any>("SELECT version, digest FROM scenarios WHERE id = 'missing_herbalist' ORDER BY version DESC")[0];
+    kernel.sql.run(
+      `INSERT INTO episodes (episode_id, character_id, account_id, scenario_id, scenario_version, scenario_digest, status, phase, turn, state, rng_seed, rule_versions, outcome, resolution_id, summary, started_at, updated_at, completed_at)
+       VALUES ('ep_leak', ?, ?, 'missing_herbalist', ?, ?, 'completed', 'epilogue', 5, '{}', 'seed-xyz', '{}', 'success', 'r_rescued_herbs', 'アリアの冒険の要約', ?, ?, ?)`,
+      chr, acc, v.version, v.digest, now.toISOString(), now.toISOString(), now.toISOString(),
+    );
     const establish = (id: string, visibility: string, extra = "") =>
       kernel.sql.run(
         `INSERT OR REPLACE INTO facts (id, text, status, visibility, established_at${extra ? ", superseded_by" : ""}) VALUES (?, ?, ?, ?, ?${extra ? ", ?" : ""})`,
@@ -57,8 +64,11 @@ describe("player responses never leak server-only data", () => {
     now = new Date("2026-12-11T03:00:00Z");
     kernel.dailySnapshot("2026-12-10");
     kernel.dailyReport("2026-12-10");
+    kernel.dailyAdventures("2026-12-10");
     const snap = kernel.publicSnapshot();
-    expect(Object.keys(snap).sort()).toEqual(["events", "stats", "world"]);
+    expect(Object.keys(snap).sort()).toEqual(["adventures", "events", "stats", "world"]);
+    expect(snap.adventures).toHaveLength(1);
+    expect(snap.adventures[0]).toMatch(/^ある冒険者が/);
     expect(snap.events).toEqual([eldiaWorld.facts.find((f) => f.id === "fact_highway_bandits_driven")!.text]);
     const text = JSON.stringify(snap);
     for (const secret of SECRET_STRINGS) expect(text).not.toContain(secret);
@@ -70,6 +80,10 @@ describe("player responses never leak server-only data", () => {
     expect(text).not.toContain("公開されない名前");
     expect(text).not.toContain("アリア");
     expect(text).not.toContain(acc);
+    expect(text).not.toContain(chr);
+    expect(text).not.toContain("要約");
+    expect(text).not.toContain("seed-xyz");
+    expect(text).not.toContain("ep_leak");
   });
 
   it("the operator console snapshot never includes rng seeds, episode state or identities", () => {
