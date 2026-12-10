@@ -109,7 +109,7 @@ Cron (JST 04:00) ─▶ evolution Worker ─▶ Workflow（runId = world:day:job
 ## 11. 3-5 の実装判断（2026-12-10）
 
 - **ゲートウェイ**（`apps/evolution/src/gateway.ts`）: Gemini API（`generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`）を `fetch` で呼ぶ。SDK は入れない。API キーは `x-goog-api-key` ヘッダーで送り、URL に入れない。タイムアウト 60 秒。
-- **既定で止まっている**: Secret `GEMINI_API_KEY`、var `GEMINI_MODEL`、var `LLM_DAILY_TOKEN_BUDGET`（> 0）の3つがそろうまで、外部への通信を一切しない。リポジトリの既定は `GEMINI_MODEL=""`・予算 `0`。
+- **既定で止まっている**: Secret `GEMINI_API_KEY`、var `GEMINI_MODEL`、var `LLM_DAILY_TOKEN_BUDGET`（> 0）の3つがそろうまで、外部への通信を一切しない。2026-12-10 の人間の決定で `GEMINI_MODEL="gemini-3.8-flash"`・`LLM_DAILY_TOKEN_BUDGET="10000"`（新聞1回の予約は約2,500トークンの見込み。1週間の実測で見直す）。キーは人間が本番・ステージングとも設定済み。
 - **予算台帳**（`apps/evolution/src/ledger.ts`、evolution 自身の Durable Object `EvolutionLedger`）: 呼ぶ前に見積もり（プロンプトの文字数＋出力上限）を予約し、呼んだあとに Gemini が返す `totalTokenCount` で精算する。世界日（JST 04:00）ごとに `LLM_DAILY_TOKEN_BUDGET` を超える予約は、通信の前に断る。1つの (runId, step) は一度しか呼ばない（日次の再実行で二重に使わない。失敗した手順もその日は呼び直さず、3-6 では定型版にフォールバックする）。
 - **失敗の記録**: 400 番台は課金されないとして 0、500 番台・通信失敗・タイムアウトは予約分を使ったものとして数える。記録するのは状態コードなどの短い理由だけで、プロンプト・出力・キーは記録もログもしない。
 - **game の World DO とは分ける**: 予算は evolution の DO に置く。`check:llm-free` は「evolution の DO は自分のものだけ（`WorldDO`・`script_name` を禁止）」「Runtime から evolution のコードを import しない」を検査する。

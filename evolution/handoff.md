@@ -351,5 +351,6 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - wrangler: vars `GEMINI_MODEL=""`・`LLM_DAILY_TOKEN_BUDGET="0"`、DO `LEDGER`、migration v1。キーは Secret（未設定）。
   - `check:llm-free`: evolution は自分の DO だけ（`WorldDO`・`script_name` 禁止）、Runtime から evolution の import 禁止。
 - テスト 170 件成功（`tests/unit/llm-gateway.test.ts`: 無効時は通信なし、キーは URL に出ない、同じ手順は一度だけ、予算超過は通信前に拒否、04:00 で予算が戻る、失敗の記録にプロンプト・キーがない、タイムアウト）。ローカルで evolution（DO つき）と game を起動し Cron を実行（`0 done`）。
-- 実際の Gemini への接続は未確認（キーなし）。
+- 人間が `GEMINI_API_KEY` を本番・ステージングに設定（名前だけ `wrangler secret list` で確認）。モデル `gemini-3.8-flash`（ドキュメント上の最新 Flash。12/31 まで導入価格）、予算 10,000 トークン/世界日に決定し、wrangler の vars に設定。
+- 実際の Gemini への接続は未確認（3-6 まで呼ぶジョブがない）。
 - 次: レビュー後に取り込み・デプロイ（evolution のみ。DO のマイグレーションが入る）。人間が `GEMINI_API_KEY` を設定し、モデルと予算を決めたら 3-6（新聞の編集）。3-4（冒険録）は同意の単位の確認待ち。

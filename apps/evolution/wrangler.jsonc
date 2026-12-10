@@ -10,7 +10,7 @@
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   "triggers": { "crons": ["0 19 * * *"] },
-  "vars": { "GEMINI_MODEL": "", "LLM_DAILY_TOKEN_BUDGET": "0" },
+  "vars": { "GEMINI_MODEL": "gemini-3.8-flash", "LLM_DAILY_TOKEN_BUDGET": "10000" },
   "services": [{ "binding": "GAME", "service": "mcp-quest-game", "entrypoint": "DailyGate" }],
   "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "EvolutionLedger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EvolutionLedger"] }],
@@ -18,7 +18,7 @@
     "production": {
       "name": "mcp-quest-evolution-production",
       "triggers": { "crons": ["0 19 * * *"] },
-      "vars": { "GEMINI_MODEL": "", "LLM_DAILY_TOKEN_BUDGET": "0" },
+      "vars": { "GEMINI_MODEL": "gemini-3.8-flash", "LLM_DAILY_TOKEN_BUDGET": "10000" },
       "services": [{ "binding": "GAME", "service": "mcp-quest-game-production", "entrypoint": "DailyGate" }],
       "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "EvolutionLedger" }] }
     }
