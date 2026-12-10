@@ -1,10 +1,17 @@
 /**
  * The daily run (phase 3, 3-1 and 3-2): for every finished world day whose
- * jobs are not all completed, oldest first: the snapshot, then the fixed-form
- * world report. Safe to run any number of times:
+ * jobs are not all completed, oldest first: the snapshot, the fixed-form
+ * world report, then the newspaper (LLM draft for the newest day only, checked
+ * by the Kernel, fixed form otherwise). Safe to run any number of times:
  * the world returns the first result of a completed day and writes nothing.
  * A failed day is logged and retried by the next run (it stays pending).
  */
+import type { NewsDraft } from "./news.js";
+
+/** Drafts the day's newspaper from its report; `latest` is true only for the newest day of the run. */
+export type NewsEditor = (day: string, report: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
+const noEditor: NewsEditor = async () => ({ reason: "no editor" });
+
 export interface RpcResult<T> {
   ok: boolean;
   result?: T;
@@ -15,15 +22,16 @@ export interface DailyGateApi {
   pendingDays(): Promise<RpcResult<string[]>>;
   snapshot(day: string): Promise<RpcResult<Record<string, unknown>>>;
   report(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  news(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
 }
 
 export interface DailyRunReport {
   days: string[];
-  done: Array<{ day: string; replayed: boolean; events: unknown; public_facts_established: unknown; quiet: boolean }>;
+  done: Array<{ day: string; replayed: boolean; events: unknown; public_facts_established: unknown; quiet: boolean; news: string }>;
   failed: Array<{ day: string; error: string }>;
 }
 
-export async function runDaily(gate: DailyGateApi, log: (line: string) => void = console.log): Promise<DailyRunReport> {
+export async function runDaily(gate: DailyGateApi, log: (line: string) => void = console.log, editNews: NewsEditor = noEditor): Promise<DailyRunReport> {
   const report: DailyRunReport = { days: [], done: [], failed: [] };
   const pending = await gate.pendingDays();
   if (!pending.ok || !pending.result) {
@@ -32,6 +40,7 @@ export async function runDaily(gate: DailyGateApi, log: (line: string) => void =
     return report;
   }
   report.days = pending.result;
+  const latest = pending.result.at(-1);
   for (const day of pending.result) {
     try {
       const r = await gate.snapshot(day);
@@ -40,9 +49,20 @@ export async function runDaily(gate: DailyGateApi, log: (line: string) => void =
       const w = await gate.report(day);
       if (!w.ok || !w.result) throw new Error(`report ${w.error?.code ?? "?"}: ${w.error?.message ?? "failed"}`);
       log(`daily: report ${day} ${w.result.replayed ? "(already done)" : "done"} ${w.result.quiet ? "quiet" : `items=${(w.result.items as unknown[]).length}`}`);
+      // The newspaper never blocks the day: a failed draft becomes a reason, and the Kernel stores the fixed form.
+      let draft: NewsDraft;
+      try {
+        draft = await editNews(day, w.result, day === latest);
+      } catch (e) {
+        draft = { reason: `editor ${(e as Error).name}` };
+      }
+      const n = await gate.news(day, draft);
+      if (!n.ok || !n.result) throw new Error(`news ${n.error?.code ?? "?"}: ${n.error?.message ?? "failed"}`);
+      log(`daily: news ${day} ${n.result.replayed ? "(already done)" : "done"} ${n.result.source}${n.result.reason ? ` (${n.result.reason})` : ""}`);
       report.done.push({
         day,
-        replayed: r.result.replayed === true && w.result.replayed === true,
+        news: String(n.result.source),
+        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true,
         events: r.result.events,
         public_facts_established: r.result.public_facts_established,
         quiet: w.result.quiet === true,

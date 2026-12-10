@@ -64,13 +64,15 @@ type Section = {
 
 const FACT_STATUS: Record<string, string> = { established: "確定（現在）", superseded: "置き換え済み（歴史）", personal: "個人の歴史（正史と別の結末）" };
 const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
-const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）" };
+const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）", news: "新聞" };
 function dailySummary(job: string, raw: string | null): string {
   if (!raw) return "";
   try {
     const r = JSON.parse(raw) as Record<string, any>;
     if (job === "snapshot") return `イベント ${r.events}（公開 ${r.public_events}）・確定した公開の事実 ${r.public_facts_established}`;
     if (job === "report") return String(r.text ?? "");
+    if (job === "news")
+      return `［${r.source === "llm" ? `LLM ${r.model ?? ""}・${r.used_tokens ?? "?"} トークン` : `定型${r.reason ? `：${r.reason}` : ""}`}］ ${r.text ?? ""}`;
   } catch {
     // fall through
   }

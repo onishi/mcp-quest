@@ -52,6 +52,7 @@ export interface WorldApi {
   dailyPendingDays(): Promise<RpcResult<string[]>>;
   dailySnapshot(day: string): Promise<RpcResult<DailySnapshot>>;
   dailyReport(day: string): Promise<RpcResult<DailyReport>>;
+  dailyNews(day: string, draft: NewsDraft): Promise<RpcResult<DailyNews>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
 }
@@ -73,9 +74,32 @@ export interface DailyReport {
   run_id: string;
   world_day: string;
   job: "report";
+  /** public world name (reports written before 3-6 do not have it) */
+  world_name?: string;
   quiet: boolean;
   items: Array<{ fact_id: string; text: string; replaced: string[]; source_event_ids: string[] }>;
   text: string;
+  replayed: boolean;
+}
+
+/** What evolution hands in for the day's newspaper: an LLM draft, or nothing with the reason. */
+export interface NewsDraft {
+  text?: string | null;
+  model?: string;
+  used_tokens?: number;
+  reason?: string;
+}
+
+/** The stored newspaper of one day: the accepted LLM draft or the fixed form. */
+export interface DailyNews {
+  run_id: string;
+  world_day: string;
+  job: "news";
+  source: "llm" | "fixed";
+  text: string;
+  model: string | null;
+  used_tokens: number | null;
+  reason: string | null;
   replayed: boolean;
 }
 

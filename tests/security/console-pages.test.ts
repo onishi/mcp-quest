@@ -14,6 +14,8 @@ const snap: ConsoleSnapshot = {
   accounts: [],
   feature_requests: [],
   daily_runs: [
+    { run_id: "w:2026-12-09:news", world_day: "2026-12-09", job: "news", status: "completed", finished_at: "2026-12-09T19:00:02Z", error: null,
+      result: JSON.stringify({ source: "llm", model: "gemini-3.8-flash", used_tokens: 321, text: `街道に静けさ戻る${evil}` }) },
     { run_id: "w:2026-12-09:report", world_day: "2026-12-09", job: "report", status: "completed", finished_at: "2026-12-09T19:00:01Z", error: null,
       result: JSON.stringify({ text: "・ヴァイデへの街道が開いた。", quiet: false }) },
     { run_id: "w:2026-12-09:snapshot", world_day: "2026-12-09", job: "snapshot", status: "completed", finished_at: "2026-12-09T19:00:00Z", error: evil,
@@ -34,6 +36,7 @@ describe("operator console pages", () => {
     expect(sectionTitle("daily")).toBe("日次処理");
     expect(html).toContain("世界報告（定型）");
     expect(html).toContain("・ヴァイデへの街道が開いた。");
+    expect(html).toContain("LLM gemini-3.8-flash・321 トークン");
     expect(html).not.toContain(evil);
   });
 

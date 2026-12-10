@@ -28,6 +28,7 @@ function gateFor(kernel: any, failDay?: string): DailyGateApi {
       return kernel.dailySnapshot(day);
     }),
     report: (day: string) => wrap(() => kernel.dailyReport(day)),
+    news: (day: string, draft: any) => wrap(() => kernel.dailyNews(day, draft)),
   };
 }
 
@@ -51,7 +52,7 @@ describe("daily runs (phase 3, 3-1)", () => {
     const before = JSON.stringify(rows());
     const w = kernel.world.id;
     expect(rows().map((r) => r.run_id)).toEqual(
-      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:report`]),
+      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:report`, `${w}:${d}:news`]),
     );
     expect(first.done.every((d) => d.quiet)).toBe(true);
 
@@ -155,7 +156,7 @@ describe("daily runs (phase 3, 3-1)", () => {
     expect((kernel.dailyReport("2026-12-10") as any)).toMatchObject({ replayed: true, text: r.text });
   });
 
-  it("a day stays pending until both the snapshot and the report are done", () => {
+  it("a day stays pending until the snapshot, the report and the news are done", () => {
     let now = new Date("2026-12-10T03:00:00Z");
     const { kernel } = makeKernel({ now: () => now });
     newCharacter(kernel, newPlayer(kernel));
@@ -163,6 +164,8 @@ describe("daily runs (phase 3, 3-1)", () => {
     kernel.dailySnapshot("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
     kernel.dailyReport("2026-12-10");
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
+    kernel.dailyNews("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual([]);
   });
 });

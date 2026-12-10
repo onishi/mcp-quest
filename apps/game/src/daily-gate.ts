@@ -8,7 +8,7 @@
  * the LLM-Free Runtime is unchanged: daily jobs are started by evolution's Cron.
  */
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { type Env, worldStub } from "./env.js";
+import { type Env, type NewsDraft, worldStub } from "./env.js";
 
 export class DailyGate extends WorkerEntrypoint<Env> {
   /** Finished world days without a completed snapshot, oldest first (at most the last 7). */
@@ -26,5 +26,19 @@ export class DailyGate extends WorkerEntrypoint<Env> {
   report(day: string) {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
     return worldStub(this.env).dailyReport(day);
+  }
+
+  /** The day's newspaper (3-6): the Kernel checks the draft and falls back to the fixed form. */
+  news(day: string, draft: NewsDraft) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    const d = draft && typeof draft === "object" ? draft : {};
+    // Only plain fields of bounded size cross into the world.
+    const clean: NewsDraft = {
+      text: typeof d.text === "string" ? d.text.slice(0, 4000) : null,
+      model: typeof d.model === "string" ? d.model.slice(0, 64) : undefined,
+      used_tokens: typeof d.used_tokens === "number" ? d.used_tokens : undefined,
+      reason: typeof d.reason === "string" ? d.reason.slice(0, 120) : undefined,
+    };
+    return worldStub(this.env).dailyNews(day, clean);
   }
 }

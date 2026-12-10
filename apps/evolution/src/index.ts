@@ -2,8 +2,9 @@
  * evolution Worker (phase 3). Cron-only: no public HTTP surface.
  * See docs/phase3-design.md §2, §8 and §11.
  */
-import { type DailyGateApi, runDaily } from "./daily.js";
+import { type DailyGateApi, type NewsEditor, runDaily } from "./daily.js";
 import type { GatewayConfig, LedgerApi } from "./gateway.js";
+import { draftNews, type ReportForNews } from "./news.js";
 
 export { EvolutionLedger } from "./ledger-do.js";
 
@@ -29,7 +30,12 @@ export function ledgerOf(env: Env): LedgerApi {
 
 export default {
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runDaily(env.GAME).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
+    const editNews: NewsEditor = (day, report, latest) => {
+      const worldId = String(report.run_id ?? "").split(":")[0] ?? "world";
+      const worldName = typeof report.world_name === "string" ? report.world_name : "この世界";
+      return draftNews(gatewayConfig(env), ledgerOf(env), worldId, worldName, report as unknown as ReportForNews, latest);
+    };
+    ctx.waitUntil(runDaily(env.GAME, console.log, editNews).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
   },
   async fetch(): Promise<Response> {
     return new Response("not found", { status: 404 });

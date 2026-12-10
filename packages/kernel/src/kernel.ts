@@ -154,7 +154,9 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news"] as const;
+/** Upper bound of a daily newspaper text (characters). */
+export const NEWS_MAX_CHARS = 1200;
 
 /** What the client AI may and may not invent when narrating a result. */
 const LICENSE = {
@@ -589,6 +591,7 @@ export class Kernel {
         run_id: runId,
         world_day: day,
         job: "report",
+        world_name: this.world.name,
         quiet: items.length === 0,
         items,
         text: items.length ? lines.join("\n") : "静かな一日だった。",
@@ -606,6 +609,83 @@ export class Kernel {
       );
       return { ...result, replayed: false };
     });
+  }
+
+  /**
+   * The daily newspaper (phase 3, 3-6). evolution may hand in a draft edited
+   * by the LLM from the day's report; the Kernel checks it and keeps it only
+   * if it passes (newsViolations), otherwise stores the fixed-form version.
+   * Either way the day gets exactly one news text, so the daily run never
+   * stalls on the LLM (spec §11.4). Shown in the operator console only: the
+   * public page keeps showing fact texts (design §7-1) until a human decides
+   * to publish the newspaper.
+   */
+  dailyNews(day: string, draft: { text?: string | null; model?: string; used_tokens?: number; reason?: string } = {}) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    const runId = `${this.world.id}:${day}:news`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const rep = one<{ result: string | null }>(this.sql, "SELECT result FROM daily_runs WHERE run_id = ? AND status = 'completed'", `${this.world.id}:${day}:report`);
+    if (!rep?.result) throw new GameError("INVALID_ACTION", "the world report of the day is not done yet");
+    const report = JSON.parse(rep.result) as { quiet: boolean; items: Array<{ text: string; replaced: string[] }>; text: string };
+    const fixed = report.quiet ? "静かな一日だった。" : `${this.world.name}だより\n${report.text}`;
+    const llmText = typeof draft.text === "string" ? draft.text.trim() : "";
+    const violations = llmText ? this.newsViolations(llmText, report) : [];
+    const accepted = !!llmText && violations.length === 0;
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "news",
+      source: accepted ? "llm" : "fixed",
+      text: accepted ? llmText : fixed,
+      model: typeof draft.model === "string" ? draft.model.slice(0, 64) : null,
+      used_tokens: typeof draft.used_tokens === "number" && Number.isFinite(draft.used_tokens) ? Math.max(0, Math.round(draft.used_tokens)) : null,
+      // why the fixed form was used: no draft (the reason evolution gave) or the checks the draft failed
+      reason: accepted ? null : llmText ? `rejected: ${violations.join(", ")}` : typeof draft.reason === "string" ? draft.reason.slice(0, 120) : "no draft",
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'news', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /**
+   * Checks an LLM-edited newspaper against the day's report (spec §9.2: no
+   * made-up events, no secrets, no players). Returns the names of the failed
+   * rules; empty means accepted.
+   */
+  newsViolations(text: string, report: { items: Array<{ text: string; replaced: string[] }> }): string[] {
+    const v: string[] = [];
+    if (text.length > NEWS_MAX_CHARS) v.push("too_long");
+    if (/https?:|<|>|```|\{|\}/.test(text)) v.push("markup");
+    const source = report.items.flatMap((i) => [i.text, ...i.replaced]).join("\n");
+    const secrets = [
+      ...this.world.npcs.flatMap((n) => [...n.secrets, ...n.goals, ...n.fears]),
+      ...this.world.facts.filter((f) => f.visibility === "secret").map((f) => f.text),
+    ].filter((x) => x.length >= 6);
+    if (secrets.some((x) => text.includes(x))) v.push("secret");
+    // Names from the world that the report does not mention: the edit must not bring in people or places.
+    const katakana = (x: string) => x.match(/[ァ-ヴー・]{3,}/g) ?? [];
+    const names = new Set([...this.world.npcs.map((n) => n.name), ...this.world.locations.map((l) => l.name)].flatMap(katakana));
+    const allowed = new Set([...katakana(source), ...katakana(this.world.name)]);
+    if ([...names].some((n) => !allowed.has(n) && ![...allowed].some((a) => a.includes(n)) && text.includes(n))) v.push("name_not_in_report");
+    // Players are never named (design §7-2).
+    const players = [
+      ...this.sql.all<{ n: string }>("SELECT display_name AS n FROM accounts"),
+      ...this.sql.all<{ n: string }>("SELECT json_extract(value, '$.name') AS n FROM components WHERE component_type = 'profile'"),
+    ]
+      .map((r) => r.n)
+      .filter((n): n is string => typeof n === "string" && n.length >= 2 && !source.includes(n));
+    if (players.some((n) => text.includes(n))) v.push("player_name");
+    return v;
   }
 
   /**

@@ -6,7 +6,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { type CompiledWorld, GameError, Kernel, type Sql, type SqlValue, compileWorld } from "@mcp-quest/kernel";
 import { eldiaWorld } from "@mcp-quest/world";
-import type { Env } from "./env.js";
+import type { Env, NewsDraft } from "./env.js";
 
 export type RpcError = ReturnType<GameError["toJSON"]>["error"];
 /** RPC-friendly result (exceptions do not keep their class across RPC). */
@@ -127,6 +127,10 @@ export class WorldDO extends DurableObject<Env> {
 
   dailyReport(day: string) {
     return this.wrap(() => this.kernel.dailyReport(day));
+  }
+
+  dailyNews(day: string, draft: NewsDraft) {
+    return this.wrap(() => this.kernel.dailyNews(day, draft));
   }
 
   // Public read model (no private data)

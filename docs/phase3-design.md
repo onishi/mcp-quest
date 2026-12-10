@@ -121,3 +121,12 @@ Cron (JST 04:00) ─▶ evolution Worker ─▶ Workflow（runId = world:day:job
 1. Gemini の API キーを evolution の Secret に設定する（チャット・ログ・git に出さない）:
    `cd apps/evolution && npx wrangler secret put GEMINI_API_KEY`（本番は `--env production`）
 2. 使うモデルと1日の予算を決める（`GEMINI_MODEL`、`LLM_DAILY_TOKEN_BUDGET`）。新聞だけなら1日数千トークンで足りる見込み（未計測）。
+
+## 12. 3-6 の実装判断（2026-12-10）
+
+- **流れ**: evolution が日ごとに snapshot → report → news。news は、その日の報告（世界定義の事実の文だけ）からプロンプトを作り（`apps/evolution/src/news.ts`）、ゲートウェイで Gemini に下書きさせ、`DailyGate.news(day, draft)` で渡す。Kernel `dailyNews` が下書きを検査し、通れば採用、通らなければ定型版（「エルディアだより」＋報告の文）を保存する。どちらでも日は1件の新聞で閉じる（LLM が日次を止めない）。
+- **検査**（Kernel `newsViolations`。evolution の出力は信用しない）: 1,200 字以内、URL・山括弧・コードブロック・波括弧なし、秘密の文（NPC の secrets/goals/fears、secret fact の本文）なし、報告に出てこない NPC・場所の名前（カタカナ3字以上）なし、アカウントの表示名・キャラクター名なし。外れた規則の名前を `reason` に残す。
+- **LLM を使うのは、その実行でいちばん新しい日だけ**: 取りこぼしを拾う過去の日と、素材のない静かな日は、LLM を呼ばずに定型版。デプロイ直後や障害明けに7日分をまとめて LLM に流さないため。
+- **プロンプトに入るのは報告の事実の文だけ**: プレイヤーの入力・名前・秘密は World DO から evolution に渡らないので、プロンプトの注入も個人情報の送信も起きない。
+- **新聞はまだ公開しない**: 運営コンソール `/console/daily` にだけ出す（LLM／定型、モデル、使ったトークン、定型にした理由）。公開ページは §7-1 のまま事実の本文だけ。新聞を公開するかは、人間が何日分か読んでから決める（設計 3-6「初回の公開前に全文確認」）。
+- **失われうるもの**: LLM の呼び出しは成功したが `news` の保存に失敗した場合、同じ手順は二度呼ばないので、その日は定型版になる（予算は使ったまま）。

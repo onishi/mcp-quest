@@ -354,3 +354,15 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 人間が `GEMINI_API_KEY` を本番・ステージングに設定（名前だけ `wrangler secret list` で確認）。モデル `gemini-3.8-flash`（ドキュメント上の最新 Flash。12/31 まで導入価格）、予算 10,000 トークン/世界日に決定し、wrangler の vars に設定。
 - 実際の Gemini への接続は未確認（3-6 まで呼ぶジョブがない）。
 - 次: レビュー後に取り込み・デプロイ（evolution のみ。DO のマイグレーションが入る）。人間が `GEMINI_API_KEY` を設定し、モデルと予算を決めたら 3-6（新聞の編集）。3-4（冒険録）は同意の単位の確認待ち。
+
+## 2026-12-10: 3-5 のデプロイと 3-6 新聞
+
+- 人間が `GEMINI_API_KEY` を本番・ステージングの evolution に設定。モデル `gemini-3.8-flash`、予算 10,000 トークン/世界日を人間が承認。`llm-gateway` を取り込み・デプロイ（evolution のみ）。main `00b0f09`。evolution ステージング `b8c7b688`・本番 `aa9833d8`。smoke 34/34（両方）。
+- ブランチ `daily-news`（未取り込み。**Kernel・evolution の変更のため人間のレビュー**）。判断は設計 §12。
+  - Kernel: `DAILY_JOBS` に `news`。`dailyNews(day, draft)`（報告の完了が前提、冪等、下書きを `newsViolations` で検査して採用か定型版）。報告に `world_name` を追加。
+  - game: World DO `dailyNews`、`DailyGate.news`（下書きは text 4,000 字・model 64 字・reason 120 字に切って渡す）。コンソールの日次処理に「新聞」の行。
+  - evolution: `news.ts`（プロンプトと `draftNews`。最新の日だけ LLM）、`runDaily` に news の手順（編集の失敗は理由にして続行）、`index.ts` で Gemini の設定と台帳をつなぐ。
+- テスト 176 件成功（`tests/unit/daily-news.test.ts`: 採用と冪等、秘密・他の人名・プレイヤー名・表示名・URL・長さで定型版、下書きなし・静かな日、プロンプトに報告の文だけ、最新の日だけ LLM・再実行で呼ばない、LLM の失敗で日が止まらない）。ローカルで2つの Worker を起動し Cron（過去の日に news だけが追加され `fixed (quiet day)`）。
+- **デプロイすると**: 既存の日（snapshot・report 済み）にも news が足りないので、次の Cron で7日以内の日に定型版の新聞が付く（LLM は最新の日だけ）。
+- 未確認: 実際の Gemini の応答（素材のある日がまだない。静かな日は呼ばない）。最初に呼ばれるのは、正史が立った日の翌朝。
+- 次: レビュー後に取り込み・デプロイ（game → evolution）。何日分か新聞を読み、公開するかを人間が決める。3-4（冒険録）は同意の単位の確認待ち。
