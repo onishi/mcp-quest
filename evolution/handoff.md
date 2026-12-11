@@ -383,3 +383,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - smoke: `/api/world` のキーに `adventures` が増えたのに smoke を直し忘れ、33/34。ブランチ `smoke-adventures` で smoke を直し（35 項目。冒険録が文字列で「ある冒険者が」で始まることも確認）、両環境 35/35。
 - 今朝（12-11 04:00 JST）の本番 Cron は動いた: 公開ページの「最近の出来事」に6件（完了した report の run からしか出ない）。冒険録と新聞は、デプロイが今朝の実行より後なので、明朝の Cron から付く（その時点で直近7日分の news・adventures が埋まる。LLM は最新の日だけ）。
 - 人間の決定: `fact_tobi_lost` は推奨どおり (a) 届かない描写の分岐を削除する。
+- ブランチ `drop-tobi-lost`: `world/initial/riefen-variants.ts` から `fact_tobi_lost` の描写の分岐2件（ヒルダの噂、エレナの口調）を削除。`check:scenarios` の警告2件が消えた。事実の定義（`riefen.ts`）は残す（`tobi_fate` の組と、到達しない事実の検査テストの例として使っている）。シナリオではないので version は変えない。

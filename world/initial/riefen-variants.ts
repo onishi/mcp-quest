@@ -33,7 +33,6 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_kass_redeemed", rumors: ["カスがお代を返して回ったの。まっとうな商いをするって、本当かしら"] },
     { when: "fact_kass_arrested", rumors: ["カスが衛兵に捕まったんですって。ロルフさん、珍しく胸を張ってたわ"] },
     { when: "fact_tobi_rescued", rumors: ["トビ坊や、森で迷って冒険者さんに助けられたのよ。エレナさん、泣いてたわ"] },
-    { when: "fact_tobi_lost", rumors: ["トビ坊や、まだ見つからないの……。エレナさん、夜も眠れていないみたい"] },
     { when: "fact_goblins_relocated", rumors: ["鉱山のゴブリン、森の外れに引っ越したんですって。村と約束を交わしたとか"] },
     { when: "fact_goblins_driven_out", rumors: ["鉱山のゴブリン、冒険者さんが追い払ったそうよ。これで夜道も安心ね"] },
     { when: "fact_goblin_truce", rumors: ["ゴブリンとの境界に杭を打ったの。越えなければお互い手出ししないって"] },
@@ -97,7 +96,6 @@ export const npcVariants: Record<string, NpcVariant[]> = {
       rumors: ["リラが店番をしてくれるから、ずいぶん楽になったわ"],
     },
     { when: "fact_tobi_rescued", rumors: ["トビを連れ帰ってくださった方には、薬代はいただけません"] },
-    { when: "fact_tobi_lost", manner: "静かで丁寧な口調。言葉の端々に疲れが滲み、扉の音がするたびに顔を上げる。" },
   ],
   npc_lila: [
     { when: "fact_elena_research_burned", rumors: ["アランさまのお祈り、あったかいんだよ。咳がちょっと楽になるの"] },
