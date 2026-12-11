@@ -71,8 +71,13 @@ async function publicSurface() {
     const res = await get("/api/world");
     const body = (await res.json()) as Record<string, unknown>;
     check("GET /api/world → 200", res.status === 200, `status ${res.status}`);
-    check("/api/world has only world, stats and events", JSON.stringify(Object.keys(body).sort()) === '["events","stats","world"]', `keys ${Object.keys(body)}`);
-    check("/api/world events are plain texts", Array.isArray(body.events) && (body.events as unknown[]).every((e) => typeof e === "string"), "events");
+    check("/api/world has only world, stats, events and adventures", JSON.stringify(Object.keys(body).sort()) === '["adventures","events","stats","world"]', `keys ${Object.keys(body)}`);
+    check(
+      "/api/world events and adventures are plain texts",
+      [body.events, body.adventures].every((l) => Array.isArray(l) && (l as unknown[]).every((e) => typeof e === "string")),
+      "events/adventures",
+    );
+    check("/api/world adventures are anonymous", ((body.adventures as string[]) ?? []).every((l) => l.startsWith("ある冒険者が")), "adventures");
   });
 }
 

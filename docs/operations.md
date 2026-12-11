@@ -47,7 +47,7 @@ BASE_URL=https://mcp-quest-game.wagaya.workers.dev npx tsx scripts/smoke.ts   # 
 BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 本番
 ```
 
-ログインが不要な範囲を確認する（34 項目）: `/healthz`、公開ページ、`/api/world` が概要と出来事の文だけ（キーは world・stats・events）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
+ログインが不要な範囲を確認する（35 項目）: `/healthz`、公開ページ、`/api/world` が概要・出来事の文・匿名の冒険録だけ（キーは world・stats・events・adventures）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
 
 - ゲームの DB には書き込まない。OAuth の動的クライアント登録を 1 件行う（MCP クライアントが接続のたびに行うのと同じ）。`SMOKE_NO_REGISTER=1` で同意まわりと登録を省略する。
 - `EXPECT_CLIENT_ID` を渡すと、転送先の Wagaya ID クライアント ID まで照合する。

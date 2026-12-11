@@ -375,3 +375,11 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - game: World DO・`DailyGate.adventures`、公開ページに「冒険録」の欄、コンソールに「冒険録」の行。evolution: `runDaily` が news のあとに adventures。
 - テスト 179 件成功（`tests/unit/adventure-log.test.ts`、`tests/security/leaks.test.ts` に冒険録の漏れ検査、`tests/security/public-page.test.ts`）。ローカルで2つの Worker を起動し Cron（過去の日に `adventures ... done 0`）。
 - 次: レビュー後に `daily-news` と一緒に取り込み・デプロイ（game → evolution）。
+
+## 2026-12-11: 3-6・3-4 のデプロイ
+
+- 人間の指示で `adventure-log`（`daily-news` を含む）を取り込み・デプロイ。main `377ee41`。game ステージング `8f87a108`・本番 `745bebd0`、evolution ステージング `d778ddaf`・本番 `6b33c83d`。
+- 1回目の `git push` と最初のデプロイの試みは、通信が切れていて何も出力されず、smoke も 0/10 だった（ネットワーク断）。復旧後に push・デプロイし直した。
+- smoke: `/api/world` のキーに `adventures` が増えたのに smoke を直し忘れ、33/34。ブランチ `smoke-adventures` で smoke を直し（35 項目。冒険録が文字列で「ある冒険者が」で始まることも確認）、両環境 35/35。
+- 今朝（12-11 04:00 JST）の本番 Cron は動いた: 公開ページの「最近の出来事」に6件（完了した report の run からしか出ない）。冒険録と新聞は、デプロイが今朝の実行より後なので、明朝の Cron から付く（その時点で直近7日分の news・adventures が埋まる。LLM は最新の日だけ）。
+- 人間の決定: `fact_tobi_lost` は推奨どおり (a) 届かない描写の分岐を削除する。
