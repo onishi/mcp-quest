@@ -56,6 +56,7 @@ export interface WorldApi {
   dailyReport(day: string): Promise<RpcResult<DailyReport>>;
   dailyNews(day: string, draft: NewsDraft): Promise<RpcResult<DailyNews>>;
   dailyAdventures(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  dailyInventory(day: string): Promise<RpcResult<Record<string, unknown>>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
 }

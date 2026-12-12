@@ -37,6 +37,7 @@ function gateFor(kernel: any): DailyGateApi {
     report: (d) => wrap(() => kernel.dailyReport(d)),
     news: (d, draft) => wrap(() => kernel.dailyNews(d, draft)),
     adventures: (d) => wrap(() => kernel.dailyAdventures(d)),
+    inventory: (d) => wrap(() => kernel.dailyInventory(d)),
   };
 }
 

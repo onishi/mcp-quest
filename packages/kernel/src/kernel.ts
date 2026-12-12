@@ -154,7 +154,13 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news", "adventures"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory"] as const;
+/**
+ * Newcomer inventory targets (phase 4, 4-1; human decision 2026-12-12): one-off
+ * adventures a brand-new character can start, per region. Regions not listed
+ * have no target (Weide opens only after its road does).
+ */
+export const NEWCOMER_TARGETS: Record<string, number> = { riefen: 3 };
 /** Upper bound of a daily newspaper text (characters). */
 export const NEWS_MAX_CHARS = 1200;
 
@@ -680,6 +686,65 @@ export class Kernel {
     this.sql.run(
       `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
        VALUES (?, ?, 'adventures', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /**
+   * Scenario inventory of a finished world day (phase 4, 4-1). Counts, with
+   * the world as it is when the job runs (the next morning), the adventures a
+   * brand-new level-1 character could start: one-off ones per region (the
+   * newcomer inventory, checked against NEWCOMER_TARGETS), repeatable jobs,
+   * and what is closed for everyone (decided by the world or lost
+   * dependencies). Also how many adventures were started that day. Operator
+   * console only; idempotent like the other daily jobs.
+   */
+  dailyInventory(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be counted");
+    const runId = `${this.world.id}:${day}:inventory`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const newcomer = { character_id: "__newcomer__", level: 1 } as unknown as CharacterSheet;
+    const latest = new Map<string, CompiledScenario>();
+    for (const s of this.scenarios.values()) {
+      const cur = latest.get(s.id);
+      if (!cur || s.version > cur.version) latest.set(s.id, s);
+    }
+    const regions: Record<string, { newcomer: string[]; repeatable: string[]; closed: string[] }> = {};
+    for (const s of [...latest.values()].sort((a, b) => a.id.localeCompare(b.id))) {
+      const r = (regions[s.region] ??= { newcomer: [], repeatable: [], closed: [] });
+      const e = this.eligibility(newcomer, s);
+      if (e.available) (s.uniqueness === "repeatable" ? r.repeatable : r.newcomer).push(s.id);
+      else if (this.scenarioDecidedByWorld(s) || s.dependencies.some((d) => !this.dependencyOk(d))) r.closed.push(s.id);
+    }
+    const started = this.sql
+      .all<{ scenario_id: string; started_at: string }>("SELECT scenario_id, started_at FROM episodes")
+      .filter((e) => worldDay(new Date(e.started_at)) === day);
+    const startedBy: Record<string, number> = {};
+    for (const e of started) startedBy[e.scenario_id] = (startedBy[e.scenario_id] ?? 0) + 1;
+    const below = Object.entries(NEWCOMER_TARGETS)
+      .filter(([region, target]) => (regions[region]?.newcomer.length ?? 0) < target)
+      .map(([region, target]) => ({ region, target, have: regions[region]?.newcomer.length ?? 0 }));
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "inventory",
+      regions,
+      targets: NEWCOMER_TARGETS,
+      below_target: below,
+      started: { total: started.length, by_scenario: startedBy },
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'inventory', 'completed', NULL, NULL, ?, NULL, ?, ?)
        ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
       runId,
       day,

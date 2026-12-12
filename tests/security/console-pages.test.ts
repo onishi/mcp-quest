@@ -14,6 +14,8 @@ const snap: ConsoleSnapshot = {
   accounts: [],
   feature_requests: [],
   daily_runs: [
+    { run_id: "w:2026-12-09:inventory", world_day: "2026-12-09", job: "inventory", status: "completed", finished_at: "2026-12-09T19:00:03Z", error: null,
+      result: JSON.stringify({ regions: { riefen: { newcomer: ["a", "b"], repeatable: ["c"], closed: [evil] } }, below_target: [{ region: "riefen", target: 3, have: 2 }], started: { total: 4 } }) },
     { run_id: "w:2026-12-09:news", world_day: "2026-12-09", job: "news", status: "completed", finished_at: "2026-12-09T19:00:02Z", error: null,
       result: JSON.stringify({ source: "llm", model: "gemini-3.8-flash", used_tokens: 321, text: `街道に静けさ戻る${evil}` }) },
     { run_id: "w:2026-12-09:report", world_day: "2026-12-09", job: "report", status: "completed", finished_at: "2026-12-09T19:00:01Z", error: null,
@@ -37,6 +39,7 @@ describe("operator console pages", () => {
     expect(html).toContain("世界報告（定型）");
     expect(html).toContain("・ヴァイデへの街道が開いた。");
     expect(html).toContain("LLM gemini-3.8-flash・321 トークン");
+    expect(html).toContain("riefen 新人向け2・依頼1・終了1 / その日の開始 4 ⚠ 目標未満: riefen 2/3");
     expect(html).not.toContain(evil);
   });
 

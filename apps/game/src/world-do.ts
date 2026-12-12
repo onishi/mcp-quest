@@ -129,6 +129,10 @@ export class WorldDO extends DurableObject<Env> {
     return this.wrap(() => this.kernel.dailyReport(day));
   }
 
+  dailyInventory(day: string) {
+    return this.wrap(() => this.kernel.dailyInventory(day));
+  }
+
   dailyAdventures(day: string) {
     return this.wrap(() => this.kernel.dailyAdventures(day));
   }
