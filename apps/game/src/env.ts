@@ -47,8 +47,6 @@ export interface WorldApi {
       stats: { accounts: number; completed_adventures: number };
       /** texts of public canon from the daily reports, newest first (no day, region or player) */
       events: string[];
-      /** anonymous adventure log lines (3-4), newest first */
-      adventures: string[];
     }>
   >;
   dailyPendingDays(): Promise<RpcResult<string[]>>;

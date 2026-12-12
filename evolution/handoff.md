@@ -418,3 +418,8 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 全ページの head にアイコンの link、CSP に `img-src 'self'`。トップの h1 をロゴ画像（alt「MCP Quest」）に。
 - テスト 184 件成功（`public-page.test.ts` にロゴ・アイコン・CSP）。ローカルの wrangler dev で、画像5つが 200（正しい content-type）、`/healthz`・`/api/world` 200、`/mcp` 401、未知のパス 404 を確認。見た目はブラウザで未確認。
 - 人間の指示で `logo` を取り込み・デプロイ（game のみ）。main `202d665`。game ステージング `e1e85461`・本番 `053ea4ba`。smoke 35/35（両方）。本番で `/logo.webp`・`/favicon.ico`・`/apple-touch-icon.png`・`/icon-192.png` が 200、トップにロゴの img。見た目は人間の確認待ち。
+
+## 2026-12-12: 冒険録を公開ページから外す
+
+- 人間の決定: トップの冒険録はなくてよい、「（毎朝 4 時に更新）」も消す。ブランチ `hide-adventure-log`（未取り込み）。設計 phase3 §15。
+- Kernel `publicSnapshot` から `adventures` と `publicAdventures` を削除（日次ジョブ `adventures` は継続、コンソールのみ）。トップの欄と注記を削除。smoke を 34 項目に戻す。テスト 183 件成功（公開ページ・`/api/world` に冒険録が出ないことを検査）。

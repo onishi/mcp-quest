@@ -66,9 +66,9 @@ describe("player responses never leak server-only data", () => {
     kernel.dailyReport("2026-12-10");
     kernel.dailyAdventures("2026-12-10");
     const snap = kernel.publicSnapshot();
-    expect(Object.keys(snap).sort()).toEqual(["adventures", "events", "stats", "world"]);
-    expect(snap.adventures).toHaveLength(1);
-    expect(snap.adventures[0]).toMatch(/^ある冒険者が/);
+    // The adventure log is kept for the operator console only (human decision 2026-12-12).
+    expect(Object.keys(snap).sort()).toEqual(["events", "stats", "world"]);
+    expect(JSON.stringify(snap)).not.toContain("ある冒険者が");
     expect(snap.events).toEqual([eldiaWorld.facts.find((f) => f.id === "fact_highway_bandits_driven")!.text]);
     const text = JSON.stringify(snap);
     for (const secret of SECRET_STRINGS) expect(text).not.toContain(secret);

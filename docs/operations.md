@@ -38,7 +38,7 @@
 - **止める**: evolution Worker の Cron Trigger を外すか、Worker を削除する。game とプレイには影響しない（game から evolution への経路はない）。
 - **公開ページの出来事**: 正史が立った日ごとに1行。採用された新聞の見出し、なければその日の最初の事実の文＋「（ほかN件）」。新聞の本文は公開しない。
 - **在庫（4-1）**: 日ごとに、新しいキャラクターが始められる冒険を地域別に数える（新人向け＝1回きり・依頼＝繰り返し・終了＝誰も始められない）。リーフェンの新人向けが3本未満なら `/console/daily` の「在庫」の行に ⚠。そのときは新しい入口シナリオを足すか、依存の NPC の扱いを見直す。
-- **冒険録（3-4）**: 日ごとに、その日に決着した冒険を匿名の1行（「ある冒険者が「…」に挑み、「…」で決着した（…）。」）で保存し、公開ページの「冒険録」に新しい順で最大10行出す。名前・epilogue・撤退・繰り返しの依頼は出さない。
+- **冒険録（3-4）**: 日ごとに、その日に決着した冒険を匿名の1行（「ある冒険者が「…」に挑み、「…」で決着した（…）。」）で保存し、運営コンソールの日次処理に出す（公開ページには出さない。2026-12-12 人間の決定）。名前・epilogue・撤退・繰り返しの依頼は出さない。
 - **新聞（3-6）**: 日ごとに snapshot → 世界報告 → 新聞。新聞は、その実行でいちばん新しい日だけ Gemini が報告を書き直し、Kernel の検査（長さ・記号・秘密・報告にない人名や地名・プレイヤー名）を通れば採用、通らなければ定型版。`/console/daily` の「新聞」の行に［LLM モデル・トークン］か［定型：理由］が出る。新聞は公開ページには出ない（人間が読んで決めるまで）。
 - **LLM（Gemini、3-5）**: 既定では止まっている。動かすには evolution に Secret `GEMINI_API_KEY`（`npx wrangler secret put GEMINI_API_KEY`、本番は `--env production`）と、vars の `GEMINI_MODEL`・`LLM_DAILY_TOKEN_BUDGET`（世界日あたりのトークン上限、0 で停止）を設定する。キーは evolution 以外（game・kernel・world）に置かない。予算の消費は evolution の Durable Object `EvolutionLedger` に記録される。LLM を止めたいときは `LLM_DAILY_TOKEN_BUDGET` を 0 にする（日次処理の定型の部分はそのまま動く）。
 
@@ -49,7 +49,7 @@ BASE_URL=https://mcp-quest-game.wagaya.workers.dev npx tsx scripts/smoke.ts   # 
 BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 本番
 ```
 
-ログインが不要な範囲を確認する（35 項目）: `/healthz`、公開ページ、`/api/world` が概要・出来事の文・匿名の冒険録だけ（キーは world・stats・events・adventures）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
+ログインが不要な範囲を確認する（34 項目）: `/healthz`、公開ページ、`/api/world` が概要と出来事の文だけ（キーは world・stats・events）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
 
 - ゲームの DB には書き込まない。OAuth の動的クライアント登録を 1 件行う（MCP クライアントが接続のたびに行うのと同じ）。`SMOKE_NO_REGISTER=1` で同意まわりと登録を省略する。
 - `EXPECT_CLIENT_ID` を渡すと、転送先の Wagaya ID クライアント ID まで照合する。

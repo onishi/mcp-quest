@@ -470,21 +470,7 @@ export class Kernel {
         completed_adventures: one<{ n: number }>(this.sql, "SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'")?.n ?? 0,
       },
       events: this.publicEvents(),
-      adventures: this.publicAdventures(),
     };
-  }
-
-  /** Public page: the anonymous adventure log lines of finished days, newest first (3-4). */
-  private publicAdventures(limit = 10): string[] {
-    const rows = this.sql.all<{ result: string }>(
-      "SELECT result FROM daily_runs WHERE job = 'adventures' AND status = 'completed' ORDER BY world_day DESC LIMIT 60",
-    );
-    const out: string[] = [];
-    for (const r of rows) {
-      out.push(...((JSON.parse(r.result) as { lines?: string[] }).lines ?? []).slice().reverse());
-      if (out.length >= limit) break;
-    }
-    return out.slice(0, limit);
   }
 
   /**

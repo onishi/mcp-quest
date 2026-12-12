@@ -33,18 +33,6 @@ describe("anonymous adventure log (phase 3, 3-4)", () => {
     const all = JSON.stringify(r);
     for (const x of ["ゼファリオン", "ひみつの表示名", "エレナ", "要約", "ep_t", "acc_"]) expect(all).not.toContain(x);
     expect(kernel.dailyAdventures("2026-12-10")).toMatchObject({ replayed: true, lines: r.lines });
-    expect(kernel.publicSnapshot().adventures).toEqual(r.lines);
-  });
-
-  it("the public list is newest first and capped at 10", () => {
-    const { kernel, finish, setNow } = world();
-    for (let i = 0; i < 12; i++) finish("missing_herbalist", i % 2 ? "r_rescued" : "r_rescued_herbs", "success", `2026-12-10T0${(i % 9) + 1}:00:00Z`);
-    finish("missing_herbalist", "r_rescued", "success", "2026-12-11T05:00:00Z");
-    setNow(new Date("2026-12-12T03:00:00Z"));
-    kernel.dailyAdventures("2026-12-10");
-    kernel.dailyAdventures("2026-12-11");
-    const pub = kernel.publicSnapshot().adventures as string[];
-    expect(pub).toHaveLength(10);
-    expect(pub[0]).toContain("森からの帰還"); // the 12-11 one comes first
+    expect(JSON.stringify(kernel.publicSnapshot())).not.toContain("ある冒険者が"); // console only
   });
 });
