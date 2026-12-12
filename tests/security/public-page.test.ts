@@ -49,7 +49,8 @@ describe("public page (phase 3, 3-3)", () => {
     const html = await (await appHandler.fetch(new Request("https://example.test/"), envWith([]))).text();
     expect(html).toContain("<h2>ルール</h2>");
     expect(html).toContain("3回分まで貯まります");
-    expect(html).toContain("最初についた決着が世界の正史");
+    expect(html).toContain("世界の今後に影響するかもしれません");
+    expect(html).not.toContain("このページには出ません");
     expect(html).toContain("1d20（20面ダイス1個）＋修正値");
     expect(html).toContain("筋力・敏捷・知力・意志・魅力・知覚");
     expect(html).not.toContain("冒険者 3 人");
