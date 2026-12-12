@@ -13,6 +13,7 @@ button,.button{display:inline-block;margin-top:.75rem;padding:.6rem 1rem;border:
 button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line)}
 .key{font:600 1.2rem ui-monospace,monospace;background:var(--card);border:1px dashed var(--accent);padding:12px;border-radius:8px;word-break:break-all}
 h1.logo{margin:0 0 .5rem}h1.logo img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.lead{font-size:1.35rem;font-weight:700;text-align:center;margin:.25rem 0 0}.tagline{text-align:center;margin:.25rem 0 1rem}
 .howto{border:2px solid var(--accent)}.howto h2{margin-top:0}.howto .key{margin:.5rem 0}.howto .key code{background:none;padding:0;overflow-wrap:anywhere}
 ul.timeline{list-style:none;padding:0}ul.timeline li{border-left:3px solid var(--line);padding:4px 12px;margin:8px 0}code{font-family:ui-monospace,monospace;background:var(--card);padding:1px 4px;border-radius:4px}
 `;

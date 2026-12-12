@@ -64,5 +64,8 @@ describe("public page (phase 3, 3-3)", () => {
     expect(at("<h2>遊び方</h2>")).toBeLessThan(at("の現在"));
     expect(at("<h2>遊び方</h2>")).toBeLessThan(at("<h2>最近の出来事</h2>"));
     expect(at('class="logo"')).toBeLessThan(at("<h2>遊び方</h2>"));
+    expect(html).toContain('<p class="lead">MCPサーバーで遊ぶテーブルトークRPG</p>');
+    expect(html).toContain("<title>MCP Quest — MCPサーバーで遊ぶテーブルトークRPG</title>");
+    expect(at("テーブルトークRPG</p>")).toBeLessThan(at("一日一話"));
   });
 });

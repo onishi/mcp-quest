@@ -60,11 +60,12 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
   const s = res.result;
   if (!res.ok || !s) return page("MCP Quest", `<h1>MCP Quest</h1><p class="error">現在、世界の情報を取得できません。プレイには影響しない場合があります。</p>`, 503);
   return page(
-    "MCP Quest",
+    "MCP Quest — MCPサーバーで遊ぶテーブルトークRPG",
     `<h1 class="logo"><img src="/logo.webp" alt="MCP Quest" width="960" height="480"></h1>
-     <p class="muted">一日一話、あなたの冒険が世界の歴史になる。</p>
+     <p class="lead">MCPサーバーで遊ぶテーブルトークRPG</p>
+     <p class="muted tagline">一日一話、あなたの冒険が世界の歴史になる。</p>
      <section class="card howto"><h2>遊び方</h2>
-       <p>MCP Quest は、AIとの会話で遊ぶTRPGです。AIクライアントに次の URL をコネクタとして追加してください。</p>
+       <p>AIクライアントにこの MCP サーバーをコネクタとして追加すると、AIがゲームマスターになって冒険が始まります。</p>
        <p class="key"><code id="mcp-url">${escapeHtml(`${url.origin}/mcp`)}</code></p>
        <p><span id="mcp-url-copy" hidden><button type="button">URL をコピー</button></span>
          <span class="muted" id="mcp-url-status" role="status"></span></p>
