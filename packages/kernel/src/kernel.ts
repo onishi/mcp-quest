@@ -158,6 +158,12 @@ export const DAILY_JOBS = ["snapshot", "report", "news", "adventures"] as const;
 /** Upper bound of a daily newspaper text (characters). */
 export const NEWS_MAX_CHARS = 1200;
 
+/** The first line of an accepted newspaper as a public headline, or null if it does not look like one. */
+export function newsHeadline(text: string): string | null {
+  const first = (text.split("\n").find((l) => l.trim()) ?? "").trim().replace(/^[#＃■◆●【\s]+|[】\s]+$/g, "").trim();
+  return first.length >= 4 && first.length <= 40 ? first : null;
+}
+
 /** What the client AI may and may not invent when narrating a result. */
 const LICENSE = {
   embellish: {
@@ -482,17 +488,32 @@ export class Kernel {
    * "previously" or any player. Taken from the daily reports, so an ending
    * shows up on the next day's run, not the moment it is reached.
    */
+  /**
+   * Public page "最近の出来事": one line per world day with canon, newest
+   * first (human decision 2026-12-11: coarser than one line per fact). The
+   * line is the headline of the day's newspaper when the LLM draft passed the
+   * Kernel checks (dailyNews), otherwise the day's first fact text plus how
+   * many more there were. Quiet days are skipped. No day, region or ids.
+   */
   private publicEvents(limit = 10): string[] {
-    const rows = this.sql.all<{ result: string }>(
-      "SELECT result FROM daily_runs WHERE job = 'report' AND status = 'completed' ORDER BY world_day DESC LIMIT 60",
+    const reports = this.sql.all<{ world_day: string; result: string }>(
+      "SELECT world_day, result FROM daily_runs WHERE job = 'report' AND status = 'completed' ORDER BY world_day DESC LIMIT 60",
+    );
+    const news = new Map(
+      this.sql
+        .all<{ world_day: string; result: string }>("SELECT world_day, result FROM daily_runs WHERE job = 'news' AND status = 'completed' AND world_day >= ?", reports.at(-1)?.world_day ?? "9999")
+        .map((r) => [r.world_day, JSON.parse(r.result) as { source?: string; text?: string }]),
     );
     const out: string[] = [];
-    for (const r of rows) {
-      const items = ((JSON.parse(r.result) as { items?: Array<{ text: string }> }).items ?? []).map((i) => i.text).reverse();
-      for (const t of items) if (!out.includes(t)) out.push(t);
+    for (const r of reports) {
+      const items = ((JSON.parse(r.result) as { items?: Array<{ text: string }> }).items ?? []).map((i) => i.text);
+      if (items.length === 0) continue;
+      const n = news.get(r.world_day);
+      const headline = n?.source === "llm" ? newsHeadline(n.text ?? "") : null;
+      out.push(headline ?? (items.length > 1 ? `${items[0]}（ほか${items.length - 1}件）` : items[0]!));
       if (out.length >= limit) break;
     }
-    return out.slice(0, limit);
+    return out;
   }
 
   /**

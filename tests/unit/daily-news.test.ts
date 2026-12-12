@@ -3,6 +3,7 @@ import { eldiaWorld } from "@mcp-quest/world";
 import { runDaily, type DailyGateApi } from "../../apps/evolution/src/daily.js";
 import { BudgetLedger } from "../../apps/evolution/src/ledger.js";
 import { draftNews, newsPrompt } from "../../apps/evolution/src/news.js";
+import { newsHeadline } from "../../packages/kernel/src/kernel.js";
 import { makeKernel, newPlayer, rid } from "../helpers/world.js";
 import { memorySql } from "../helpers/sqlite.js";
 
@@ -126,5 +127,37 @@ describe("daily newspaper (phase 3, 3-6)", () => {
     expect(r.failed).toEqual([]);
     expect(r.done.map((d) => d.news)).toEqual(["fixed"]);
     expect(kernel.dailyPendingDays()).toEqual([]);
+  });
+
+  it("the public page shows one line per day: the accepted headline, else the first fact and the count", () => {
+    const { kernel, setNow } = world();
+    kernel.dailySnapshot("2026-12-10");
+    kernel.dailyReport("2026-12-10");
+    // before the news job: fixed line from the report (one fact)
+    expect(kernel.publicSnapshot().events).toEqual([DRIVEN]);
+    kernel.dailyNews("2026-12-10", { text: GOOD, model: "m", used_tokens: 1 });
+    expect(kernel.publicSnapshot().events).toEqual(["街道に静けさ戻る"]);
+    // a day with two facts and a rejected draft: first fact plus the count
+    const bell = eldiaWorld.facts.find((f) => f.id === "fact_chapel_bell_rings")!;
+    const owls = eldiaWorld.facts.find((f) => f.id === "fact_alan_bran_reconciled")!;
+    for (const f of [bell, owls])
+      kernel.sql.run("INSERT OR REPLACE INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, 'established', 'public', '[]', '2026-12-11T05:00:00.000Z')", f.id, f.text);
+    setNow(new Date("2026-12-12T03:00:00Z"));
+    kernel.dailySnapshot("2026-12-11");
+    kernel.dailyReport("2026-12-11");
+    kernel.dailyNews("2026-12-11", { text: `${GOOD}\nゼファリオンの活躍だ。` });
+    const ev = kernel.publicSnapshot().events as string[];
+    expect(ev).toHaveLength(2);
+    expect(ev[0]).toMatch(/（ほか1件）$/);
+    expect(ev[1]).toBe("街道に静けさ戻る");
+  });
+});
+
+describe("newsHeadline", () => {
+  it("takes a plain first line of reasonable length", () => {
+    expect(newsHeadline("【鐘、十年ぶりに鳴る】\n本文")).toBe("鐘、十年ぶりに鳴る");
+    expect(newsHeadline("\n# 街道に静けさ戻る\n本文")).toBe("街道に静けさ戻る");
+    expect(newsHeadline("あ".repeat(41))).toBeNull();
+    expect(newsHeadline("短")).toBeNull();
   });
 });

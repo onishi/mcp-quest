@@ -384,3 +384,9 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 今朝（12-11 04:00 JST）の本番 Cron は動いた: 公開ページの「最近の出来事」に6件（完了した report の run からしか出ない）。冒険録と新聞は、デプロイが今朝の実行より後なので、明朝の Cron から付く（その時点で直近7日分の news・adventures が埋まる。LLM は最新の日だけ）。
 - 人間の決定: `fact_tobi_lost` は推奨どおり (a) 届かない描写の分岐を削除する。
 - ブランチ `drop-tobi-lost`: `world/initial/riefen-variants.ts` から `fact_tobi_lost` の描写の分岐2件（ヒルダの噂、エレナの口調）を削除。`check:scenarios` の警告2件が消えた。事実の定義（`riefen.ts`）は残す（`tobi_fate` の組と、到達しない事実の検査テストの例として使っている）。シナリオではないので version は変えない。
+
+## 2026-12-12: 出来事を日ごとに1行
+
+- 人間の決定（2026-12-11）: 公開ページの出来事は粒度を粗く。新聞の見出しを使う。判断は設計 §14。
+- ブランチ `coarse-events`（`drop-tobi-lost` の上。未取り込み）: Kernel `publicEvents` を日ごとの1行に。`newsHeadline`（1行目、記号を外して4〜40字）。テスト 181 件成功（`tests/unit/daily-news.test.ts` に2件）。
+- 次: 取り込み・デプロイ（game のみ）。翌朝の Cron 後に、公開ページの見出しと `/console/daily` の新聞・冒険録・LLM の使用量を確認する。
