@@ -1622,7 +1622,7 @@ export class Kernel {
       expected_turn: ep.turn,
       ...this.actionCatalog(s, st, c, ep.turn),
       gm_note:
-        "これはGM用の資料。プレイヤーに行動や選択肢の一覧を見せない。プレイヤーの発言・行動はすべて act に変換する。affordances は場面が反応する仕掛けで、プレイヤーの自由な行動がそれに近ければ対応付け、近くなければ attempt で送る。",
+        "これはGM用の資料。プレイヤーに行動や選択肢の一覧を見せない。ゲーム内の台詞と行動は act に変換する（持ち物・状況・ルールの確認は act にしない）。affordances は場面が反応する仕掛けで、プレイヤーの自由な行動がそれに近ければ対応付け、近くなければ attempt で送る。",
     };
   }
 

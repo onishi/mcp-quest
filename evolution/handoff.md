@@ -440,3 +440,12 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 ## 2026-12-12: ルールの文を短く
 
 - 人間の指示でトップのルールの箇条を短縮（ブランチ `rules-shorter`、main から。`utterance-kinds` とは独立）。
+## 2026-12-12: 発言の見分け方（GM 指針）
+
+- 人間の要望: プレイヤーの発言（話し相手への会話 / 行動 / 自分への問いかけ / GM への状況確認 / メタな質問）を理解して適切に対応させたい。
+- 以前の問題: 指針の【基本】が「発言はすべて act、質問も talk/attempt で」だったため、持ち物や状況の確認も act になりうる。act はターンを進め（判定なしでも `max_turns × 2` の上限に数える）、戦闘中は敵が攻撃する（Kernel の act の末尾）。一方で【見せ方】は「状況確認だけならターンを進めない」と矛盾していた。
+- ブランチ `utterance-kinds`（未取り込み。**Kernel パッケージ内の指針・ツール説明の変更のため人間のレビュー**）:
+  - `GM_INSTRUCTIONS` に【発言の見分け方】（①会話→talk、②行動→affordance/attempt、③自分の確認→get_character/inspect/observe、④状況確認→observe/recap、⑤メタ→get_rules/get_play_budget/list_characters。act は①②だけ・1発言1回まで。混ざった発言、行動が複数、知るために行動が要る問い、独り言、秘密を答えに入れない）。旧「すべて act」の行を削除。
+  - `act` のツール説明: 時間が進み戦闘中は敵も動く、確認には使わない。`get_actions` の guidance も同様に。`docs/mcp-contract.md` のプレイの原則を更新。
+  - `tests/unit/gm-guidance.test.ts`（5種、ツールの実在、act の説明、長さ 5,000 字未満。現在 3,161 字）。
+- 未検証: 実際のチャット AI（Claude など）が新しい指針どおりに見分けるか。デプロイ後にプレイで確かめる。
