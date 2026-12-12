@@ -155,3 +155,4 @@ Cron (JST 04:00) ─▶ evolution Worker ─▶ Workflow（runId = world:day:job
 - **人間の決定**: トップの冒険録はなくてよい。「（毎朝 4 時に更新）」の注記も消す。
 - 冒険録の日次ジョブ（`adventures`）は続け、運営コンソール `/console/daily` の「冒険録」の行にだけ出す。公開ページの欄と `/api/world` の `adventures` を削除（`publicSnapshot` は world・stats・events に戻る）。smoke は 34 項目に戻る。
 - 「最近の出来事」の注記は「冒険者たちの冒険で確定した出来事です。」だけにした。
+- 追加の決定（同日）: トップの「冒険者 N 人 / 完了した冒険 N 件」を消す（`/api/world` の `stats` は残す）。遊び方を3段の手順にし、ルールの欄（一話の長さ、冒険権、同時に1つ・中断・撤退、キャラクター2人まで、決着した冒険は同じキャラクターで再挑戦不可、ダイスとやり直しなし、最初の決着が正史、名前は出さない）を足した。数字は Kernel の値（`MAX_CREDITS = 3`、`MAX_CHARACTERS_PER_ACCOUNT = 2`）に合わせた。

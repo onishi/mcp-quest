@@ -66,11 +66,26 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
      ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です。</p></section>` : ""}
      <section class="card"><h2>遊び方</h2>
-       <p>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、次のURLを指定してください。接続時に Wagaya ID でログインします。</p>
+       <ol>
+         <li>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、下のURLを指定します。接続時に Wagaya ID でログインします。</li>
+         <li>AIに「MCP Quest を始めたい」と話しかけます。AIがゲームマスターになり、キャラクター作り（種族は人間・エルフ・ドワーフ、職業は戦士・魔法使い・盗賊・僧侶）から案内します。</li>
+         <li>冒険を選んだら、したいことを自由に言葉で伝えてください。話す、調べる、戦う、逃げる、思いついたことは何でも試せます。</li>
+       </ol>
        <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>
          <span id="mcp-url-copy" hidden><button class="secondary" type="button">URL をコピー</button></span>
          <span class="muted" id="mcp-url-status" role="status"></span></p>
-       <p class="muted">冒険者 ${s.stats.accounts} 人 / 完了した冒険 ${s.stats.completed_adventures} 件</p></section>`,
+     </section>
+     <section class="card"><h2>ルール</h2>
+       <ul>
+         <li>一話は10〜15行動ほど、20〜30分で終わる短い冒険です。</li>
+         <li>冒険を始めるときに冒険権を1回分使います。冒険権は日本時間の午前4時に1回分増え、3回分まで貯まります。中断した冒険の再開には使いません。</li>
+         <li>同時に進められる冒険は1つです。途中で中断して後日続けることも、撤退して切り上げることもできます。</li>
+         <li>キャラクターは2人まで作れます。2人目は冒険を1つ終えてからです。決着をつけた冒険は、同じキャラクターではもう遊べません（護衛の依頼は何度でも受けられます）。</li>
+         <li>判定はサーバーがダイスで決めます。結果や報酬は後から変えられず、やり直しもできません。失敗も物語の一部です。</li>
+         <li>冒険の結末は世界の歴史になります。同じ事件はほかの冒険者も遊べますが、最初についた決着が世界の正史になり、村の噂やその後の冒険が変わります。</li>
+         <li>冒険者の名前は、このページには出ません。</li>
+       </ul>
+     </section>`,
     200,
     `
       const copyControl = document.getElementById("mcp-url-copy");

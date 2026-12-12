@@ -44,4 +44,14 @@ describe("public page (phase 3, 3-3)", () => {
     expect(csp).toContain("img-src 'self'");
     expect(csp).toContain("default-src 'none'");
   });
+
+  it("explains how to play and the rules, without the player counts", async () => {
+    const html = await (await appHandler.fetch(new Request("https://example.test/"), envWith([]))).text();
+    expect(html).toContain("<h2>ルール</h2>");
+    expect(html).toContain("3回分まで貯まります");
+    expect(html).toContain("最初についた決着が世界の正史");
+    expect(html).not.toContain("冒険者 3 人");
+    expect(html).not.toContain("完了した冒険");
+    expect(html).not.toContain("毎朝 4 時に更新");
+  });
 });
