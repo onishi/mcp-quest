@@ -56,4 +56,13 @@ describe("public page (phase 3, 3-3)", () => {
     expect(html).not.toContain("完了した冒険");
     expect(html).not.toContain("毎朝 4 時に更新");
   });
+
+  it("puts how to play and the MCP URL first, right under the logo", async () => {
+    const html = await (await appHandler.fetch(new Request("https://example.test/"), envWith(["街道の盗賊が追い払われた。"]))).text();
+    const at = (x: string) => html.indexOf(x);
+    expect(at('<p class="key"><code id="mcp-url">https://example.test/mcp</code></p>')).toBeGreaterThan(0);
+    expect(at("<h2>遊び方</h2>")).toBeLessThan(at("の現在"));
+    expect(at("<h2>遊び方</h2>")).toBeLessThan(at("<h2>最近の出来事</h2>"));
+    expect(at('class="logo"')).toBeLessThan(at("<h2>遊び方</h2>"));
+  });
 });

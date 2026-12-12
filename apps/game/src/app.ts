@@ -63,18 +63,19 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
     "MCP Quest",
     `<h1 class="logo"><img src="/logo.webp" alt="MCP Quest" width="960" height="480"></h1>
      <p class="muted">一日一話、あなたの冒険が世界の歴史になる。</p>
-     <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
-     ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です。</p></section>` : ""}
-     <section class="card"><h2>遊び方</h2>
+     <section class="card howto"><h2>遊び方</h2>
+       <p>MCP Quest は、AIとの会話で遊ぶTRPGです。AIクライアントに次の URL をコネクタとして追加してください。</p>
+       <p class="key"><code id="mcp-url">${escapeHtml(`${url.origin}/mcp`)}</code></p>
+       <p><span id="mcp-url-copy" hidden><button type="button">URL をコピー</button></span>
+         <span class="muted" id="mcp-url-status" role="status"></span></p>
        <ol>
-         <li>Claude などリモートMCPに対応したAIクライアントでカスタムコネクタを追加し、下のURLを指定します。接続時に Wagaya ID でログインします。</li>
+         <li>Claude などリモートMCPに対応したAIクライアントで「カスタムコネクタを追加」を開き、上の URL を貼り付けます。接続時に Wagaya ID でログインします。</li>
          <li>AIに「MCP Quest を始めたい」と話しかけます。AIがゲームマスターになり、キャラクター作り（種族は人間・エルフ・ドワーフ、職業は戦士・魔法使い・盗賊・僧侶）から案内します。</li>
          <li>冒険を選んだら、したいことを自由に言葉で伝えてください。話す、調べる、戦う、逃げる、思いついたことは何でも試せます。</li>
        </ol>
-       <p><code id="mcp-url" style="overflow-wrap:anywhere">${escapeHtml(`${url.origin}/mcp`)}</code>
-         <span id="mcp-url-copy" hidden><button class="secondary" type="button">URL をコピー</button></span>
-         <span class="muted" id="mcp-url-status" role="status"></span></p>
      </section>
+     <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
+     ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です。</p></section>` : ""}
      <section class="card"><h2>ルール</h2>
        <ul>
          <li>一話は10〜15行動ほど、20〜30分で終わる短い冒険です。</li>
