@@ -417,3 +417,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - `wrangler.jsonc`: `assets.directory = ./public`（本番にも同じ）。ファイルがあるパスだけ assets が返し、それ以外は今までどおり Worker。
 - 全ページの head にアイコンの link、CSP に `img-src 'self'`。トップの h1 をロゴ画像（alt「MCP Quest」）に。
 - テスト 184 件成功（`public-page.test.ts` にロゴ・アイコン・CSP）。ローカルの wrangler dev で、画像5つが 200（正しい content-type）、`/healthz`・`/api/world` 200、`/mcp` 401、未知のパス 404 を確認。見た目はブラウザで未確認。
+- 人間の指示で `logo` を取り込み・デプロイ（game のみ）。main `202d665`。game ステージング `e1e85461`・本番 `053ea4ba`。smoke 35/35（両方）。本番で `/logo.webp`・`/favicon.ico`・`/apple-touch-icon.png`・`/icon-192.png` が 200、トップにロゴの img。見た目は人間の確認待ち。
