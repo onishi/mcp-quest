@@ -408,3 +408,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 183 件成功（`tests/unit/inventory.test.ts`: 新人向け・依頼・前提の事実で閉じたもの・ヴァイデ・その日の開始・冪等、NPC 不在で目標未満の警告。コンソールの表示）。ローカルで2つの Worker と Cron（`inventory 2026-12-11 done`）。
 - デプロイすると、7日以内の日すべてに inventory が足りないので、次の Cron でまとめて付く（すべて実行時点の世界で数える）。
 - 次: 取り込み・デプロイ（game → evolution）。そのあと 4-2（Consequence）。
+- 人間の指示で `inventory`（`phase4-design` を含む）を取り込み・デプロイ。main `8a237dd`。game ステージング `67ce1d69`・本番 `d1a6b25e`、evolution ステージング `eedaa89e`・本番 `28b708ca`。smoke 35/35（両方）。最初の在庫の記録は 12-13 04:00 JST の Cron（7日分まとめて）。
