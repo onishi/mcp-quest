@@ -450,3 +450,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - `act` のツール説明: 時間が進み戦闘中は敵も動く、確認には使わない。`get_actions` の guidance も同様に。`docs/mcp-contract.md` のプレイの原則を更新。
   - `tests/unit/gm-guidance.test.ts`（5種、ツールの実在、act の説明、長さ 5,000 字未満。現在 3,161 字）。
 - 未検証: 実際のチャット AI（Claude など）が新しい指針どおりに見分けるか。デプロイ後にプレイで確かめる。
+- 人間の指示で `rules-shorter` と `utterance-kinds`（rebase して上に積んだ）を取り込み・デプロイ（game のみ）。main `b689c62`。game ステージング `48adb6b1`・本番 `752cebdd`。smoke 34/34（両方）。新しい GM 指針は、クライアントが MCP に再接続（新しいチャット）したときから効く。
