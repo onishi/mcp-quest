@@ -36,4 +36,15 @@ describe("public page (phase 3, 3-3)", () => {
     expect(html).not.toContain(evil);
     expect((await (await appHandler.fetch(new Request("https://example.test/"), envWith([]))).text())).not.toContain("冒険録");
   });
+
+  it("shows the title logo and links the icons, and the CSP allows only same-origin images", async () => {
+    const res = await appHandler.fetch(new Request("https://example.test/"), envWith([]));
+    const html = await res.text();
+    expect(html).toContain('<h1 class="logo"><img src="/logo.webp" alt="MCP Quest"');
+    expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
+    expect(html).toContain('href="/favicon.ico"');
+    const csp = res.headers.get("content-security-policy")!;
+    expect(csp).toContain("img-src 'self'");
+    expect(csp).toContain("default-src 'none'");
+  });
 });

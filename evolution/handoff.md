@@ -409,3 +409,11 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - デプロイすると、7日以内の日すべてに inventory が足りないので、次の Cron でまとめて付く（すべて実行時点の世界で数える）。
 - 次: 取り込み・デプロイ（game → evolution）。そのあと 4-2（Consequence）。
 - 人間の指示で `inventory`（`phase4-design` を含む）を取り込み・デプロイ。main `8a237dd`。game ステージング `67ce1d69`・本番 `d1a6b25e`、evolution ステージング `eedaa89e`・本番 `28b708ca`。smoke 35/35（両方）。最初の在庫の記録は 12-13 04:00 JST の Cron（7日分まとめて）。
+
+## 2026-12-12: タイトルロゴと favicon
+
+- 人間が用意した画像2枚（横長＝タイトルロゴ、正方形＝favicon・touch icon）。ブランチ `logo`（未取り込み。**wrangler の設定（Workers static assets）を足すので人間のレビュー**）。
+- `apps/game/public/`: `logo.webp`（960×480、177KB）、`favicon.ico`（16/32/48）、`icon-32.png`、`icon-192.png`、`apple-touch-icon.png`（180×180。iOS が透明部分を黒で塗るため、ページの暗色 #1b1a17 の上に余白つきで合成）。元画像はリポジトリに入れていない（3MB 前後）。変換は Pillow（スクラッチの venv）。
+- `wrangler.jsonc`: `assets.directory = ./public`（本番にも同じ）。ファイルがあるパスだけ assets が返し、それ以外は今までどおり Worker。
+- 全ページの head にアイコンの link、CSP に `img-src 'self'`。トップの h1 をロゴ画像（alt「MCP Quest」）に。
+- テスト 184 件成功（`public-page.test.ts` にロゴ・アイコン・CSP）。ローカルの wrangler dev で、画像5つが 200（正しい content-type）、`/healthz`・`/api/world` 200、`/mcp` 401、未知のパス 404 を確認。見た目はブラウザで未確認。

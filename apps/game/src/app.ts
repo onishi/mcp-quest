@@ -61,7 +61,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
   if (!res.ok || !s) return page("MCP Quest", `<h1>MCP Quest</h1><p class="error">現在、世界の情報を取得できません。プレイには影響しない場合があります。</p>`, 503);
   return page(
     "MCP Quest",
-    `<h1>MCP Quest</h1>
+    `<h1 class="logo"><img src="/logo.webp" alt="MCP Quest" width="960" height="480"></h1>
      <p class="muted">一日一話、あなたの冒険が世界の歴史になる。</p>
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
      ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です（毎朝 4 時に更新）。</p></section>` : ""}
