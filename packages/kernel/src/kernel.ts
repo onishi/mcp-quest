@@ -24,6 +24,7 @@ import {
   objectiveStatus,
   visibleTargets,
   worldFactRefs,
+  compileScenario,
   type CondHost,
 } from "@mcp-quest/scenario-dsl";
 import type { ClassId, ItemDef, MonsterDef, Race, SpellDef, WorldDef } from "@mcp-quest/world";
@@ -45,6 +46,7 @@ import {
   skillModifier,
 } from "./rules.js";
 import { GM_INSTRUCTIONS, TOOL_BY_NAME } from "./tools.js";
+import { catalogOf } from "./world.js";
 import { DiceStream, addDays, daysBetween, isWorldDay, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
 
 export interface KernelOptions {
@@ -154,7 +156,10 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence", "scenario_draft"] as const;
+/** Phase 4, 4-5: limits on an LLM scenario draft (the draft is only stored for a human to read). */
+export const SCENARIO_DRAFT_MAX_CHARS = 60_000;
+export const SCENARIO_DRAFT_MAX_FACTS = 4;
 /**
  * Newcomer inventory targets (phase 4, 4-1; human decision 2026-12-12): one-off
  * adventures a brand-new character can start, per region. Regions not listed
@@ -697,19 +702,7 @@ export class Kernel {
     const runId = `${this.world.id}:${day}:inventory`;
     const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
     if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
-    const newcomer = { character_id: "__newcomer__", level: 1 } as unknown as CharacterSheet;
-    const latest = new Map<string, CompiledScenario>();
-    for (const s of this.scenarios.values()) {
-      const cur = latest.get(s.id);
-      if (!cur || s.version > cur.version) latest.set(s.id, s);
-    }
-    const regions: Record<string, { newcomer: string[]; repeatable: string[]; closed: string[] }> = {};
-    for (const s of [...latest.values()].sort((a, b) => a.id.localeCompare(b.id))) {
-      const r = (regions[s.region] ??= { newcomer: [], repeatable: [], closed: [] });
-      const e = this.eligibility(newcomer, s);
-      if (e.available) (s.uniqueness === "repeatable" ? r.repeatable : r.newcomer).push(s.id);
-      else if (this.scenarioDecidedByWorld(s) || s.dependencies.some((d) => !this.dependencyOk(d))) r.closed.push(s.id);
-    }
+    const regions = this.newcomerInventory();
     const started = this.sql
       .all<{ scenario_id: string; started_at: string }>("SELECT scenario_id, started_at FROM episodes")
       .filter((e) => worldDay(new Date(e.started_at)) === day);
@@ -731,6 +724,199 @@ export class Kernel {
     this.sql.run(
       `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
        VALUES (?, ?, 'inventory', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /** The latest version of every scenario. */
+  private latestScenarios(): CompiledScenario[] {
+    const latest = new Map<string, CompiledScenario>();
+    for (const s of this.scenarios.values()) {
+      const cur = latest.get(s.id);
+      if (!cur || s.version > cur.version) latest.set(s.id, s);
+    }
+    return [...latest.values()].sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  /** What a brand-new level-1 character could start now, per region (4-1). */
+  private newcomerInventory() {
+    const newcomer = { character_id: "__newcomer__", level: 1 } as unknown as CharacterSheet;
+    const regions: Record<string, { newcomer: string[]; repeatable: string[]; closed: string[] }> = {};
+    for (const s of this.latestScenarios()) {
+      const r = (regions[s.region] ??= { newcomer: [], repeatable: [], closed: [] });
+      const e = this.eligibility(newcomer, s);
+      if (e.available) (s.uniqueness === "repeatable" ? r.repeatable : r.newcomer).push(s.id);
+      else if (this.scenarioDecidedByWorld(s) || s.dependencies.some((d) => !this.dependencyOk(d))) r.closed.push(s.id);
+    }
+    return regions;
+  }
+
+  /**
+   * The brief for an LLM scenario draft (phase 4, 4-5). Picks the region that
+   * needs a new one-off adventure for newcomers most (below NEWCOMER_TARGETS
+   * first, then the fewest open), and gathers public material only: places,
+   * living NPCs' public profiles, public canon, the titles and public
+   * summaries of the region's adventures, items and monsters. Never NPC
+   * goals/fears/secrets, secret facts, or any scenario's triggers/resolutions
+   * (design §4: do not copy existing solutions, do not leak).
+   */
+  scenarioBrief(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    const inv = this.newcomerInventory();
+    const regionIds = [...new Set(this.world.locations.map((l) => l.region))].sort();
+    const need = regionIds
+      .map((region) => ({ region, have: inv[region]?.newcomer.length ?? 0, target: (NEWCOMER_TARGETS as Record<string, number>)[region] ?? 0 }))
+      .sort((a, b) => Math.max(0, b.target - b.have) - Math.max(0, a.target - a.have) || a.have - b.have || a.region.localeCompare(b.region));
+    const pick = need[0]!;
+    const region = pick.region;
+    const locations = this.world.locations.filter((l) => l.region === region);
+    const locIds = new Set(locations.map((l) => l.id));
+    return {
+      world_id: this.world.id,
+      world_day: day,
+      world_name: this.world.name,
+      draft_id: `gen_${day.replace(/-/g, "")}`,
+      region,
+      why: pick.have < pick.target ? `newcomer adventures ${pick.have}/${pick.target}` : `fewest open newcomer adventures (${pick.have})`,
+      locations: locations.map((l) => ({ id: l.id, name: l.name, description: l.description })),
+      npcs: this.world.npcs
+        .filter((n) => locIds.has(n.location) && this.entityStatus(n.id) === "alive")
+        .map((n) => ({ id: n.id, name: n.name, role: n.role, location: n.location, profile: n.publicProfile })),
+      facts: this.sql
+        .all<{ id: string; text: string }>("SELECT id, text FROM facts WHERE status = 'established' AND visibility = 'public' ORDER BY established_at DESC LIMIT 40")
+        .map((f) => ({ id: f.id, text: f.text })),
+      adventures: this.latestScenarios()
+        .filter((s) => s.region === region)
+        .map((s) => ({ title: s.title, summary: s.publicSummary })),
+      items: this.world.items.filter((i) => i.kind === "consumable" || i.kind === "tool").map((i) => ({ id: i.id, name: i.name })),
+      monsters: this.world.monsters.map((m) => ({ id: m.id, name: m.name })),
+    };
+  }
+
+  /**
+   * Checks an LLM scenario draft (phase 4, 4-5). The draft is JSON
+   * `{ facts?: [{id, text}], scenario: {...} }`: the scenario DSL plus the new
+   * public facts its endings set. The same compiler as hand-written
+   * scenarios, plus policy for drafts: playable now by a level-1 newcomer in
+   * the brief's region, one-off per character, endings set only the draft's
+   * own facts (one exclusive group) and never change NPCs. Nothing is
+   * registered: a human adopts a draft by putting it in the repository.
+   */
+  async checkScenarioDraft(raw: string, brief: { draft_id: string; region: string }) {
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    let source: Record<string, unknown> | undefined;
+    let facts: Array<{ id: string; text: string }> = [];
+    if (raw.length > SCENARIO_DRAFT_MAX_CHARS) errors.push(`too long (${raw.length} chars)`);
+    else {
+      try {
+        const parsed = JSON.parse(raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")) as unknown;
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+        const o = parsed as Record<string, unknown>;
+        if (!o.scenario || typeof o.scenario !== "object" || Array.isArray(o.scenario)) throw new Error("no scenario object");
+        source = { ...(o.scenario as Record<string, unknown>), id: brief.draft_id, version: 1, schemaVersion: 1 };
+        const rawFacts = Array.isArray(o.facts) ? o.facts : [];
+        if (rawFacts.length > SCENARIO_DRAFT_MAX_FACTS) errors.push(`at most ${SCENARIO_DRAFT_MAX_FACTS} new facts`);
+        const known = new Set(this.world.facts.map((f) => f.id));
+        for (const f of rawFacts.slice(0, SCENARIO_DRAFT_MAX_FACTS)) {
+          const id = (f as { id?: unknown })?.id;
+          const text = (f as { text?: unknown })?.text;
+          if (typeof id !== "string" || !/^fact_gen_[a-z0-9_]{1,48}$/.test(id)) errors.push(`facts: id must look like fact_gen_xxx (${String(id).slice(0, 40)})`);
+          else if (known.has(id) || facts.some((x) => x.id === id)) errors.push(`facts: duplicate id ${id}`);
+          else if (typeof text !== "string" || text.length < 4 || text.length > 120) errors.push(`facts: ${id} text must be 4-120 chars`);
+          else facts.push({ id, text });
+        }
+      } catch (e) {
+        errors.push(`not valid JSON: ${(e as Error).message.slice(0, 120)}`);
+      }
+    }
+    let title: string | null = null;
+    if (source) {
+      const base = catalogOf(this.world);
+      const own = new Set(facts.map((f) => f.id));
+      const catalog = {
+        ...base,
+        facts: new Set([...base.facts, ...own]),
+        factGroups: new Map([...(base.factGroups ?? new Map<string, string>()), ...facts.map((f) => [f.id, brief.draft_id] as [string, string])]),
+      };
+      const r = await compileScenario(source, catalog);
+      for (const w of r.warnings) warnings.push(`${w.path}: ${w.message}`);
+      if (!r.ok) for (const e of r.errors) errors.push(`${e.path}: ${e.message}`);
+      else {
+        const sc = r.scenario;
+        title = sc.title;
+        if (sc.region !== brief.region) errors.push(`region must be ${brief.region}`);
+        if (sc.uniqueness !== "unique_per_character") errors.push("uniqueness must be unique_per_character");
+        const e = this.eligibility({ character_id: "__newcomer__", level: 1 } as unknown as CharacterSheet, sc);
+        if (!e.available) errors.push(`a level-1 newcomer cannot start it now (${e.reason})`);
+        sc.resolutions.forEach((res, i) =>
+          res.worldEffects.forEach((w, j) => {
+            if (w.op === "set_entity_status") errors.push(`resolutions[${i}].worldEffects[${j}]: drafts must not change NPCs`);
+            else if (!own.has(w.fact)) errors.push(`resolutions[${i}].worldEffects[${j}]: drafts may set only their own new facts (${w.fact})`);
+          }),
+        );
+        const used = new Set(sc.resolutions.flatMap((res) => res.worldEffects.flatMap((w) => (w.op === "set_fact" ? [w.fact] : []))));
+        for (const f of own) if (!used.has(f)) warnings.push(`facts: ${f} is never set by an ending`);
+        const regionLocs = new Set(this.world.locations.filter((l) => l.region === brief.region).map((l) => l.id));
+        sc.nodes.forEach((n, i) => regionLocs.has(n.location) || warnings.push(`nodes[${i}]: location ${n.location} is outside ${brief.region}`));
+      }
+      // The input had no secrets; a secret's text in the draft would be a leak all the same.
+      const secrets = [
+        ...this.world.npcs.flatMap((n) => [...n.secrets, ...n.goals, ...n.fears]),
+        ...this.world.facts.filter((f) => f.visibility === "secret").map((f) => f.text),
+      ].filter((x) => x.length >= 8);
+      if (secrets.some((x) => raw.includes(x))) errors.push("contains secret text of the world");
+    }
+    return { ok: errors.length === 0, title, errors: errors.slice(0, 40).map((e) => e.slice(0, 240)), warnings: warnings.slice(0, 40).map((w) => w.slice(0, 240)), draft: source ? { facts, scenario: source } : null };
+  }
+
+  /**
+   * The day's LLM scenario draft (phase 4, 4-5). evolution sends a draft
+   * written from scenarioBrief (newest day only, within its own budget); the
+   * Kernel checks it (checkScenarioDraft) and stores the draft with the
+   * result, valid or rejected, for the operator console. Never registered or
+   * shown to players: a human adopts it by putting the JSON in the repository
+   * (design §7-1, route C). Idempotent like the other daily jobs.
+   */
+  async dailyScenarioDraft(day: string, draft: { text?: string | null; model?: string; used_tokens?: number; reason?: string } = {}) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be drafted for");
+    const runId = `${this.world.id}:${day}:scenario_draft`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const brief = this.scenarioBrief(day);
+    const raw = typeof draft.text === "string" ? draft.text.trim() : "";
+    const checked = raw ? await this.checkScenarioDraft(raw, brief) : null;
+    const again = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (again?.status === "completed" && again.result) return { ...(JSON.parse(again.result) as Json), replayed: true };
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "scenario_draft",
+      status: !checked ? "none" : checked.ok ? "valid" : "rejected",
+      draft_id: brief.draft_id,
+      region: brief.region,
+      why: brief.why,
+      title: checked?.title ?? null,
+      errors: checked?.errors ?? [],
+      warnings: checked?.warnings ?? [],
+      draft: checked?.draft ?? null,
+      // the raw text only when it could not be read as a draft at all (to see what went wrong)
+      raw: checked && !checked.draft ? raw.slice(0, 4000) : null,
+      model: typeof draft.model === "string" ? draft.model.slice(0, 64) : null,
+      used_tokens: typeof draft.used_tokens === "number" && Number.isFinite(draft.used_tokens) ? Math.max(0, Math.round(draft.used_tokens)) : null,
+      reason: checked ? null : typeof draft.reason === "string" ? draft.reason.slice(0, 120) : "no draft",
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'scenario_draft', 'completed', NULL, NULL, ?, NULL, ?, ?)
        ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
       runId,
       day,
@@ -1022,8 +1208,12 @@ export class Kernel {
       feature_requests: this.featureRequests(30),
       daily_runs: this.sql
         .all<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>(
-          "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 30",
+          "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 42",
         ),
+      // 4-5: the LLM scenario drafts with their check results (operator only; never registered)
+      scenario_drafts: this.sql
+        .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'scenario_draft' AND status = 'completed' ORDER BY world_day DESC LIMIT 14")
+        .map((r) => JSON.parse(r.result) as Record<string, unknown>),
       audit: this.auditLog(30),
       plays: this.playTimelines(limits.plays ?? 200),
     };

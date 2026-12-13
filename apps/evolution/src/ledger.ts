@@ -21,11 +21,21 @@ export function worldDay(now: Date): string {
   return new Date(now.getTime() + (9 - 4) * 3600_000).toISOString().slice(0, 10);
 }
 
+/**
+ * Budget pools (4-5): scenario drafts have their own daily budget, apart from
+ * the newspaper. The pool of a call is the last part of its runId
+ * (`world:day:scenario` → scenario; everything else → default).
+ */
+export function poolOf(runId: string): "scenario" | "default" {
+  return runId.endsWith(":scenario") ? "scenario" : "default";
+}
+
 export class BudgetLedger {
   constructor(
     private readonly sql: LedgerSql,
     private readonly dailyTokenBudget: number,
     private readonly now: () => Date = () => new Date(),
+    private readonly scenarioTokenBudget = 0,
   ) {}
 
   init(): void {
@@ -36,20 +46,21 @@ export class BudgetLedger {
     this.sql.run("CREATE INDEX IF NOT EXISTS llm_usage_by_day ON llm_usage (world_day)");
   }
 
-  /** Tokens counted against today's budget: used for settled calls, reserved for calls in flight. */
-  spentToday(): number {
-    const r = this.sql.all<{ n: number | null }>(
-      "SELECT SUM(CASE WHEN status = 'reserved' THEN reserved ELSE COALESCE(used, reserved) END) AS n FROM llm_usage WHERE world_day = ?",
+  /** Tokens counted against today's budget of a pool: used for settled calls, reserved for calls in flight. */
+  spentToday(pool: "scenario" | "default" = "default"): number {
+    const rows = this.sql.all<{ run_id: string; n: number | null }>(
+      "SELECT run_id, CASE WHEN status = 'reserved' THEN reserved ELSE COALESCE(used, reserved) END AS n FROM llm_usage WHERE world_day = ?",
       worldDay(this.now()),
-    )[0];
-    return r?.n ?? 0;
+    );
+    return rows.filter((r) => poolOf(r.run_id) === pool).reduce((a, r) => a + (r.n ?? 0), 0);
   }
 
   reserve(runId: string, step: string, model: string, tokens: number): ReserveResult {
     const id = `${runId}:${step}`;
     const prev = this.sql.all<{ status: string; used: number | null; reserved: number }>("SELECT status, used, reserved FROM llm_usage WHERE id = ?", id)[0];
     if (prev) return { ok: false, reason: "done", status: prev.status, used: prev.used ?? prev.reserved };
-    const remaining = this.dailyTokenBudget - this.spentToday();
+    const pool = poolOf(runId);
+    const remaining = (pool === "scenario" ? this.scenarioTokenBudget : this.dailyTokenBudget) - this.spentToday(pool);
     if (tokens <= 0 || tokens > remaining) return { ok: false, reason: "budget", remaining: Math.max(0, remaining) };
     this.sql.run(
       "INSERT INTO llm_usage (id, world_day, run_id, step, model, reserved, used, status, error, created_at, settled_at) VALUES (?, ?, ?, ?, ?, ?, NULL, 'reserved', NULL, ?, NULL)",

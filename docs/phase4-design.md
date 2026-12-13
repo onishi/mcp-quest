@@ -111,3 +111,14 @@ spec §18 の v0.4.0: 「Consequence、Narrative、Opportunity、Daily の DSL �
 - 翌朝、渡し守の役割が空き（担い手が missing）、空きの事実が立ち、「渡しを継ぐ者」が開く（4-3）。グレータに依存する冒険（増水の夜など）は依存消失で閉じる。
 - 噂: イネス、ヒルダ。渡し場の描写差分。
 - ランダム方策ではこの結末はまれ（上位に出ない）。人のプレイは未確認。
+
+## 12. 4-5 LLM によるシナリオの下書き（2026-12-13）
+
+- **流れ**: 日次処理の最後のジョブ `scenario_draft`。evolution が DailyGate の `scenarioBrief(day)` で材料を受け取り、Gemini に Scenario DSL の JSON を書かせ、`scenarioDraft(day, draft)` で返す。Kernel が検査し、結果（検査通過 / 不合格 / なし）と下書きを `daily_runs` の結果に保存する（新しいテーブル・マイグレーションなし）。LLM を使うのは新聞と同じく実行の最新日だけ。追いつきの日は理由だけ残す。
+- **対象の選び方**: 新人（レベル1）が始められる一話完結の冒険が、目標（`NEWCOMER_TARGETS`）に足りない地域を優先し、なければいちばん少ない地域。需要（`feature_requests`）は信用しない入力なのでまだ使わない。役割の空きの後継は、手書きの 4-3 の経路のまま。
+- **材料（公開のみ）**: その地域の場所、生きている NPC の公開プロフィール、公開の正史（新しい順に40件）、その地域の既存の冒険の題名と公開のあらすじ、道具・魔物の ID。NPC の goals/fears/secrets、secret fact、どのシナリオの triggers/resolutions も渡さない（テストで検査）。
+- **出力の形**: `{ "facts": [{id: "fact_gen_…", text}], "scenario": {…} }`。結末が立てる新しい公開の事実（最大4件、まとめて1つの排他グループ）と、DSL のシナリオ。ID・版は Kernel が `gen_YYYYMMDD`・1 に上書きする。
+- **検査**: 手書きと同じコンパイラ（型・参照・到達可能性・終了性・報酬上限・秘密の公開範囲）に加え、下書きの方針: 指示した地域であること、`unique_per_character`、いまレベル1の新人が始められること、結末が立てるのは自分の新しい事実だけ（既存の正史を立てない）、NPC の状態を変えないこと、世界の秘密の文章を含まないこと。**ランダム方策シミュレーションは World DO では動かさない**（テスト用の Kernel が必要なため）。人間がリポジトリに入れたとき、CI の `random-play` が全シナリオと同じく検査する。
+- **予算**: シナリオ用の枠 `LLM_SCENARIO_TOKEN_BUDGET`（30,000/世界日）を新聞の `LLM_DAILY_TOKEN_BUDGET` と別に持つ（台帳は同じ `EvolutionLedger`、runId の末尾 `:scenario` で枠を分ける）。1回の出力上限 16,000 トークン、1日1本（runId と step で1回きり）。JSON モード（`responseMimeType`）で頼む。
+- **見せ方**: 運営コンソール「シナリオ下書き」（`/console/drafts`）に、地域・選んだ理由・検査結果・指摘・JSON。プレイヤーには出ない（`get_adventures`・公開ページに出ないことをテスト）。
+- **採用**（§7-1 の (C)）: 人間が読んで良ければ、`facts` を `world/initial/<地域>.ts` に足し、`scenario` を `world/scenarios/<id>.json` に置いて `world/index.ts` に登録し、`npm run ci` を通して通常どおり取り込み・デプロイする。ID は分かりやすい名前に付け替えてよい。

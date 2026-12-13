@@ -145,6 +145,20 @@ export class WorldDO extends DurableObject<Env> {
     return this.wrap(() => this.kernel.dailyNews(day, draft));
   }
 
+  dailyScenarioBrief(day: string) {
+    return this.wrap(() => this.kernel.scenarioBrief(day));
+  }
+
+  async dailyScenarioDraft(day: string, draft: NewsDraft) {
+    try {
+      return { ok: true as const, result: await this.kernel.dailyScenarioDraft(day, draft) };
+    } catch (e) {
+      return this.wrap(() => {
+        throw e;
+      });
+    }
+  }
+
   // Public read model (no private data)
   publicSnapshot() {
     return this.wrap(() => this.kernel.publicSnapshot());

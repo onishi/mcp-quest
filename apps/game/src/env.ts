@@ -56,6 +56,10 @@ export interface WorldApi {
   dailyAdventures(day: string): Promise<RpcResult<Record<string, unknown>>>;
   dailyInventory(day: string): Promise<RpcResult<Record<string, unknown>>>;
   dailyConsequence(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  /** 4-5: public material for the day's LLM scenario draft */
+  dailyScenarioBrief(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  /** 4-5: check and store the day's LLM scenario draft (never registered) */
+  dailyScenarioDraft(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
 }
@@ -117,6 +121,8 @@ export interface ConsoleSnapshot {
   accounts: Row[];
   feature_requests: Row[];
   daily_runs: Array<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>;
+  /** 4-5: stored LLM scenario drafts and their check results, newest first */
+  scenario_drafts: Array<Record<string, unknown>>;
   audit: Row[];
   plays: PlayTimeline[];
 }

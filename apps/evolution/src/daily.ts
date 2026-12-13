@@ -11,6 +11,9 @@ import type { NewsDraft } from "./news.js";
 /** Drafts the day's newspaper from its report; `latest` is true only for the newest day of the run. */
 export type NewsEditor = (day: string, report: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
 const noEditor: NewsEditor = async () => ({ reason: "no editor" });
+/** Drafts one scenario from the day's brief (4-5); `latest` as for the newspaper. */
+export type ScenarioEditor = (day: string, brief: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
+const noScenarioEditor: ScenarioEditor = async () => ({ reason: "no editor" });
 
 export interface RpcResult<T> {
   ok: boolean;
@@ -26,6 +29,8 @@ export interface DailyGateApi {
   adventures(day: string): Promise<RpcResult<Record<string, unknown>>>;
   inventory(day: string): Promise<RpcResult<Record<string, unknown>>>;
   consequence(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  scenarioBrief(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  scenarioDraft(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
 }
 
 export interface DailyRunReport {
@@ -34,7 +39,12 @@ export interface DailyRunReport {
   failed: Array<{ day: string; error: string }>;
 }
 
-export async function runDaily(gate: DailyGateApi, log: (line: string) => void = console.log, editNews: NewsEditor = noEditor): Promise<DailyRunReport> {
+export async function runDaily(
+  gate: DailyGateApi,
+  log: (line: string) => void = console.log,
+  editNews: NewsEditor = noEditor,
+  editScenario: ScenarioEditor = noScenarioEditor,
+): Promise<DailyRunReport> {
   const report: DailyRunReport = { days: [], done: [], failed: [] };
   const pending = await gate.pendingDays();
   if (!pending.ok || !pending.result) {
@@ -73,10 +83,23 @@ export async function runDaily(gate: DailyGateApi, log: (line: string) => void =
       if (!cq.ok || !cq.result) throw new Error(`consequence ${cq.error?.code ?? "?"}: ${cq.error?.message ?? "failed"}`);
       const vac = Array.isArray(cq.result.new_vacancies) ? cq.result.new_vacancies.length : 0;
       log(`daily: consequence ${day} ${cq.result.replayed ? "(already done)" : "done"}${vac ? ` ${vac} new vacant role(s)` : ""}`);
+      // 4-5: the scenario draft never blocks the day either; a failed draft is stored as a reason.
+      let sd: NewsDraft;
+      const brief = await gate.scenarioBrief(day);
+      if (!brief.ok || !brief.result) sd = { reason: `brief ${brief.error?.code ?? "failed"}` };
+      else
+        try {
+          sd = await editScenario(day, brief.result, day === latest);
+        } catch (e) {
+          sd = { reason: `editor ${(e as Error).name}` };
+        }
+      const sc = await gate.scenarioDraft(day, sd);
+      if (!sc.ok || !sc.result) throw new Error(`scenario draft ${sc.error?.code ?? "?"}: ${sc.error?.message ?? "failed"}`);
+      log(`daily: scenario draft ${day} ${sc.result.replayed ? "(already done)" : "done"} ${sc.result.status}${sc.result.reason ? ` (${sc.result.reason})` : ""}`);
       report.done.push({
         day,
         news: String(n.result.source),
-        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true,
+        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true && sc.result.replayed === true,
         events: r.result.events,
         public_facts_established: r.result.public_facts_established,
         quiet: w.result.quiet === true,

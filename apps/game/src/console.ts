@@ -64,7 +64,7 @@ type Section = {
 
 const FACT_STATUS: Record<string, string> = { established: "確定（現在）", superseded: "置き換え済み（歴史）", personal: "個人の歴史（正史と別の結末）" };
 const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
-const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）", news: "新聞", adventures: "冒険録", inventory: "在庫", consequence: "世界の変化" };
+const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）", news: "新聞", adventures: "冒険録", inventory: "在庫", consequence: "世界の変化", scenario_draft: "シナリオ下書き" };
 function dailySummary(job: string, raw: string | null): string {
   if (!raw) return "";
   try {
@@ -89,6 +89,10 @@ function dailySummary(job: string, raw: string | null): string {
       const parts = Object.entries(regions).map(([k, v]) => `${k} 新人向け${v.newcomer?.length ?? 0}・依頼${v.repeatable?.length ?? 0}・終了${v.closed?.length ?? 0}`);
       const started = (r.started as { total?: number } | undefined)?.total ?? 0;
       return `${parts.join(" / ")} / その日の開始 ${started}${below.length ? ` ⚠ 目標未満: ${below.map((b) => `${b.region} ${b.have}/${b.target}`).join("、")}` : ""}`;
+    }
+    if (job === "scenario_draft") {
+      const st = r.status === "valid" ? "✓ 検査通過" : r.status === "rejected" ? `✗ 不合格（${Array.isArray(r.errors) ? r.errors.length : 0} 件）` : `なし（${r.reason ?? ""}）`;
+      return `${r.region ?? ""}: ${st}${r.title ? ` 「${r.title}」` : ""}`;
     }
     if (job === "adventures") return Array.isArray(r.lines) && r.lines.length ? (r.lines as string[]).join(" ") : "（終わった冒険なし）";
     if (job === "news")
@@ -206,6 +210,28 @@ const SECTIONS: Section[] = [
     headers: ["世界日", "処理", "状態", "完了", "内容"],
     rows: (s) =>
       s.daily_runs.map((r) => [cell(r.world_day), cell(DAILY_JOB_LABELS[r.job] ?? r.job), badge(r.status), time(r.finished_at), cell(r.error ?? dailySummary(r.job, r.result))]),
+  },
+  {
+    id: "drafts",
+    title: "シナリオ下書き",
+    count: (s) => `最新 ${s.scenario_drafts.length} 件（LLM、毎朝最大1本。採用は人間が JSON をリポジトリに入れる）`,
+    headers: ["世界日", "地域", "検査", "題名", "指摘", "下書き"],
+    rows: (s) =>
+      s.scenario_drafts.map((d) => {
+        const errors = (Array.isArray(d.errors) ? d.errors : []) as string[];
+        const warnings = (Array.isArray(d.warnings) ? d.warnings : []) as string[];
+        const status = d.status === "valid" ? "検査通過" : d.status === "rejected" ? "不合格" : `なし（${String(d.reason ?? "")}）`;
+        const notes = [...errors.map((e) => `✗ ${e}`), ...warnings.map((w) => `⚠ ${w}`)].join("\n");
+        const body = d.draft ? JSON.stringify(d.draft, null, 2) : typeof d.raw === "string" ? d.raw : "";
+        return [
+          cell(d.world_day),
+          cell(`${String(d.region ?? "")}（${String(d.why ?? "")}）`),
+          cell(status),
+          cell(d.title ?? ""),
+          notes ? `<pre class="mono">${escapeHtml(notes)}</pre>` : "",
+          body ? `<details><summary>JSON（${body.length} 字${d.model ? `・${escapeHtml(String(d.model))}・${escapeHtml(String(d.used_tokens ?? "?"))} トークン` : ""}）</summary><pre class="mono">${escapeHtml(body)}</pre></details>` : "",
+        ];
+      }),
   },
   {
     id: "feature-requests",

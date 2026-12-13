@@ -2,9 +2,10 @@
  * evolution Worker (phase 3). Cron-only: no public HTTP surface.
  * See docs/phase3-design.md §2, §8 and §11.
  */
-import { type DailyGateApi, type NewsEditor, runDaily } from "./daily.js";
+import { type DailyGateApi, type NewsEditor, type ScenarioEditor, runDaily } from "./daily.js";
 import type { GatewayConfig, LedgerApi } from "./gateway.js";
 import { draftNews, type ReportForNews } from "./news.js";
+import { draftScenario, type ScenarioBrief } from "./scenario.js";
 
 export { EvolutionLedger } from "./ledger-do.js";
 
@@ -18,10 +19,16 @@ export interface Env {
   GEMINI_MODEL?: string;
   /** Tokens per world day for all LLM jobs. "0" (default) keeps the gateway off. */
   LLM_DAILY_TOKEN_BUDGET?: string;
+  /** Tokens per world day for scenario drafts (4-5), apart from the newspaper. "0" keeps drafts off. */
+  LLM_SCENARIO_TOKEN_BUDGET?: string;
 }
 
 export function gatewayConfig(env: Env): GatewayConfig {
   return { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, dailyTokenBudget: Number(env.LLM_DAILY_TOKEN_BUDGET ?? "0") || 0 };
+}
+
+export function scenarioGatewayConfig(env: Env): GatewayConfig {
+  return { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, dailyTokenBudget: Number(env.LLM_SCENARIO_TOKEN_BUDGET ?? "0") || 0 };
 }
 
 export function ledgerOf(env: Env): LedgerApi {
@@ -35,7 +42,9 @@ export default {
       const worldName = typeof report.world_name === "string" ? report.world_name : "この世界";
       return draftNews(gatewayConfig(env), ledgerOf(env), worldId, worldName, report as unknown as ReportForNews, latest);
     };
-    ctx.waitUntil(runDaily(env.GAME, console.log, editNews).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
+    const editScenario: ScenarioEditor = (_day, brief, latest) =>
+      draftScenario(scenarioGatewayConfig(env), ledgerOf(env), String(brief.world_id ?? "world"), brief as unknown as ScenarioBrief, latest);
+    ctx.waitUntil(runDaily(env.GAME, console.log, editNews, editScenario).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
   },
   async fetch(): Promise<Response> {
     return new Response("not found", { status: 404 });

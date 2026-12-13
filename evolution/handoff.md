@@ -486,3 +486,13 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 ## 2026-12-13: 4-4 デプロイ
 
 - main `4520869` を ff 取り込み・push。game ステージング `5e0861e0`、本番 `04d67c45`（evolution は変更なしのため据え置き）。スモーク両環境 34/34。
+
+## 2026-12-13: 4-5 LLM によるシナリオの下書き
+
+- ブランチ `scenario-drafts`（未取り込み。**Kernel・evolution・wrangler の vars のため人間のレビュー**）。判断は設計 phase4 §12。
+  - Kernel: `scenarioBrief`（公開の材料だけ）、`checkScenarioDraft`、日次ジョブ `scenario_draft`（`DAILY_JOBS` に追加。結果は `daily_runs`）、コンソールの `scenario_drafts`。
+  - game: DailyGate `scenarioBrief` / `scenarioDraft`、World DO、コンソール「シナリオ下書き」。
+  - evolution: `src/scenario.ts`（プロンプトと DSL の要約）、ゲートウェイの JSON モード、台帳の枠分け（`:scenario`）、`LLM_SCENARIO_TOKEN_BUDGET` = 30000（ステージング・本番）。
+- テスト 208 件成功（`tests/unit/scenario-draft.test.ts`: 材料と下書きに秘密なし、正しい下書きは保存されるが登録・公開されない、既存の正史を立てる・NPC を変える・いま始められない・地域違い・撤退の結末なしは不合格、JSON でない応答は生の文を残す、追いつきの日は呼ばない、JSON モード、新聞の枠を使わない、エディタが落ちても日は止まらない）。
+- 未確認: 本物の Gemini が通る JSON を書けるか（初回は取り込み・デプロイの翌朝 04:00。コンソールで確認）。思考トークンが出力上限を食って JSON が途中で切れる可能性がある。その場合は不合格として記録される。
+- 次: 取り込み・デプロイ（game → evolution）。翌朝の下書きを見て、プロンプトか上限を調整。そのあと 4-6。

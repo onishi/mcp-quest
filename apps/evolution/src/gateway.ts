@@ -30,6 +30,8 @@ export interface GenerateRequest {
   step: string;
   prompt: string;
   maxOutputTokens: number;
+  /** Ask for a JSON response (4-5 scenario drafts). */
+  json?: boolean;
 }
 
 export type GenerateResult =
@@ -59,7 +61,7 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
       headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey! },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: req.prompt }] }],
-        generationConfig: { maxOutputTokens: req.maxOutputTokens, temperature: 0.7 },
+        generationConfig: { maxOutputTokens: req.maxOutputTokens, temperature: 0.7, ...(req.json ? { responseMimeType: "application/json" } : {}) },
       }),
       signal: AbortSignal.timeout(60_000),
     });

@@ -13,6 +13,7 @@ const snap: ConsoleSnapshot = {
   events: [],
   accounts: [],
   feature_requests: [],
+  scenario_drafts: [{ world_day: "2026-12-12", status: "rejected", region: "weide", why: "fewest", title: "<b>x</b>", errors: ["nodes: <script>"], warnings: [], draft: { facts: [], scenario: { hook: "<img>" } } }],
   daily_runs: [
     { run_id: "w:2026-12-09:consequence", world_day: "2026-12-09", job: "consequence", status: "completed", finished_at: "2026-12-09T19:00:04Z", error: null,
       result: JSON.stringify({ new_vacancies: [{ name: "村の薬師", region: "riefen", lost: [{ name: evil, status: "missing" }] }], unassigned_losses: [], cut_short: [{ scenario: "missing_herbalist", count: 2 }], vacant_roles: [{ name: "村の薬師" }] }) },
