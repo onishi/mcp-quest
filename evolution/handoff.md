@@ -459,3 +459,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - Kernel `dailyConsequence`（`DAILY_JOBS` の6つめ）、World DO・`DailyGate.consequence`、evolution の runDaily、コンソールの「世界の変化」の行。
 - テスト 194 件成功（`tests/unit/consequence.test.ts`: 役割の定義の整合、静かな日、失踪で空いた役割と後継・根拠イベント・翌日は新規でない、役割のない退場と死んだ後継、依存の消失で締まった冒険。コンソールの表示）。ローカルで2つの Worker と Cron（`consequence 2026-12-12 done`）。
 - 次: 取り込み・デプロイ（game → evolution）。そのあと 4-3（空いた役割から後継の冒険を開く）。
+- 人間の指示で `consequence` を取り込み・デプロイ。main `e0fcc23`。game ステージング `3aee0d43`・本番 `3781921c`、evolution ステージング `b559b5dc`・本番 `a8b9336f`。smoke 34/34（両方）。最初の記録は 12-14 04:00 JST の Cron（7日分まとめて）。
