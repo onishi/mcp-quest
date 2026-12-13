@@ -94,3 +94,12 @@ spec §18 の v0.4.0: 「Consequence、Narrative、Opportunity、Daily の DSL �
   - `vacant_roles`: 実行時点で空いているすべての役割
 - **LLM は使わない**。結果は運営コンソールの「世界の変化」の行だけ（空いた役割は ⚠）。公開ページ・プレイヤーには出さない。
 - **まだ世界を変えない**: 需要を事実にしたり冒険を開いたりは 4-3。現在のシナリオで NPC の状態を変えるのは精霊の `departed`（森の守り手が空く）だけ。
+
+## 10. 4-3 後継の冒険の実装判断（2026-12-13）
+
+- **役割に3つの項目**（`RoleDef`）: `vacatedBy`（担い手が生きていても役割を空ける公開の事実。例: グレータが渡しをやめた `fact_greta_left_ferry`）、`vacancyFact`（空いた翌朝に立つ公開の事実）、`fillFacts`（誰かが継いだことを表す事実。立てば空きではない）。空きの判定は「`fillFacts` がなく、担い手が全員 alive でないか `vacatedBy` が正史」。
+- **空きの事実を立てるのは日次処理**: `dailyConsequence` が、その日に新しく空いた役割の `vacancyFact` を、翌朝の実行時に正史として立てる（`world.fact_established`、理由 `role_vacant`、根拠は担い手を失ったイベントか `vacatedBy` の事実の根拠）。spec §18 v0.4.0「翌日以降に新たな冒険」。一度立って置き換えられた空きの事実は、同じ役割がもう一度空いても戻さない（今は1回きり。必要になったら別の事実を足す）。
+- **後継の冒険は普通のシナリオ**: 開始条件に `vacancyFact`、`forbidsFacts` に `fillFacts`（誰かが継いだら全員に閉じる）。決着で `fillFacts` のどれかを立て、それが `supersedes` で空きの事実を置き換える。DSL・コンパイラは変えていない。
+- **到達可能性の検査**: `scripts/fact-reachability.ts` が、担い手を alive 以外にする `set_entity_status` を持つ開始可能なシナリオか、`vacatedBy` の事実が正史になりうるとき、`vacancyFact` を到達可能とみなす。
+- **最初の1本「渡しを継ぐ者」**（`weide_ferry_successor`、ヴァイデ、戦闘なし・初心者向け）: 渡し守がいなくなった渡し。伝令の少女ネーレに継いでもらう（水位の刻みを見せるか説得）か、宿場の皆で綱渡しにする（綱を対岸へ渡し、組合の書記に費用を出させる）。立てる事実 `fact_weide_ferry_nele` / `fact_weide_rope_ferry`（排他グループ `weide_ferry_successor`、どちらも `fact_weide_ferry_vacant` を置き換える）。いなくなった理由は語らないので、グレータが渡しをやめた世界でも、4-4 で行方不明になった世界でも同じ冒険で済む。
+- ランダム方策の参考値: 作者の決着 31%（短い入口シナリオと同程度）。人のプレイは未確認。

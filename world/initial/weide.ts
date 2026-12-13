@@ -34,12 +34,19 @@ export const facts: FactDef[] = [
   { id: "fact_weide_ferry_kept", text: "ヴァイデ川に橋を架ける話は見送られ、渡し守グレータの渡しが残った。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_weide_flood_all_saved", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客、二頭の馬が、冒険者に助け出された。", visibility: "public", group: "weide_flood_fate" },
+  // phase 4, 4-3: the ferry without a keeper (established by the daily consequence job) and who takes it over
+  { id: "fact_weide_ferry_vacant", text: "ヴァイデの渡しを守る者がいなくなった。舟は岸につながれたままだ。", visibility: "public" },
+  { id: "fact_weide_ferry_nele", text: "伝令の少女ネーレが、ヴァイデの渡しを継いだ。王都へ行く夢は、橋が架かるまでお預けだという。", visibility: "public", group: "weide_ferry_successor", supersedes: ["fact_weide_ferry_vacant"] },
+  { id: "fact_weide_rope_ferry", text: "ヴァイデ川に綱が張られ、宿場の皆で舟を引く綱渡しになった。費用は問屋組合と旅籠が持つ。", visibility: "public", group: "weide_ferry_successor", supersedes: ["fact_weide_ferry_vacant"] },
   { id: "fact_weide_flood_coach_lost", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客は助け出されたが、馬車と二頭の馬は流された。", visibility: "public", group: "weide_flood_fate" },
 ];
 
 /** Roles of the post town (phase 4, 4-2). */
 export const roles: RoleDef[] = [
-  { id: "role_weide_ferry", name: "ヴァイデの渡し守", region: "weide", holders: ["npc_greta"], need: "ヴァイデの渡しを守る者がいない。川を渡る手段が要る。" },
+  {
+    id: "role_weide_ferry", name: "ヴァイデの渡し守", region: "weide", holders: ["npc_greta"], need: "ヴァイデの渡しを守る者がいない。川を渡る手段が要る。",
+    vacatedBy: ["fact_greta_left_ferry"], vacancyFact: "fact_weide_ferry_vacant", fillFacts: ["fact_weide_ferry_nele", "fact_weide_rope_ferry"],
+  },
   { id: "role_weide_coach", name: "駅馬車の御者", region: "weide", holders: ["npc_oskar"], need: "ヴァイデとリーフェンを結ぶ駅馬車を走らせる者がいない。" },
   { id: "role_weide_inn", name: "柳の枝亭の女将", region: "weide", holders: ["npc_ines"], need: "宿場の旅籠を切り盛りする者がいない。旅人の泊まる場所が要る。" },
   { id: "role_weide_market", name: "問屋の組合長", region: "weide", holders: ["npc_ulrich"], need: "ヴァイデの問屋組合をまとめる者がいない。市場の取り決めが宙に浮いている。" },

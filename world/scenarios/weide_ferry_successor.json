@@ -1,0 +1,866 @@
+{
+  "id": "weide_ferry_successor",
+  "version": 1,
+  "schemaVersion": 1,
+  "title": "渡しを継ぐ者",
+  "kind": "drama",
+  "difficulty": 1,
+  "targetTurns": 11,
+  "maxTurns": 20,
+  "region": "weide",
+  "hook": "柳の枝亭の女将イネスが、あなたを手招きした。「冒険者さん、頼みがあるの。渡し守がいなくなってから、渡し舟は岸につながれたまま。向こう岸の村へ薬も手紙も届かないし、旅の人は足止めよ。今日の夕暮れまでに、誰か渡しを継げる人を見つけてくれないかしら。このままじゃ、宿場が川で二つに切れてしまう」",
+  "publicSummary": "宿場町ヴァイデの渡しから、渡し守がいなくなった。舟は岸につながれたまま。夕暮れまでに、渡しを継ぐ人か、渡る手立てを見つける。",
+  "gmNotes": "人間ドラマ・後継（戦闘なし、初心者向け）。役割の空き（4-3）から開く最初の後継の冒険。渡し守がいなくなった理由（失踪・渡しをやめた）はこのシナリオでは語らない。伝令の少女ネーレは子どものころから渡し守の舟を手伝っていて、漕げる。だが王都の伝令になる夢がある。手がかり: ネーレが漕げること（イネスの話 / ネーレ本人 / 渡し小屋の小さな櫂）、川の読み方（渡し小屋の柱の水位の刻み）、綱渡しの案（小屋の古い綱 / イネスの話 / 判定）。決着: ネーレが渡しを継ぐ（水位の刻みを見せるか、説得の判定）/ 宿場の皆で綱渡しにする（綱を対岸へ渡す: ネーレの舟か判定、そのうえで問屋組合の書記に費用を出させる: 渡した綱を見せるか説得の判定）。夕暮れの時計が満ちると、あなたが一度だけ舟を出して客を渡し、継ぐ者は決まらない。",
+  "tags": [
+    "weide",
+    "drama",
+    "no_combat",
+    "successor"
+  ],
+  "eligibility": {
+    "minLevel": 1,
+    "requiresFacts": [
+      "fact_weide_ferry_vacant"
+    ],
+    "forbidsFacts": [
+      "fact_weide_ferry_nele",
+      "fact_weide_rope_ferry"
+    ]
+  },
+  "uniqueness": "unique_per_character",
+  "dependencies": [
+    {
+      "entity": "npc_nele",
+      "predicate": "alive"
+    },
+    {
+      "entity": "npc_ines",
+      "predicate": "alive"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "o_who",
+      "text": "渡しを継げる人か、渡る手立てを見つける",
+      "required": false,
+      "doneWhen": {
+        "any": [
+          {
+            "clue": "c_nele_rows"
+          },
+          {
+            "clue": "c_rope"
+          }
+        ]
+      }
+    },
+    {
+      "id": "o_end",
+      "text": "夕暮れまでに、渡しをどうするか決める",
+      "required": true,
+      "doneWhen": {
+        "any": [
+          {
+            "flag": "nele_keeper"
+          },
+          {
+            "flag": "rope_ferry"
+          }
+        ]
+      }
+    }
+  ],
+  "initialNode": "inn",
+  "nodes": [
+    {
+      "id": "inn",
+      "name": "旅籠「柳の枝亭」",
+      "location": "loc_weide_inn",
+      "description": "土間には足止めされた旅人が数人、荷を抱えて座り込んでいる。女将のイネスが、心配そうに川の方を見ていた。",
+      "targets": [
+        {
+          "id": "ines",
+          "name": "イネス",
+          "kind": "npc",
+          "entity": "npc_ines",
+          "description": "柳の枝亭の女将。宿場の昔をよく知っている。"
+        },
+        {
+          "id": "travelers",
+          "name": "足止めの旅人たち",
+          "kind": "npc",
+          "description": "向こう岸へ渡れずにいる旅人たち。薬の包みを抱えた男もいる。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "town",
+          "label": "宿場の通りへ出る"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    },
+    {
+      "id": "town",
+      "name": "宿場の通り",
+      "location": "loc_weide",
+      "description": "柳並木の辻。伝令のネーレが、行き場のない手紙の束を抱えて石段に座っている。問屋組合の書記が、帳面を手に行ったり来たりしていた。",
+      "targets": [
+        {
+          "id": "nele",
+          "name": "ネーレ",
+          "kind": "npc",
+          "entity": "npc_nele",
+          "description": "宿場の伝令の少女。今日は手紙を届けられずにいる。"
+        },
+        {
+          "id": "clerk",
+          "name": "問屋組合の書記",
+          "kind": "npc",
+          "description": "組合の帳面を預かる痩せた男。渡しが止まって荷が滞り、頭を抱えている。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        },
+        {
+          "to": "ferry",
+          "label": "渡し場へ行く"
+        }
+      ]
+    },
+    {
+      "id": "ferry",
+      "name": "ヴァイデの渡し",
+      "location": "loc_weide_ferry",
+      "description": "主のいない渡し場。舟は岸の杭につながれ、流れに揺れている。渡し小屋の戸は開いたままだ。",
+      "onEnter": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ],
+      "targets": [
+        {
+          "id": "hut",
+          "name": "渡し小屋",
+          "kind": "feature",
+          "description": "小さな板張りの小屋。柱に刻み目が並び、壁には櫂と古い綱が掛かっている。"
+        },
+        {
+          "id": "boat",
+          "name": "渡し舟",
+          "kind": "feature",
+          "description": "平底の渡し舟。手入れは行き届いている。"
+        },
+        {
+          "id": "river",
+          "name": "ヴァイデ川",
+          "kind": "feature",
+          "description": "幅の広い川。今日の流れは穏やかだが、向こう岸までは遠い。"
+        }
+      ],
+      "exits": [
+        {
+          "to": "town",
+          "label": "宿場の通りへ戻る"
+        },
+        {
+          "to": "inn",
+          "label": "旅籠へ戻る"
+        }
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "c_nele_rows",
+      "text": "伝令のネーレは、子どものころから渡し守の舟を手伝っていて、一人で舟を漕げる。"
+    },
+    {
+      "id": "c_marks",
+      "text": "渡し小屋の柱には、四十年分の水位の刻みと、『この線より上は出すな』という書き込みがある。川の読み方が、そこに残っている。"
+    },
+    {
+      "id": "c_rope",
+      "text": "小屋には、昔の綱渡しに使った太い綱が残っている。対岸の杭に綱を渡せば、渡し守がいなくても皆で舟を引いて渡れる。"
+    }
+  ],
+  "clocks": [
+    {
+      "id": "dusk",
+      "name": "夕暮れ",
+      "max": 6,
+      "onFull": [
+        {
+          "op": "narrate",
+          "text": "日が傾いた。旅人たちに頭を下げられ、あなたは一度だけ舟を出して皆を向こう岸へ渡した。戻ってきた岸に、渡しを継ぐ者はまだいない。"
+        },
+        {
+          "op": "set_flag",
+          "id": "dusk"
+        }
+      ]
+    }
+  ],
+  "enemies": [],
+  "triggers": [
+    {
+      "id": "t_ines",
+      "action": "talk",
+      "target": "ines",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "when": {
+        "not": {
+          "any": [
+            {
+              "flag": "nele_keeper"
+            },
+            {
+              "flag": "rope_ferry"
+            }
+          ]
+        }
+      },
+      "text": "「舟を漕げる人？」イネスは指を折った。「男衆はみんな川が怖いって言うのよ。……そういえば、ネーレ。あの子、小さいころから渡しに入り浸って、櫂を握らせてもらってたわ。でもあの子、王都の伝令になるのが夢だから」少し考えて、付け足した。「昔は綱渡しだった時期もあるのよ。対岸に綱を張って、皆で引いて渡るの。組合がお金を出せば、また張れるかもしれない」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_nele_rows"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_rope"
+        }
+      ]
+    },
+    {
+      "id": "t_travelers",
+      "action": "talk",
+      "target": "travelers",
+      "nodes": [
+        "inn"
+      ],
+      "once": true,
+      "text": "薬の包みを抱えた男が言った。「向こう岸の村で、子どもが熱を出してるんです。今日のうちに渡れないと……」ほかの旅人も、黙ってうなずいた。",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_nele",
+      "action": "talk",
+      "target": "nele",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "not": {
+              "clue": "c_nele_rows"
+            }
+          }
+        ]
+      },
+      "text": "「渡し？ ……漕げるよ。小さいころから、ずっと手伝ってたもん」ネーレは手紙の束を見下ろした。「でもさ、あたし、春になったら王都の伝令の試験を受けるの。渡し守になったら、一生この川の両岸を行ったり来たりだよ」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_nele_rows"
+        }
+      ]
+    },
+    {
+      "id": "t_nele_known",
+      "action": "talk",
+      "target": "nele",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_nele_rows"
+          }
+        ]
+      },
+      "text": "ネーレは唇をとがらせた。「イネスさんから聞いたんでしょ。……漕げるよ。でも、渡し守の川の読み方は知らない。増水の日にどこまで出していいか、あたしには分かんないもん」",
+      "effects": [
+        {
+          "op": "relation",
+          "npc": "npc_nele",
+          "delta": 2
+        }
+      ]
+    },
+    {
+      "id": "t_hut",
+      "action": "investigate",
+      "target": "hut",
+      "once": true,
+      "text": "柱には細かな刻み目が四十年分並び、いちばん上の線の横に『この線より上は出すな』と彫ってある。壁には、子ども用の小さな櫂と、太い古綱が掛かっていた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_marks"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_nele_rows"
+        },
+        {
+          "op": "reveal_clue",
+          "id": "c_rope"
+        }
+      ]
+    },
+    {
+      "id": "t_river_rope",
+      "action": "attempt",
+      "target": "river",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_rope"
+          },
+          {
+            "not": {
+              "flag": "rope_across"
+            }
+          }
+        ]
+      },
+      "gmHint": "綱の端を対岸の杭まで渡す（泳ぐ・舟を操る・投げる）",
+      "accepts": [
+        {
+          "skill": "athletics",
+          "difficulty": 13
+        },
+        {
+          "skill": "acrobatics",
+          "difficulty": 13
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 14
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "rope_across"
+        }
+      ],
+      "successText": "冷たい流れに逆らいながら、綱の端を対岸の古い杭に結びつけた。ぴんと張った綱が、川の上に一本の線を引いた。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ],
+      "failureText": "流れに押し戻された。綱は重く、向こう岸はまだ遠い。"
+    },
+    {
+      "id": "t_nele_rope",
+      "action": "interact",
+      "target": "nele",
+      "option": "row_rope",
+      "label": "ネーレに舟を出してもらい、綱の端を対岸へ渡す",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_rope"
+          },
+          {
+            "clue": "c_nele_rows"
+          },
+          {
+            "not": {
+              "flag": "rope_across"
+            }
+          }
+        ]
+      },
+      "text": "ネーレは渡し場まで走ってくると、慣れた手つきで舟を出した。あなたが綱を繰り出し、彼女が漕ぐ。対岸の古い杭に綱が結ばれると、ネーレは得意そうに振り返った。「ね、漕げるでしょ」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "rope_across"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_nele",
+          "delta": 3
+        }
+      ]
+    },
+    {
+      "id": "t_clerk",
+      "action": "talk",
+      "target": "clerk",
+      "nodes": [
+        "town"
+      ],
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "not": {
+              "flag": "rope_across"
+            }
+          }
+        ]
+      },
+      "text": "「綱渡し？ 昔の話ですな」書記は帳面を叩いた。「組合が金を出すなら、確かな当てがあってのことです。綱が本当に向こう岸まで張れるのか、見てからでなければ」",
+      "effects": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "t_clerk_rope",
+      "action": "interact",
+      "target": "clerk",
+      "option": "show_rope",
+      "label": "張った綱を書記に見せ、綱渡しの費用を組合に頼む",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "flag": "rope_across"
+          }
+        ]
+      },
+      "text": "書記は渡し場まで来て、張った綱を両手で引いた。しばらく黙って川を見ていたが、やがて帳面を開いた。「……綱と舟の手入れは組合で持ちましょう。旅籠からも少し出してもらう。引き手は宿場の若い衆で回せばいい」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "rope_ferry"
+        }
+      ]
+    },
+    {
+      "id": "t_clerk_persuade",
+      "action": "attempt",
+      "target": "clerk",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_rope"
+          },
+          {
+            "not": {
+              "flag": "rope_across"
+            }
+          }
+        ]
+      },
+      "gmHint": "綱渡しの費用を組合に出させるよう説く",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 14
+        },
+        {
+          "skill": "intimidation",
+          "difficulty": 15
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "rope_ferry"
+        }
+      ],
+      "successText": "「荷が一日止まれば、組合の損は綱の値の何倍にもなる……分かりました」書記は帳面に数字を書きつけた。「綱渡しにしましょう。費用は組合と旅籠で持ちます」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ],
+      "failureText": "「見てもいない綱に、組合の金は出せません」書記は首を振った。"
+    },
+    {
+      "id": "t_show_marks",
+      "action": "interact",
+      "target": "nele",
+      "option": "show_marks",
+      "label": "渡し小屋の水位の刻みのことをネーレに話し、渡しを継がないか尋ねる",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_marks"
+          },
+          {
+            "clue": "c_nele_rows"
+          }
+        ]
+      },
+      "text": "柱の刻みと『この線より上は出すな』の書き込みの話をすると、ネーレは黙って渡し場へ走っていった。小屋の柱を指でなぞり、しばらく動かなかった。「……川の読み方、全部ここに書いてあったんだ」振り返った顔は、泣き笑いだった。「いいよ。橋が架かるまでなら、あたしが渡しを守る。王都は逃げないもんね」",
+      "effects": [
+        {
+          "op": "set_flag",
+          "id": "nele_keeper"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_nele",
+          "delta": 5
+        }
+      ]
+    },
+    {
+      "id": "t_persuade_nele",
+      "action": "attempt",
+      "target": "nele",
+      "when": {
+        "all": [
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "nele_keeper"
+                },
+                {
+                  "flag": "rope_ferry"
+                }
+              ]
+            }
+          },
+          {
+            "clue": "c_nele_rows"
+          },
+          {
+            "not": {
+              "clue": "c_marks"
+            }
+          }
+        ]
+      },
+      "gmHint": "ネーレに渡しを継ぐよう頼む（夢を思いやりながら）",
+      "accepts": [
+        {
+          "skill": "persuasion",
+          "difficulty": 13
+        },
+        {
+          "skill": "insight",
+          "difficulty": 13
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "nele_keeper"
+        },
+        {
+          "op": "relation",
+          "npc": "npc_nele",
+          "delta": 3
+        }
+      ],
+      "successText": "ネーレは長いあいだ手紙の束を見ていた。「……向こう岸の子、熱出してるんだよね」顔を上げた。「分かった。橋が架かるまで、あたしが渡しをやる」",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "dusk",
+          "amount": 1
+        }
+      ],
+      "failureText": "「ごめん、まだ決められない」ネーレは手紙の束を抱え直した。"
+    },
+    {
+      "id": "t_boat",
+      "action": "investigate",
+      "target": "boat",
+      "once": true,
+      "text": "舟底はきれいに乾かされ、櫂受けには新しい革が巻いてある。持ち主がいなくなる直前まで、誰かが手入れをしていたのが分かる。"
+    }
+  ],
+  "hints": [
+    {
+      "id": "h_hut",
+      "text": "渡し小屋の戸が、風でかたんと鳴った。中の柱に、何か刻んであるのが見える。",
+      "when": {
+        "node": "ferry"
+      },
+      "until": {
+        "clue": "c_marks"
+      }
+    },
+    {
+      "id": "h_ines",
+      "text": "旅人の一人が言う。「女将さんなら、昔の渡しのことを知ってるんじゃないか」",
+      "when": {
+        "node": "inn"
+      },
+      "until": {
+        "clue": "c_nele_rows"
+      }
+    },
+    {
+      "id": "h_nele",
+      "text": "通りの石段で、ネーレが手紙の束を膝に乗せたまま、川の方ばかり見ている。",
+      "when": {
+        "node": "town"
+      },
+      "until": {
+        "clue": "c_nele_rows"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "r_nele",
+      "when": {
+        "flag": "nele_keeper"
+      },
+      "outcome": "success",
+      "title": "小さな櫂",
+      "epilogue": "その日の夕方、ネーレの漕ぐ舟が、薬を抱えた男を向こう岸へ運んだ。渡し小屋の柱には、新しい刻みが一本増えた。王都の伝令の試験は、橋が架かるまでお預けだという。",
+      "rewards": {
+        "xp": 45,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_ferry_nele"
+        }
+      ]
+    },
+    {
+      "id": "r_rope",
+      "when": {
+        "flag": "rope_ferry"
+      },
+      "outcome": "success",
+      "title": "川をまたぐ綱",
+      "epilogue": "ヴァイデ川に綱が張られ、宿場の若い衆が交代で舟を引くようになった。渡しは誰か一人のものではなくなった。ネーレは手紙の束を抱えて、今日も綱の舟で向こう岸へ渡っていく。",
+      "rewards": {
+        "xp": 45,
+        "gold": 15,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_weide_rope_ferry"
+        }
+      ]
+    },
+    {
+      "id": "r_dusk",
+      "when": {
+        "flag": "dusk"
+      },
+      "outcome": "partial",
+      "title": "今日の舟",
+      "epilogue": "今日の旅人は向こう岸へ渡った。明日の舟を出す者は、まだいない。",
+      "rewards": {
+        "xp": 20,
+        "gold": 5,
+        "items": []
+      }
+    },
+    {
+      "id": "r_withdraw",
+      "when": {
+        "flag": "withdrawn"
+      },
+      "outcome": "withdrawn",
+      "title": "つながれたままの舟",
+      "epilogue": "あなたは渡しの件から手を引いた。舟は今日も岸の杭につながれたまま、流れに揺れている。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_timeout",
+      "when": {
+        "flag": "timeout"
+      },
+      "outcome": "partial",
+      "title": "暮れる川",
+      "epilogue": "答えの出ないまま、川面が暗くなった。旅人たちは今夜も旅籠に泊まる。",
+      "rewards": {
+        "xp": 10,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_down",
+      "when": {
+        "flag": "down"
+      },
+      "outcome": "failure",
+      "title": "川辺で",
+      "epilogue": "気がつくと、柳の枝亭の土間で毛布にくるまっていた。イネスが黙って湯を差し出した。",
+      "rewards": {
+        "xp": 5,
+        "gold": 0,
+        "items": []
+      }
+    },
+    {
+      "id": "r_dep_lost",
+      "when": {
+        "flag": "dependency_lost"
+      },
+      "outcome": "partial",
+      "title": "誰もいない渡し場",
+      "epilogue": "渡しを頼める相手は、もう宿場にいない。舟は岸につながれたままだ。",
+      "rewards": {
+        "xp": 15,
+        "gold": 0,
+        "items": []
+      }
+    }
+  ],
+  "fallbackPolicy": [
+    {
+      "when": "turn_limit",
+      "mode": "conclude",
+      "resolution": "r_timeout"
+    },
+    {
+      "when": "character_down",
+      "mode": "conclude",
+      "resolution": "r_down"
+    },
+    {
+      "when": "dependency_lost",
+      "mode": "conclude",
+      "resolution": "r_dep_lost",
+      "followup": "daily_request"
+    }
+  ],
+  "impactLimits": {
+    "maxXp": 45,
+    "maxGold": 20
+  }
+}

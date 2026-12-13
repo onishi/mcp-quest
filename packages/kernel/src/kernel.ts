@@ -780,10 +780,47 @@ export class Kernel {
       lost: r.holders.map((h) => ({ npc: h, name: npcName(h), status: this.entityStatus(h) ?? "unknown" })),
       successors: (r.successors ?? []).filter(holderAlive).map((h) => ({ npc: h, name: npcName(h) })),
     });
-    const vacantNow = roles.filter((r) => r.holders.length > 0 && !r.holders.some(holderAlive));
+    const vacantNow = roles.filter((r) => this.roleVacant(r));
+    // Facts established that day that vacate a role (e.g. the holder quit), with their source events.
+    const factToday = (id: string) =>
+      one<{ established_at: string; source_event_ids: string }>(this.sql, "SELECT established_at, source_event_ids FROM facts WHERE id = ? AND status = 'established'", id);
+    const vacatedToday = (r: (typeof roles)[number]) =>
+      (r.vacatedBy ?? []).filter((f) => {
+        const row = factToday(f);
+        return !!row && worldDay(new Date(row.established_at)) === day;
+      });
     const newVacancies = vacantNow
-      .filter((r) => r.holders.some((h) => lostToday.has(h)))
-      .map((r) => ({ ...vacancy(r), source_event_ids: r.holders.flatMap((h) => lostToday.get(h)?.events ?? []) }));
+      .filter((r) => r.holders.some((h) => lostToday.has(h)) || vacatedToday(r).length > 0)
+      .map((r) => ({
+        ...vacancy(r),
+        source_event_ids: [
+          ...r.holders.flatMap((h) => lostToday.get(h)?.events ?? []),
+          ...vacatedToday(r).flatMap((f) => JSON.parse(factToday(f)!.source_event_ids) as string[]),
+        ],
+      }));
+    // 4-3: the morning after a role becomes vacant, its vacancy fact becomes canon (successor adventures require it).
+    // A vacancy fact that was established or superseded before is not brought back.
+    const establishedFacts: string[] = [];
+    for (const v of newVacancies) {
+      const role = roles.find((r) => r.id === v.role_id)!;
+      const def = role.vacancyFact ? this.world.facts.find((f) => f.id === role.vacancyFact) : undefined;
+      if (!def || def.visibility !== "public") continue;
+      if (one(this.sql, "SELECT 1 FROM facts WHERE id = ?", def.id)) continue;
+      const evId = this.emit({
+        type: "world.fact_established",
+        visibility: "public",
+        causedBy: v.source_event_ids,
+        payload: { fact_id: def.id, summary: def.text, reason: "role_vacant", role_id: role.id },
+      });
+      this.sql.run(
+        "INSERT INTO facts (id, text, status, visibility, source_event_ids, established_at) VALUES (?, ?, 'established', 'public', ?, ?)",
+        def.id,
+        def.text,
+        JSON.stringify([evId]),
+        this.iso(),
+      );
+      establishedFacts.push(def.id);
+    }
     // NPCs lost that day who hold no defined role (reported so a role can be added if needed).
     const roleHolders = new Set(roles.flatMap((r) => r.holders));
     const unassigned = [...lostToday].filter(([id]) => !roleHolders.has(id)).map(([id, v]) => ({ npc: id, name: npcName(id), status: v.status, source_event_ids: v.events }));
@@ -804,6 +841,7 @@ export class Kernel {
       unassigned_losses: unassigned,
       cut_short: Object.entries(replans).map(([scenario, v]) => ({ scenario, count: v.count, lost: v.lost })),
       vacant_roles: vacantNow.map(vacancy),
+      established_facts: establishedFacts,
       quiet: newVacancies.length === 0 && unassigned.length === 0 && Object.keys(replans).length === 0,
     };
     const nowIso = this.iso();
@@ -818,6 +856,13 @@ export class Kernel {
       nowIso,
     );
     return { ...result, replayed: false };
+  }
+
+  /** A role is vacant when nobody took it over (fillFacts) and its holders are gone or a vacating fact is canon. */
+  private roleVacant(r: WorldDef["roles"][number]): boolean {
+    if ((r.fillFacts ?? []).some((f) => this.factEstablished(f))) return false;
+    const holdersGone = r.holders.length > 0 && !r.holders.some((h) => this.entityStatus(h) === "alive");
+    return holdersGone || (r.vacatedBy ?? []).some((f) => this.factEstablished(f));
   }
 
   /**

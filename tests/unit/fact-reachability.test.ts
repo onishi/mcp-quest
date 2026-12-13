@@ -25,7 +25,8 @@ describe("fact reachability (design §4 C2)", () => {
     };
     const { scenarios } = await compileWorld(world);
     const r = factReachability(world, scenarios);
-    expect(r.deadScenarios.sort()).toEqual(["orphan", "weide_bridge", "weide_flood"]);
+    // Greta can no longer quit, so the ferry never becomes vacant and its successor adventure is dead too (4-3).
+    expect(r.deadScenarios.sort()).toEqual(["orphan", "weide_bridge", "weide_ferry_successor", "weide_flood"]);
     expect(r.reachableFacts.has("fact_weide_ferry_kept")).toBe(false);
     expect(r.deadVariants).toContainEqual({ owner: "npc_greta", fact: "fact_weide_ferry_kept" });
   });

@@ -15,7 +15,7 @@
 
 | 項目 | 決めること |
 |---|---|
-| 種類 | 入口（誰でも） / 続編（`requiresFacts`、どれか1つで開くなら `requiresAnyFacts`） / 後日談（決着済み事件の後） / 定型（`repeatable`。何度でも遊べるので `worldEffects` は書けない。報酬は物語のシナリオより小さく） |
+| 種類 | 入口（誰でも） / 続編（`requiresFacts`、どれか1つで開くなら `requiresAnyFacts`） / 後日談（決着済み事件の後） / 後継（役割の `vacancyFact` で開き、`forbidsFacts` に `fillFacts`。決着で `fillFacts` を立てて空きを `supersedes` で置き換える。docs/phase4-design.md §10） / 定型（`repeatable`。何度でも遊べるので `worldEffects` は書けない。報酬は物語のシナリオより小さく） |
 | 型 | spec §5.1 の生成パターン（隠された真実、敵の事情、複数の正義、過去の因果、人間ドラマ、小さな奇跡…）。既存シナリオと同じ型・同じ依頼の形を続けない（§6 の表に追記して確認） |
 | 舞台 | 既存の場所・NPC を優先する。新しく作るなら `world/initial/` に足し、口調（`manner`）と公開の噂（`rumors`）を付ける |
 | 世界への効果 | 立てる事実、置き換える事実、属する排他グループ（設計 §2 A1。実装までは `forbidsFacts` で代用） |
@@ -104,4 +104,5 @@ v0.3.0 以降、Daily Evolution がこのガイドと同じ基準でシナリオ
 | weide_ledger | 入口（ヴァイデ、`fact_weide_road_open`） | 隠された真実・複数の正義（戦闘なし）。手がかり3系統のうち2つで真相。盗賊の正史で支払いが続いているかが変わる | 旅籠・宿場の通り・渡し・問屋通り | 公に暴く / 償わせる / 口止め料（排他グループ `ulrich_fate`）。秘密 `fact_ulrich_paid_bandits` を既知にする |
 | weide_bridge | 入口（ヴァイデ、`fact_weide_road_open`。初心者向け） | 人間ドラマ・過去の因果（戦闘なし） | 宿場の通り・渡し・旅籠・上流の浅瀬 | 橋を浅瀬へ移す / 渡しを残す / グレータを突き出す（排他グループ `weide_bridge_fate`） |
 | weide_flood | 後日談（`requiresAnyFacts`: 「抜かれる杭」の3つの結末） | 救出・時間との競争。正史ごとに渡り方が変わる（グレータと渡し舟 / もう一度だけ渡しを出してもらう / 据えかけの橋脚）。泳いで渡る道はどの世界にもある | 旅籠・渡し場・中洲 | 皆助ける / 馬車と馬を失う（排他グループ `weide_flood_fate`） |
+| weide_ferry_successor | 後継（役割 `role_weide_ferry` の空き `fact_weide_ferry_vacant` で開く。4-3） | 人間ドラマ・後継（戦闘なし、初心者向け）。いなくなった理由は語らない | 旅籠・宿場の通り・渡し | ネーレが継ぐ / 綱渡し（排他グループ `weide_ferry_successor`、どちらも空きを置き換える） |
 | ruins_door | 続編（`requiresAnyFacts`: 古井戸の修復か教会への安置） | 古代の謎・選択（礼を尽くす / 戦う / 墓荒らし） | 長老の家・教会・遺跡の前室・守人の広間 | 扉を閉じ直した / 開けたままにした（排他グループ `ruins_door_fate`）。秘密 `fact_hill_sleeper` を既知にする |

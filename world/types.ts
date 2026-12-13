@@ -132,6 +132,15 @@ export interface RoleDef {
   need: string;
   /** NPC ids who could take over (hints for successor adventures) */
   successors?: string[];
+  /** public facts that also leave the role vacant while the holders live (e.g. the holder quit) */
+  vacatedBy?: string[];
+  /**
+   * phase 4, 4-3: the public fact the daily consequence job establishes the
+   * morning after the role becomes vacant; successor adventures require it
+   */
+  vacancyFact?: string;
+  /** public facts that mean someone took the role over (the role is no longer vacant) */
+  fillFacts?: string[];
 }
 
 export interface WorldDef {

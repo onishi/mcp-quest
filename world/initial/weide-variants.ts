@@ -10,6 +10,9 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_weide_small_traders_guild", rumors: ["組合に小さな行商人の部ができたの。イーダさん、最初に名前を書いたんですって"] },
     { when: "fact_ulrich_secret_kept", rumors: ["イーダさん、見舞金をもらって出ていったわ。……なんだか、すっきりしないのよね"] },
     { when: "fact_weide_bridge_at_ford", rumors: ["橋は上流の浅瀬に架けるんですって。四十年前の橋と同じ場所じゃなくて、本当によかった"] },
+    { when: "fact_weide_ferry_vacant", rumors: ["渡し舟、岸につながれたままなの。向こう岸へ行けなくて、旅の人がうちに溜まっていくのよ"] },
+    { when: "fact_weide_ferry_nele", rumors: ["ネーレが渡し守よ。あの子の漕ぐ舟、思ったより揺れないの"] },
+    { when: "fact_weide_rope_ferry", rumors: ["綱渡しになってから、若い衆が交代で舟を引いてるの。うちも少しお金を出してるのよ"] },
     { when: "fact_weide_ferry_kept", rumors: ["橋の話、流れたの。グレータさんは今朝も渡しを出してたわ"] },
     { when: "fact_greta_left_ferry", rumors: ["グレータさん、渡しをやめちゃったの。舟は岸に上げたまま。……寂しいわね"] },
     { when: "fact_weide_flood_all_saved", rumors: ["増水の夜に中洲から助けられた男の子、グレータさんの膝で眠ってたのよ"] },
@@ -43,6 +46,7 @@ export const npcVariants: Record<string, NpcVariant[]> = {
   npc_nele: [
     { when: "fact_ulrich_exposed", rumors: ["渡し場の小屋に包みを置きに行く仕事、なくなっちゃった。……あれ、悪いことだったんだね"] },
     { when: "fact_weide_bridge_at_ford", rumors: ["ヨアヒムさん、上流の浅瀬で測量やり直してるよ。今度は誰も杭を抜かないって"] },
+    { when: "fact_weide_ferry_nele", manner: "早口なのは相変わらずだが、川の話になると急に慎重になる。", rumors: ["今日の水位はこの線の下。だから出せる。……って、柱に書いてあるの"] },
   ],
 };
 

@@ -25,6 +25,8 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     },
   ],
   npc_hilda: [
+    { when: "fact_weide_ferry_nele", rumors: ["姉さんの手紙にね、ヴァイデの渡しを伝令の女の子が継いだって書いてあったの。若いのに、えらいわねえ"] },
+    { when: "fact_weide_rope_ferry", rumors: ["ヴァイデの渡し、綱渡しになったんですって。姉さんの宿もお金を出したそうよ"] },
     { when: "fact_spirit_promise_delivered", rumors: ["ゴルドさんの酒場の隅の席、もう誰が座ってもいいんですって"] },
     { when: "fact_chapel_bell_rings", rumors: ["鐘の音、聞いた？ 十年ぶりよ。朝夕に鳴ると、なんだか背筋が伸びるわね"] },
     { when: "fact_belfry_owls", rumors: ["教会の鐘楼にフクロウの一家が住んでるんですって。雛の巣立ちまで鐘はお預けだそうよ"] },

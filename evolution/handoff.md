@@ -460,3 +460,13 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - テスト 194 件成功（`tests/unit/consequence.test.ts`: 役割の定義の整合、静かな日、失踪で空いた役割と後継・根拠イベント・翌日は新規でない、役割のない退場と死んだ後継、依存の消失で締まった冒険。コンソールの表示）。ローカルで2つの Worker と Cron（`consequence 2026-12-12 done`）。
 - 次: 取り込み・デプロイ（game → evolution）。そのあと 4-3（空いた役割から後継の冒険を開く）。
 - 人間の指示で `consequence` を取り込み・デプロイ。main `e0fcc23`。game ステージング `3aee0d43`・本番 `3781921c`、evolution ステージング `b559b5dc`・本番 `a8b9336f`。smoke 34/34（両方）。最初の記録は 12-14 04:00 JST の Cron（7日分まとめて）。
+
+## 2026-12-13: 4-3 後継の冒険
+
+- ブランチ `successor`（未取り込み。**Kernel・世界データ・シナリオのため人間のレビュー**）。判断は設計 phase4 §10。
+  - 世界データ: `RoleDef` に `vacatedBy`・`vacancyFact`・`fillFacts`。渡し守に設定。事実 `fact_weide_ferry_vacant`・`fact_weide_ferry_nele`・`fact_weide_rope_ferry`。イネス・ネーレ・ヒルダの噂。
+  - Kernel: `roleVacant`、`dailyConsequence` が新しい空きの `vacancyFact` を正史に（`established_facts`）。
+  - シナリオ `weide_ferry_successor`@1（generator: スクラッチの `ferry_successor.py`）。`scripts/fact-reachability.ts` が役割の空きを理解。
+- テスト 199 件成功（`tests/unit/successor.test.ts`: 到達可能、当日は開かず翌朝開く、再実行で二重にならない、ダイスなしでネーレ・綱渡しの両方の決着、置き換えと役割が埋まる、全員に閉じる。到達可能性テストの期待に連鎖を追加）。
+- 本番では、正史で `fact_greta_left_ferry`（「抜かれる杭」の突き出す結末）が立っているときだけ開く。立っていなければ 4-4（増水の夜でグレータが行方不明）まで開かない。
+- 次: 取り込み・デプロイ（game → evolution）。そのあと 4-4。
