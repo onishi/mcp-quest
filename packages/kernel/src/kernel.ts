@@ -156,7 +156,9 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence", "scenario_draft"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence", "scenario_draft", "ensemble"] as const;
+/** Phase 4, 4-6: the weekly ensemble story (console only until a human publishes it). */
+export const ENSEMBLE_MAX_CHARS = 2400;
 /** Phase 4, 4-5: limits on an LLM scenario draft (the draft is only stored for a human to read). */
 export const SCENARIO_DRAFT_MAX_CHARS = 60_000;
 export const SCENARIO_DRAFT_MAX_FACTS = 4;
@@ -928,6 +930,89 @@ export class Kernel {
   }
 
   /**
+   * The material of the weekly ensemble story (phase 4, 4-6): the public canon
+   * of the 7 world days ending on `day` (from the stored world reports) and
+   * the anonymous adventure log of those days (scenario and ending titles
+   * only, no players). Due only when `day` is a Sunday (the week is Monday to
+   * Sunday). Public material only, like the newspaper's.
+   */
+  ensembleSource(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    const from = addDays(day, -6);
+    const runs = (job: string) =>
+      this.sql.all<{ world_day: string; result: string }>(
+        "SELECT world_day, result FROM daily_runs WHERE job = ? AND status = 'completed' AND world_day >= ? AND world_day <= ? ORDER BY world_day",
+        job,
+        from,
+        day,
+      );
+    const items = runs("report").flatMap((r) =>
+      ((JSON.parse(r.result) as { items?: Array<{ text: string; replaced: string[] }> }).items ?? []).map((i) => ({ day: r.world_day, text: i.text, replaced: i.replaced ?? [] })),
+    );
+    const lines = runs("adventures").flatMap((r) => ((JSON.parse(r.result) as { lines?: string[] }).lines ?? []).map((text) => ({ day: r.world_day, text })));
+    return {
+      world_id: this.world.id,
+      world_name: this.world.name,
+      world_day: day,
+      due: new Date(`${day}T00:00:00Z`).getUTCDay() === 0,
+      week_from: from,
+      week_to: day,
+      quiet: items.length === 0 && lines.length === 0,
+      items,
+      lines,
+    };
+  }
+
+  /**
+   * The weekly ensemble story (phase 4, 4-6; spec §9 群像小説). On Sundays
+   * evolution may hand in an LLM story that ties the week's adventures
+   * together; the Kernel checks it with the newspaper's rules against the
+   * week's material (no made-up names, no secrets, no players, no markup)
+   * and stores it, accepted or rejected, for the operator console. There is
+   * no fixed form: a week without an accepted story simply has none. Other
+   * days are recorded as not due. Idempotent like the other daily jobs.
+   */
+  dailyEnsemble(day: string, draft: { text?: string | null; model?: string; used_tokens?: number; reason?: string } = {}) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be written about");
+    const runId = `${this.world.id}:${day}:ensemble`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const src = this.ensembleSource(day);
+    const text = src.due && typeof draft.text === "string" ? draft.text.trim() : "";
+    const violations = text
+      ? this.newsViolations(text, { items: [...src.items.map((i) => ({ text: i.text, replaced: i.replaced })), ...src.lines.map((l) => ({ text: l.text, replaced: [] }))] }, ENSEMBLE_MAX_CHARS)
+      : [];
+    const status = !src.due ? "not_due" : !text ? "none" : violations.length ? "rejected" : "accepted";
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "ensemble",
+      status,
+      week_from: src.week_from,
+      week_to: src.week_to,
+      title: status === "accepted" ? text.split("\n")[0]!.slice(0, 60) : null,
+      text: status === "accepted" ? text : null,
+      violations,
+      model: typeof draft.model === "string" ? draft.model.slice(0, 64) : null,
+      used_tokens: typeof draft.used_tokens === "number" && Number.isFinite(draft.used_tokens) ? Math.max(0, Math.round(draft.used_tokens)) : null,
+      reason: status === "none" ? (src.quiet ? "quiet week" : typeof draft.reason === "string" ? draft.reason.slice(0, 120) : "no draft") : null,
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'ensemble', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /**
    * Consequences of a finished world day (phase 4, 4-2; spec §7.1), without an
    * LLM: which roles of the world (world.roles) became vacant that day because
    * their holders stopped being alive (world.entity_status_changed events),
@@ -1118,9 +1203,9 @@ export class Kernel {
    * made-up events, no secrets, no players). Returns the names of the failed
    * rules; empty means accepted.
    */
-  newsViolations(text: string, report: { items: Array<{ text: string; replaced: string[] }> }): string[] {
+  newsViolations(text: string, report: { items: Array<{ text: string; replaced: string[] }> }, maxChars = NEWS_MAX_CHARS): string[] {
     const v: string[] = [];
-    if (text.length > NEWS_MAX_CHARS) v.push("too_long");
+    if (text.length > maxChars) v.push("too_long");
     if (/https?:|<|>|```|\{|\}/.test(text)) v.push("markup");
     const source = report.items.flatMap((i) => [i.text, ...i.replaced]).join("\n");
     const secrets = [
@@ -1208,11 +1293,15 @@ export class Kernel {
       feature_requests: this.featureRequests(30),
       daily_runs: this.sql
         .all<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>(
-          "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 42",
+          "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 48",
         ),
       // 4-5: the LLM scenario drafts with their check results (operator only; never registered)
       scenario_drafts: this.sql
         .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'scenario_draft' AND status = 'completed' ORDER BY world_day DESC LIMIT 14")
+        .map((r) => JSON.parse(r.result) as Record<string, unknown>),
+      // 4-6: the weekly ensemble stories (Sundays only; accepted or rejected)
+      ensembles: this.sql
+        .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'ensemble' AND status = 'completed' AND result NOT LIKE '%\"status\":\"not_due\"%' ORDER BY world_day DESC LIMIT 8")
         .map((r) => JSON.parse(r.result) as Record<string, unknown>),
       audit: this.auditLog(30),
       plays: this.playTimelines(limits.plays ?? 200),

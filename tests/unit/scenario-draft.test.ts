@@ -184,6 +184,8 @@ describe("LLM scenario drafts (phase 4, 4-5)", () => {
       consequence: (d: string) => wrap(() => kernel.dailyConsequence(d)),
       scenarioBrief: (d: string) => wrap(() => kernel.scenarioBrief(d)),
       scenarioDraft: (d: string, x: any) => wrap(() => kernel.dailyScenarioDraft(d, x)),
+      ensembleSource: (d: string) => wrap(() => kernel.ensembleSource(d)),
+      ensemble: (d: string, x: any) => wrap(() => kernel.dailyEnsemble(d, x)),
     };
     const failing = await runDaily(gate, () => {}, undefined, async () => {
       throw new Error("model down");

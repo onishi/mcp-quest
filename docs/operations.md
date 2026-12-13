@@ -43,6 +43,7 @@
 - **冒険録（3-4）**: 日ごとに、その日に決着した冒険を匿名の1行（「ある冒険者が「…」に挑み、「…」で決着した（…）。」）で保存し、運営コンソールの日次処理に出す（公開ページには出さない。2026-12-12 人間の決定）。名前・epilogue・撤退・繰り返しの依頼は出さない。
 - **新聞（3-6）**: 日ごとに snapshot → 世界報告 → 新聞。新聞は、その実行でいちばん新しい日だけ Gemini が報告を書き直し、Kernel の検査（長さ・記号・秘密・報告にない人名や地名・プレイヤー名）を通れば採用、通らなければ定型版。`/console/daily` の「新聞」の行に［LLM モデル・トークン］か［定型：理由］が出る。新聞は公開ページには出ない（人間が読んで決めるまで）。
 - **LLM（Gemini、3-5）**: 既定では止まっている。動かすには evolution に Secret `GEMINI_API_KEY`（`npx wrangler secret put GEMINI_API_KEY`、本番は `--env production`）と、vars の `GEMINI_MODEL`・`LLM_DAILY_TOKEN_BUDGET`（世界日あたりのトークン上限、0 で停止）を設定する。キーは evolution 以外（game・kernel・world）に置かない。予算の消費は evolution の Durable Object `EvolutionLedger` に記録される。LLM を止めたいときは `LLM_DAILY_TOKEN_BUDGET` を 0 にする（日次処理の定型の部分はそのまま動く）。シナリオの下書き（4-5）は別枠の `LLM_SCENARIO_TOKEN_BUDGET`（既定 30,000）で、0 にすると下書きだけ止まる。
+- **群像劇（4-6）**: 毎週月曜の朝（日曜分の日次処理）に、その週の正史と冒険録から LLM が連載の一話を書き、新聞と同じ検査の結果とともに運営コンソール「群像劇」に出る。公開ページには出ない。予算は別枠の `LLM_ENSEMBLE_TOKEN_BUDGET`（既定 10,000、0 で停止）。
 - **シナリオの下書き（4-5）**: 毎朝、新人向けの冒険がいちばん薄い地域について LLM が1本書き、Kernel が検査した結果と JSON が運営コンソール「シナリオ下書き」に出る。プレイヤーには出ない。採用するときは、JSON の `facts` を `world/initial/<地域>.ts` に、`scenario` を `world/scenarios/<id>.json` に置いて `world/index.ts` に登録し、`npm run ci`（ランダム方策シミュレーションを含む）を通してから通常どおり取り込む。手順と検査の中身は docs/phase4-design.md §12。
 
 ## デプロイ後の確認（smoke）

@@ -501,3 +501,13 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 
 - main `8d4b11c` を ff 取り込み・push。game ステージング `98972fc8`、本番 `b2f6ffd6`、evolution ステージング `9197d04d`、本番 `3edab5ec`（`LLM_SCENARIO_TOKEN_BUDGET` 30000）。スモーク両環境 34/34。
 - 最初の下書きは 2026-12-15 04:00 JST の日次処理（コンソール「シナリオ下書き」で確認）。
+
+## 2026-12-14: 4-6 群像劇（週1回）
+
+- ブランチ `ensemble`（未取り込み。**Kernel・evolution・wrangler の vars のため人間のレビュー**）。判断は設計 phase4 §13。
+  - Kernel: `ensembleSource`、日次ジョブ `ensemble`（`DAILY_JOBS` に追加、日曜以外は `not_due`）、`newsViolations` に長さ上限の引数、コンソールの `ensembles`。
+  - game: DailyGate `ensembleSource` / `ensemble`、World DO、コンソール「群像劇」。
+  - evolution: `src/ensemble.ts`、台帳の枠 `:ensemble`、`LLM_ENSEMBLE_TOKEN_BUDGET` = 10000。
+- テスト 211 件成功（`tests/unit/ensemble.test.ts`: 日曜だけ1回書く、材料に正史と冒険録が入りプレイヤー名・秘密は入らない、別枠の予算、コンソールのみで公開ページに出ない、材料外の名前・プレイヤー名・記号・長すぎは不合格、平日は not_due、静かな週はなし）。
+- 未確認: 本物の Gemini の出来。初回は 2026-12-21 04:00（12-20 日曜分）。
+- これで phase 4 の 4-1〜4-6 がそろう。次: 取り込み・デプロイのあと、4-5 の初回の下書き（12-15 朝）と群像劇（12-21 朝）を見て調整。phase 4 の判定（spec §18 v0.4.0）の確認。

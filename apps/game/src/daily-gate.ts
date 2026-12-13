@@ -65,6 +65,25 @@ export class DailyGate extends WorkerEntrypoint<Env> {
     return worldStub(this.env).dailyScenarioDraft(day, clean);
   }
 
+  /** The week's public material for the ensemble story (4-6): canon texts and the anonymous adventure log. */
+  ensembleSource(day: string) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    return worldStub(this.env).dailyEnsembleSource(day);
+  }
+
+  /** The weekly ensemble story (4-6): the Kernel checks it like the newspaper and keeps it for the console. */
+  ensemble(day: string, draft: NewsDraft) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    const d = draft && typeof draft === "object" ? draft : {};
+    const clean: NewsDraft = {
+      text: typeof d.text === "string" ? d.text.slice(0, 8000) : null,
+      model: typeof d.model === "string" ? d.model.slice(0, 64) : undefined,
+      used_tokens: typeof d.used_tokens === "number" ? d.used_tokens : undefined,
+      reason: typeof d.reason === "string" ? d.reason.slice(0, 120) : undefined,
+    };
+    return worldStub(this.env).dailyEnsemble(day, clean);
+  }
+
   /** The day's newspaper (3-6): the Kernel checks the draft and falls back to the fixed form. */
   news(day: string, draft: NewsDraft) {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };

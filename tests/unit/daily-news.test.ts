@@ -40,6 +40,8 @@ function gateFor(kernel: any): DailyGateApi {
     inventory: (d) => wrap(() => kernel.dailyInventory(d)),
     consequence: (d) => wrap(() => kernel.dailyConsequence(d)),
     scenarioBrief: (d) => wrap(() => kernel.scenarioBrief(d)),
+    ensembleSource: (d) => wrap(() => kernel.ensembleSource(d)),
+    ensemble: (d, draft) => wrap(() => kernel.dailyEnsemble(d, draft)),
     scenarioDraft: async (d, draft) => {
       try {
         return { ok: true, result: (await kernel.dailyScenarioDraft(d, draft)) as any };

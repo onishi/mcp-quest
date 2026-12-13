@@ -14,6 +14,9 @@ const noEditor: NewsEditor = async () => ({ reason: "no editor" });
 /** Drafts one scenario from the day's brief (4-5); `latest` as for the newspaper. */
 export type ScenarioEditor = (day: string, brief: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
 const noScenarioEditor: ScenarioEditor = async () => ({ reason: "no editor" });
+/** Writes the weekly ensemble story from the week's material (4-6); `latest` as for the newspaper. */
+export type EnsembleWriter = (day: string, source: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
+const noEnsembleWriter: EnsembleWriter = async () => ({ reason: "no writer" });
 
 export interface RpcResult<T> {
   ok: boolean;
@@ -31,6 +34,8 @@ export interface DailyGateApi {
   consequence(day: string): Promise<RpcResult<Record<string, unknown>>>;
   scenarioBrief(day: string): Promise<RpcResult<Record<string, unknown>>>;
   scenarioDraft(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
+  ensembleSource(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  ensemble(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
 }
 
 export interface DailyRunReport {
@@ -44,6 +49,7 @@ export async function runDaily(
   log: (line: string) => void = console.log,
   editNews: NewsEditor = noEditor,
   editScenario: ScenarioEditor = noScenarioEditor,
+  writeEnsemble: EnsembleWriter = noEnsembleWriter,
 ): Promise<DailyRunReport> {
   const report: DailyRunReport = { days: [], done: [], failed: [] };
   const pending = await gate.pendingDays();
@@ -96,10 +102,23 @@ export async function runDaily(
       const sc = await gate.scenarioDraft(day, sd);
       if (!sc.ok || !sc.result) throw new Error(`scenario draft ${sc.error?.code ?? "?"}: ${sc.error?.message ?? "failed"}`);
       log(`daily: scenario draft ${day} ${sc.result.replayed ? "(already done)" : "done"} ${sc.result.status}${sc.result.reason ? ` (${sc.result.reason})` : ""}`);
+      // 4-6: the weekly ensemble story (Sundays); like the newspaper, it never blocks the day.
+      let ed: NewsDraft;
+      const src = await gate.ensembleSource(day);
+      if (!src.ok || !src.result) ed = { reason: `source ${src.error?.code ?? "failed"}` };
+      else
+        try {
+          ed = await writeEnsemble(day, src.result, day === latest);
+        } catch (e) {
+          ed = { reason: `writer ${(e as Error).name}` };
+        }
+      const en = await gate.ensemble(day, ed);
+      if (!en.ok || !en.result) throw new Error(`ensemble ${en.error?.code ?? "?"}: ${en.error?.message ?? "failed"}`);
+      if (en.result.status !== "not_due") log(`daily: ensemble ${day} ${en.result.replayed ? "(already done)" : "done"} ${en.result.status}${en.result.reason ? ` (${en.result.reason})` : ""}`);
       report.done.push({
         day,
         news: String(n.result.source),
-        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true && sc.result.replayed === true,
+        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true && sc.result.replayed === true && en.result.replayed === true,
         events: r.result.events,
         public_facts_established: r.result.public_facts_established,
         quiet: w.result.quiet === true,

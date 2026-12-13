@@ -13,6 +13,7 @@ const snap: ConsoleSnapshot = {
   events: [],
   accounts: [],
   feature_requests: [],
+  ensembles: [{ week_from: "2026-12-07", week_to: "2026-12-13", status: "accepted", text: "<script>x</script>" }],
   scenario_drafts: [{ world_day: "2026-12-12", status: "rejected", region: "weide", why: "fewest", title: "<b>x</b>", errors: ["nodes: <script>"], warnings: [], draft: { facts: [], scenario: { hook: "<img>" } } }],
   daily_runs: [
     { run_id: "w:2026-12-09:consequence", world_day: "2026-12-09", job: "consequence", status: "completed", finished_at: "2026-12-09T19:00:04Z", error: null,
