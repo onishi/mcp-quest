@@ -10,6 +10,7 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     { when: "fact_weide_small_traders_guild", rumors: ["組合に小さな行商人の部ができたの。イーダさん、最初に名前を書いたんですって"] },
     { when: "fact_ulrich_secret_kept", rumors: ["イーダさん、見舞金をもらって出ていったわ。……なんだか、すっきりしないのよね"] },
     { when: "fact_weide_bridge_at_ford", rumors: ["橋は上流の浅瀬に架けるんですって。四十年前の橋と同じ場所じゃなくて、本当によかった"] },
+    { when: "fact_weide_flood_greta_lost", rumors: ["グレータさん、まだ見つからないの。下流の村にも人をやったけど……"] },
     { when: "fact_weide_ferry_vacant", rumors: ["渡し舟、岸につながれたままなの。向こう岸へ行けなくて、旅の人がうちに溜まっていくのよ"] },
     { when: "fact_weide_ferry_nele", rumors: ["ネーレが渡し守よ。あの子の漕ぐ舟、思ったより揺れないの"] },
     { when: "fact_weide_rope_ferry", rumors: ["綱渡しになってから、若い衆が交代で舟を引いてるの。うちも少しお金を出してるのよ"] },
@@ -59,5 +60,6 @@ export const locationVariants: Record<string, LocationVariant[]> = {
     { when: "fact_weide_bridge_at_ford", description: "上流の柳の根の浅瀬に、橋脚の礎石が据えられ始めている。" },
     { when: "fact_weide_ferry_kept", description: "測量の杭の穴は埋め戻され、渡し舟が今日も綱を伝って行き来している。" },
     { when: "fact_greta_left_ferry", description: "渡し舟は岸に引き上げられたまま、綱が外されている。" },
+    { when: "fact_weide_flood_greta_lost", description: "渡し小屋の戸が開いたままになっている。グレータの舟は、まだ戻っていない。" },
   ],
 };

@@ -34,6 +34,8 @@ export const facts: FactDef[] = [
   { id: "fact_weide_ferry_kept", text: "ヴァイデ川に橋を架ける話は見送られ、渡し守グレータの渡しが残った。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_weide_flood_all_saved", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客、二頭の馬が、冒険者に助け出された。", visibility: "public", group: "weide_flood_fate" },
+  // phase 4, 4-4: the flood night can take the ferry keeper (only while this question is still open)
+  { id: "fact_weide_flood_greta_lost", text: "増水の夜、中洲の人々は助かったが、渡し守グレータは舟とともに流され、行方が分からなくなった。", visibility: "public", group: "weide_flood_fate" },
   // phase 4, 4-3: the ferry without a keeper (established by the daily consequence job) and who takes it over
   { id: "fact_weide_ferry_vacant", text: "ヴァイデの渡しを守る者がいなくなった。舟は岸につながれたままだ。", visibility: "public" },
   { id: "fact_weide_ferry_nele", text: "伝令の少女ネーレが、ヴァイデの渡しを継いだ。王都へ行く夢は、橋が架かるまでお預けだという。", visibility: "public", group: "weide_ferry_successor", supersedes: ["fact_weide_ferry_vacant"] },

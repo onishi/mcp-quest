@@ -103,3 +103,11 @@ spec §18 の v0.4.0: 「Consequence、Narrative、Opportunity、Daily の DSL �
 - **到達可能性の検査**: `scripts/fact-reachability.ts` が、担い手を alive 以外にする `set_entity_status` を持つ開始可能なシナリオか、`vacatedBy` の事実が正史になりうるとき、`vacancyFact` を到達可能とみなす。
 - **最初の1本「渡しを継ぐ者」**（`weide_ferry_successor`、ヴァイデ、戦闘なし・初心者向け）: 渡し守がいなくなった渡し。伝令の少女ネーレに継いでもらう（水位の刻みを見せるか説得）か、宿場の皆で綱渡しにする（綱を対岸へ渡し、組合の書記に費用を出させる）。立てる事実 `fact_weide_ferry_nele` / `fact_weide_rope_ferry`（排他グループ `weide_ferry_successor`、どちらも `fact_weide_ferry_vacant` を置き換える）。いなくなった理由は語らないので、グレータが渡しをやめた世界でも、4-4 で行方不明になった世界でも同じ冒険で済む。
 - ランダム方策の参考値: 作者の決着 31%（短い入口シナリオと同程度）。人のプレイは未確認。
+
+## 11. 4-4 増水の夜でグレータが行方不明になりうる（2026-12-13）
+
+- 「増水の夜」を版2に。新しい結末「戻らない舟」（`r_greta_lost`、partial）: グレータが舟を出した（`by_ferry`）まま水位の時計が満ちる（人を岸へ渡したあと、馬を助けようとして失敗を重ねる）と、グレータは舟とともに流されて行方不明（`npc_greta` が missing）、事実 `fact_weide_flood_greta_lost`（排他グループ `weide_flood_fate`）。
+- **正史と矛盾させない**: 増水の夜の正史（`fact_weide_flood_all_saved` / `fact_weide_flood_coach_lost` / 本事実）がすでにある世界では起きず、従来の「沈んだ中洲」になる。
+- 翌朝、渡し守の役割が空き（担い手が missing）、空きの事実が立ち、「渡しを継ぐ者」が開く（4-3）。グレータに依存する冒険（増水の夜など）は依存消失で閉じる。
+- 噂: イネス、ヒルダ。渡し場の描写差分。
+- ランダム方策ではこの結末はまれ（上位に出ない）。人のプレイは未確認。

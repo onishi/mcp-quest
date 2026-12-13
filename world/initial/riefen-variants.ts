@@ -25,6 +25,7 @@ export const npcVariants: Record<string, NpcVariant[]> = {
     },
   ],
   npc_hilda: [
+    { when: "fact_weide_flood_greta_lost", rumors: ["姉さんの手紙でね、ヴァイデの渡し守のおばあさんが増水の夜に流されたって……。人を助けたあとだったそうよ"] },
     { when: "fact_weide_ferry_nele", rumors: ["姉さんの手紙にね、ヴァイデの渡しを伝令の女の子が継いだって書いてあったの。若いのに、えらいわねえ"] },
     { when: "fact_weide_rope_ferry", rumors: ["ヴァイデの渡し、綱渡しになったんですって。姉さんの宿もお金を出したそうよ"] },
     { when: "fact_spirit_promise_delivered", rumors: ["ゴルドさんの酒場の隅の席、もう誰が座ってもいいんですって"] },
