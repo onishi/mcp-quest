@@ -97,4 +97,17 @@ describe("successor adventures (phase 4, 4-3)", () => {
     expect(end.conclusion.title).toBe("川をまたぐ綱");
     expect(end.conclusion.world_changes).toContain(fact("fact_weide_rope_ferry").text);
   });
+
+  it("a role already vacant before 4-3 (an older day) still gets its vacancy fact on the next run", () => {
+    const { kernel, ev, setNow } = world();
+    // The day Greta quit was processed before 4-3 existed: only later days are pending.
+    kernel.sql.run("UPDATE facts SET established_at = '2026-12-01T03:00:00.000Z' WHERE id = 'fact_greta_left_ferry'");
+    setNow(new Date("2026-12-10T19:30:00Z"));
+    const r = kernel.dailyConsequence("2026-12-10") as any;
+    expect(r.new_vacancies).toEqual([]);
+    expect(r.vacant_roles.map((v: any) => v.role_id)).toEqual(["role_weide_ferry"]);
+    expect(r.established_facts).toEqual(["fact_weide_ferry_vacant"]);
+    const e = kernel.sql.all<any>("SELECT caused_by FROM world_events WHERE type = 'world.fact_established'")[0];
+    expect(JSON.parse(e.caused_by)).toEqual([ev]);
+  });
 });

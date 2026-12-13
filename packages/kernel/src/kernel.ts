@@ -799,17 +799,33 @@ export class Kernel {
         ],
       }));
     // 4-3: the morning after a role becomes vacant, its vacancy fact becomes canon (successor adventures require it).
+    // Every role vacant now whose fact is missing gets it, so roles that were already vacant before 4-3 open too.
     // A vacancy fact that was established or superseded before is not brought back.
     const establishedFacts: string[] = [];
-    for (const v of newVacancies) {
-      const role = roles.find((r) => r.id === v.role_id)!;
+    const sourcesOf = (r: (typeof roles)[number]): string[] => {
+      const fresh = newVacancies.find((v) => v.role_id === r.id);
+      if (fresh) return fresh.source_event_ids;
+      const holderEvents = r.holders.flatMap((h) =>
+        this.sql
+          .all<{ event_id: string; payload: string }>("SELECT event_id, payload FROM world_events WHERE type = 'world.entity_status_changed' ORDER BY seq")
+          .filter((e) => (JSON.parse(e.payload) as { entity_id?: string }).entity_id === h)
+          .slice(-1)
+          .map((e) => e.event_id),
+      );
+      const factEvents = (r.vacatedBy ?? []).flatMap((f) => {
+        const row = factToday(f);
+        return row ? (JSON.parse(row.source_event_ids) as string[]) : [];
+      });
+      return [...holderEvents, ...factEvents];
+    };
+    for (const role of vacantNow) {
       const def = role.vacancyFact ? this.world.facts.find((f) => f.id === role.vacancyFact) : undefined;
       if (!def || def.visibility !== "public") continue;
       if (one(this.sql, "SELECT 1 FROM facts WHERE id = ?", def.id)) continue;
       const evId = this.emit({
         type: "world.fact_established",
         visibility: "public",
-        causedBy: v.source_event_ids,
+        causedBy: sourcesOf(role),
         payload: { fact_id: def.id, summary: def.text, reason: "role_vacant", role_id: role.id },
       });
       this.sql.run(
