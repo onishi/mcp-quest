@@ -25,6 +25,7 @@ export interface DailyGateApi {
   news(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
   adventures(day: string): Promise<RpcResult<Record<string, unknown>>>;
   inventory(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  consequence(day: string): Promise<RpcResult<Record<string, unknown>>>;
 }
 
 export interface DailyRunReport {
@@ -68,10 +69,14 @@ export async function runDaily(gate: DailyGateApi, log: (line: string) => void =
       if (!inv.ok || !inv.result) throw new Error(`inventory ${inv.error?.code ?? "?"}: ${inv.error?.message ?? "failed"}`);
       const below = Array.isArray(inv.result.below_target) ? inv.result.below_target.length : 0;
       log(`daily: inventory ${day} ${inv.result.replayed ? "(already done)" : "done"}${below ? ` below target in ${below} region(s)` : ""}`);
+      const cq = await gate.consequence(day);
+      if (!cq.ok || !cq.result) throw new Error(`consequence ${cq.error?.code ?? "?"}: ${cq.error?.message ?? "failed"}`);
+      const vac = Array.isArray(cq.result.new_vacancies) ? cq.result.new_vacancies.length : 0;
+      log(`daily: consequence ${day} ${cq.result.replayed ? "(already done)" : "done"}${vac ? ` ${vac} new vacant role(s)` : ""}`);
       report.done.push({
         day,
         news: String(n.result.source),
-        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true,
+        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true,
         events: r.result.events,
         public_facts_established: r.result.public_facts_established,
         quiet: w.result.quiet === true,

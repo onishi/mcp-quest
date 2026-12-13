@@ -451,3 +451,11 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
   - `tests/unit/gm-guidance.test.ts`（5種、ツールの実在、act の説明、長さ 5,000 字未満。現在 3,161 字）。
 - 未検証: 実際のチャット AI（Claude など）が新しい指針どおりに見分けるか。デプロイ後にプレイで確かめる。
 - 人間の指示で `rules-shorter` と `utterance-kinds`（rebase して上に積んだ）を取り込み・デプロイ（game のみ）。main `b689c62`。game ステージング `48adb6b1`・本番 `752cebdd`。smoke 34/34（両方）。新しい GM 指針は、クライアントが MCP に再接続（新しいチャット）したときから効く。
+
+## 2026-12-13: 4-2 Consequence
+
+- ブランチ `consequence`（未取り込み。**Kernel・世界データ・evolution のため人間のレビュー**）。判断は設計 phase4 §9。
+  - 世界データ: `RoleDef` と `roles`（riefen.ts 10、weide.ts 5）、`eldiaWorld.roles`。
+  - Kernel `dailyConsequence`（`DAILY_JOBS` の6つめ）、World DO・`DailyGate.consequence`、evolution の runDaily、コンソールの「世界の変化」の行。
+- テスト 194 件成功（`tests/unit/consequence.test.ts`: 役割の定義の整合、静かな日、失踪で空いた役割と後継・根拠イベント・翌日は新規でない、役割のない退場と死んだ後継、依存の消失で締まった冒険。コンソールの表示）。ローカルで2つの Worker と Cron（`consequence 2026-12-12 done`）。
+- 次: 取り込み・デプロイ（game → evolution）。そのあと 4-3（空いた役割から後継の冒険を開く）。

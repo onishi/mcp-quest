@@ -31,6 +31,7 @@ function gateFor(kernel: any, failDay?: string): DailyGateApi {
     news: (day: string, draft: any) => wrap(() => kernel.dailyNews(day, draft)),
     adventures: (day: string) => wrap(() => kernel.dailyAdventures(day)),
     inventory: (day: string) => wrap(() => kernel.dailyInventory(day)),
+    consequence: (day: string) => wrap(() => kernel.dailyConsequence(day)),
   };
 }
 
@@ -54,7 +55,7 @@ describe("daily runs (phase 3, 3-1)", () => {
     const before = JSON.stringify(rows());
     const w = kernel.world.id;
     expect(rows().map((r) => r.run_id)).toEqual(
-      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:report`, `${w}:${d}:news`, `${w}:${d}:inventory`, `${w}:${d}:adventures`]),
+      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:report`, `${w}:${d}:news`, `${w}:${d}:inventory`, `${w}:${d}:consequence`, `${w}:${d}:adventures`]),
     );
     expect(first.done.every((d) => d.quiet)).toBe(true);
 
@@ -172,6 +173,8 @@ describe("daily runs (phase 3, 3-1)", () => {
     kernel.dailyAdventures("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
     kernel.dailyInventory("2026-12-10");
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
+    kernel.dailyConsequence("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual([]);
   });
 });

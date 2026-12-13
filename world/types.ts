@@ -116,6 +116,24 @@ export interface RaceDef {
   description: string;
 }
 
+/**
+ * A function the community needs (phase 4, 4-2; spec §7.1 "人物と役割を分離する").
+ * The role is vacant when none of its holders is alive. Public data: the
+ * daily consequence job reports vacancies to operators, and later stages open
+ * successor adventures from them.
+ */
+export interface RoleDef {
+  id: string;
+  name: string;
+  region: string;
+  /** NPC ids who fill the role */
+  holders: string[];
+  /** what the vacancy means for the place (public) */
+  need: string;
+  /** NPC ids who could take over (hints for successor adventures) */
+  successors?: string[];
+}
+
 export interface WorldDef {
   id: string;
   name: string;
@@ -127,6 +145,7 @@ export interface WorldDef {
   monsters: MonsterDef[];
   spells: SpellDef[];
   facts: FactDef[];
+  roles: RoleDef[];
   classes: ClassDef[];
   races: RaceDef[];
   scenarios: unknown[];

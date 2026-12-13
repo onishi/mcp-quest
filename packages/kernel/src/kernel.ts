@@ -154,7 +154,7 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence"] as const;
 /**
  * Newcomer inventory targets (phase 4, 4-1; human decision 2026-12-12): one-off
  * adventures a brand-new character can start, per region. Regions not listed
@@ -731,6 +731,85 @@ export class Kernel {
     this.sql.run(
       `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
        VALUES (?, ?, 'inventory', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /**
+   * Consequences of a finished world day (phase 4, 4-2; spec §7.1), without an
+   * LLM: which roles of the world (world.roles) became vacant that day because
+   * their holders stopped being alive (world.entity_status_changed events),
+   * which adventures were cut short by lost dependencies (the replan requests
+   * of that day), and every role vacant now. Each item keeps its source event
+   * ids. Operator console only; 4-3 opens successor adventures from these.
+   * Idempotent like the other daily jobs.
+   */
+  dailyConsequence(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be read");
+    const runId = `${this.world.id}:${day}:consequence`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const npcName = (id: string) => this.world.npcs.find((n) => n.id === id)?.name ?? id;
+    const holderAlive = (id: string) => this.entityStatus(id) === "alive";
+    const roles = this.world.roles ?? [];
+    // NPCs that stopped being alive that day, with the events that did it.
+    const lostToday = new Map<string, { status: string; events: string[] }>();
+    for (const e of this.sql.all<{ event_id: string; payload: string }>(
+      "SELECT event_id, payload FROM world_events WHERE type = 'world.entity_status_changed' AND world_day = ? ORDER BY seq",
+      day,
+    )) {
+      const p = JSON.parse(e.payload) as { entity_id?: string; status?: string };
+      if (!p.entity_id || !p.status || p.status === "alive") continue;
+      const cur = lostToday.get(p.entity_id) ?? { status: p.status, events: [] };
+      cur.status = p.status;
+      cur.events.push(e.event_id);
+      lostToday.set(p.entity_id, cur);
+    }
+    const vacancy = (r: (typeof roles)[number]) => ({
+      role_id: r.id,
+      name: r.name,
+      region: r.region,
+      need: r.need,
+      lost: r.holders.map((h) => ({ npc: h, name: npcName(h), status: this.entityStatus(h) ?? "unknown" })),
+      successors: (r.successors ?? []).filter(holderAlive).map((h) => ({ npc: h, name: npcName(h) })),
+    });
+    const vacantNow = roles.filter((r) => r.holders.length > 0 && !r.holders.some(holderAlive));
+    const newVacancies = vacantNow
+      .filter((r) => r.holders.some((h) => lostToday.has(h)))
+      .map((r) => ({ ...vacancy(r), source_event_ids: r.holders.flatMap((h) => lostToday.get(h)?.events ?? []) }));
+    // NPCs lost that day who hold no defined role (reported so a role can be added if needed).
+    const roleHolders = new Set(roles.flatMap((r) => r.holders));
+    const unassigned = [...lostToday].filter(([id]) => !roleHolders.has(id)).map(([id, v]) => ({ npc: id, name: npcName(id), status: v.status, source_event_ids: v.events }));
+    // Adventures concluded because a dependency was lost (Kernel fallback, followup daily_request).
+    const replans: Record<string, { count: number; lost: string[] }> = {};
+    for (const r of this.sql.all<{ structured_intent: string }>("SELECT structured_intent FROM feature_requests WHERE world_day = ?", day)) {
+      const x = JSON.parse(r.structured_intent) as { kind?: string; scenario?: string; lost_dependencies?: string[] };
+      if (x.kind !== "replan" || !x.scenario) continue;
+      const cur = (replans[x.scenario] ??= { count: 0, lost: [] });
+      cur.count++;
+      for (const l of x.lost_dependencies ?? []) if (!cur.lost.includes(l)) cur.lost.push(l);
+    }
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "consequence",
+      new_vacancies: newVacancies,
+      unassigned_losses: unassigned,
+      cut_short: Object.entries(replans).map(([scenario, v]) => ({ scenario, count: v.count, lost: v.lost })),
+      vacant_roles: vacantNow.map(vacancy),
+      quiet: newVacancies.length === 0 && unassigned.length === 0 && Object.keys(replans).length === 0,
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'consequence', 'completed', NULL, NULL, ?, NULL, ?, ?)
        ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
       runId,
       day,

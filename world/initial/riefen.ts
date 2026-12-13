@@ -1,4 +1,4 @@
-import type { FactDef, LocationDef, NpcDef } from "../types.js";
+import type { FactDef, LocationDef, NpcDef, RoleDef } from "../types.js";
 
 // リーフェン村と周辺（最初の地域）。場所・NPC・事実を地域ごとに持つ。
 // 正史になったときの変化は riefen-variants.ts。
@@ -75,4 +75,18 @@ export const facts: FactDef[] = [
   { id: "fact_chapel_bell_rings", text: "光の教会の鐘が、十年ぶりに鳴った。", visibility: "public", group: "bell_fate" },
   { id: "fact_alan_bran_reconciled", text: "神官アランと鍛冶師ブランは、十年来のわだかまりを解いた。", visibility: "public" },
   { id: "fact_belfry_owls", text: "光の教会の鐘楼にはメンフクロウの一家が住み、鐘は雛の巣立ちを待って鳴らされた。", visibility: "public", group: "bell_fate" },
+];
+
+/** Roles of the village (phase 4, 4-2): functions that become vacant when their holders are gone. */
+export const roles: RoleDef[] = [
+  { id: "role_riefen_healer", name: "村の薬師", region: "riefen", holders: ["npc_elena"], successors: ["npc_lila"], need: "リーフェン村に薬師がいない。傷や病を診る者と、薬の手配が要る。" },
+  { id: "role_riefen_priest", name: "光の教会の神官", region: "riefen", holders: ["npc_father_alan"], need: "光の教会を守る神官がいない。祈りや弔い、禁術の取締りが途絶えている。" },
+  { id: "role_riefen_smith", name: "村の鍛冶師", region: "riefen", holders: ["npc_bran"], need: "村に鍛冶師がいない。武具や農具を直せる者が要る。" },
+  { id: "role_riefen_tavern", name: "眠れる竜亭の主人", region: "riefen", holders: ["npc_gord"], need: "眠れる竜亭の主人がいない。冒険者が集い、噂が行き交う場所が閉じている。" },
+  { id: "role_riefen_guild", name: "ギルド支部長", region: "riefen", holders: ["npc_marta"], need: "冒険者ギルド支部をまとめる者がいない。依頼の采配が滞っている。" },
+  { id: "role_riefen_inn", name: "村の宿", region: "riefen", holders: ["npc_hilda"], need: "村の宿を切り盛りする者がいない。旅人の泊まる場所が要る。" },
+  { id: "role_riefen_chief", name: "村長", region: "riefen", holders: ["npc_old_wen"], need: "村をまとめる長がいない。古い伝承を知る者も失われた。" },
+  { id: "role_riefen_guard", name: "村の衛兵", region: "riefen", holders: ["npc_rolf"], need: "村に衛兵がいない。広場や街道の見回りが途絶えている。" },
+  { id: "role_riefen_trader", name: "村に通う行商人", region: "riefen", holders: ["npc_kass"], need: "村に品物を運ぶ行商人が来ない。外の品が手に入りにくい。" },
+  { id: "role_riefen_forest", name: "精霊の森の守り手", region: "riefen", holders: ["npc_old_spirit"], successors: ["npc_selphine"], need: "精霊の森を見守ってきた精霊がいない。森の均衡が揺らぐかもしれない。" },
 ];

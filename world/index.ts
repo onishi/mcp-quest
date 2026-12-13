@@ -48,6 +48,7 @@ export const eldiaWorld: WorldDef = {
   monsters: eldia.monsters,
   spells: eldia.spells,
   facts: eldia.facts,
+  roles: eldia.roles,
   classes: eldia.classes,
   races: eldia.races,
   scenarios: scenarioSources,

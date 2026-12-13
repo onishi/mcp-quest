@@ -40,6 +40,12 @@ export class DailyGate extends WorkerEntrypoint<Env> {
     return worldStub(this.env).dailyInventory(day);
   }
 
+  /** The consequences of the day: vacant roles and adventures cut short (4-2). */
+  consequence(day: string) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    return worldStub(this.env).dailyConsequence(day);
+  }
+
   /** The day's newspaper (3-6): the Kernel checks the draft and falls back to the fixed form. */
   news(day: string, draft: NewsDraft) {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };

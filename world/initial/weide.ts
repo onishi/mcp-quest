@@ -1,4 +1,4 @@
-import type { FactDef, LocationDef, NpcDef } from "../types.js";
+import type { FactDef, LocationDef, NpcDef, RoleDef } from "../types.js";
 
 // 宿場町ヴァイデ（2つめの地域、docs/phase2-design.md §5 D2）。
 // リーフェンから街道を一日下った、川の渡しのある宿場町。冒険者ギルドの地方本部がある。
@@ -35,4 +35,13 @@ export const facts: FactDef[] = [
   { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_weide_flood_all_saved", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客、二頭の馬が、冒険者に助け出された。", visibility: "public", group: "weide_flood_fate" },
   { id: "fact_weide_flood_coach_lost", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客は助け出されたが、馬車と二頭の馬は流された。", visibility: "public", group: "weide_flood_fate" },
+];
+
+/** Roles of the post town (phase 4, 4-2). */
+export const roles: RoleDef[] = [
+  { id: "role_weide_ferry", name: "ヴァイデの渡し守", region: "weide", holders: ["npc_greta"], need: "ヴァイデの渡しを守る者がいない。川を渡る手段が要る。" },
+  { id: "role_weide_coach", name: "駅馬車の御者", region: "weide", holders: ["npc_oskar"], need: "ヴァイデとリーフェンを結ぶ駅馬車を走らせる者がいない。" },
+  { id: "role_weide_inn", name: "柳の枝亭の女将", region: "weide", holders: ["npc_ines"], need: "宿場の旅籠を切り盛りする者がいない。旅人の泊まる場所が要る。" },
+  { id: "role_weide_market", name: "問屋の組合長", region: "weide", holders: ["npc_ulrich"], need: "ヴァイデの問屋組合をまとめる者がいない。市場の取り決めが宙に浮いている。" },
+  { id: "role_weide_messenger", name: "宿場の伝令", region: "weide", holders: ["npc_nele"], need: "宿場の伝令を引き受ける者がいない。知らせが届くのが遅れている。" },
 ];

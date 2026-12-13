@@ -1,4 +1,4 @@
-import type { ClassDef, FactDef, ItemDef, LocationDef, MonsterDef, NpcDef, RaceDef, SpellDef } from "../types.js";
+import type { ClassDef, FactDef, RoleDef, ItemDef, LocationDef, MonsterDef, NpcDef, RaceDef, SpellDef } from "../types.js";
 import * as riefen from "./riefen.js";
 import * as weide from "./weide.js";
 
@@ -13,6 +13,7 @@ export const INTRO =
 export const locations: LocationDef[] = [...riefen.locations, ...weide.locations];
 export const npcs: NpcDef[] = [...riefen.npcs, ...weide.npcs];
 export const facts: FactDef[] = [...riefen.facts, ...weide.facts];
+export const roles: RoleDef[] = [...riefen.roles, ...weide.roles];
 
 export const items: ItemDef[] = [
   { id: "short_sword", name: "ショートソード", kind: "weapon", description: "扱いやすい片手剣。", value: 10, damage: "1d6", attackAbility: "str" },

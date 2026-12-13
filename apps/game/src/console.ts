@@ -64,13 +64,25 @@ type Section = {
 
 const FACT_STATUS: Record<string, string> = { established: "確定（現在）", superseded: "置き換え済み（歴史）", personal: "個人の歴史（正史と別の結末）" };
 const OUTCOME_LABELS: Record<string, string> = { success: "成功", partial: "部分的", failure: "失敗", withdrawn: "撤退", unknown: "不明" };
-const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）", news: "新聞", adventures: "冒険録", inventory: "在庫" };
+const DAILY_JOB_LABELS: Record<string, string> = { snapshot: "スナップショット", report: "世界報告（定型）", news: "新聞", adventures: "冒険録", inventory: "在庫", consequence: "世界の変化" };
 function dailySummary(job: string, raw: string | null): string {
   if (!raw) return "";
   try {
     const r = JSON.parse(raw) as Record<string, any>;
     if (job === "snapshot") return `イベント ${r.events}（公開 ${r.public_events}）・確定した公開の事実 ${r.public_facts_established}`;
     if (job === "report") return String(r.text ?? "");
+    if (job === "consequence") {
+      const nv = (Array.isArray(r.new_vacancies) ? r.new_vacancies : []) as Array<{ name: string; region: string; lost?: Array<{ name: string; status: string }> }>;
+      const un = (Array.isArray(r.unassigned_losses) ? r.unassigned_losses : []) as Array<{ name: string; status: string }>;
+      const cut = (Array.isArray(r.cut_short) ? r.cut_short : []) as Array<{ scenario: string; count: number }>;
+      const vac = (Array.isArray(r.vacant_roles) ? r.vacant_roles : []) as Array<{ name: string }>;
+      const parts: string[] = [];
+      if (nv.length) parts.push(`⚠ 空いた役割: ${nv.map((v) => `${v.name}（${v.region}、${(v.lost ?? []).map((l) => `${l.name} ${l.status}`).join("・")}）`).join("、")}`);
+      if (un.length) parts.push(`役割のない退場: ${un.map((u) => `${u.name} ${u.status}`).join("、")}`);
+      if (cut.length) parts.push(`依存の消失で締まった冒険: ${cut.map((c) => `${c.scenario} ${c.count}件`).join("、")}`);
+      parts.push(vac.length ? `いま空いている役割: ${vac.map((v) => v.name).join("、")}` : "空いている役割なし");
+      return parts.join(" / ");
+    }
     if (job === "inventory") {
       const regions = (r.regions ?? {}) as Record<string, { newcomer?: unknown[]; repeatable?: unknown[]; closed?: unknown[] }>;
       const below = (Array.isArray(r.below_target) ? r.below_target : []) as Array<{ region: string; target: number; have: number }>;
