@@ -514,3 +514,8 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 ## 2026-12-14: トップページのリンクプレビュー
 
 - ブランチ `og-image`。トップページに Open Graph と X カード（`summary_large_image`）のタグ。画像はタイトルロゴから作った `apps/game/public/og-image.jpg`（1200×630、白で上下を埋めた）。URL はリクエストのオリジンから絶対 URL で出す（ステージング・本番で自動的に切り替わる）。
+
+## 2026-12-14: 4-6・リンクプレビューのデプロイ
+
+- main `233a7f5`（群像劇 + OG/X カード）を ff 取り込み・push。game ステージング `108b9e18`、本番 `cb4ce219`、evolution ステージング `025cac8f`、本番 `64988398`（`LLM_ENSEMBLE_TOKEN_BUDGET` 10000）。スモーク両環境 34/34。本番のトップに og:image・twitter:card が出て、`/og-image.jpg` が 200（image/jpeg）。
+- 次に見るもの: 12-15 朝のシナリオ下書き、12-21 朝の群像劇（どちらもコンソール）。
