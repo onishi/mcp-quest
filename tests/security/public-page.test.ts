@@ -34,6 +34,15 @@ describe("public page (phase 3, 3-3)", () => {
     expect(html).not.toContain("冒険録");
   });
 
+  it("has link-preview tags (Open Graph, X card) with the title image as an absolute URL", async () => {
+    const html = await (await appHandler.fetch(new Request("https://example.test/"), envWith([]))).text();
+    expect(html).toContain('<meta property="og:image" content="https://example.test/og-image.jpg">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(html).toContain('<meta name="twitter:image" content="https://example.test/og-image.jpg">');
+    expect(html).toContain('<meta property="og:title" content="MCP Quest — MCPサーバーで遊ぶテーブルトークRPG">');
+    expect(html).toContain('<meta property="og:url" content="https://example.test/">');
+  });
+
   it("shows the title logo and links the icons, and the CSP allows only same-origin images", async () => {
     const res = await appHandler.fetch(new Request("https://example.test/"), envWith([]));
     const html = await res.text();

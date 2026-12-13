@@ -116,6 +116,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
         });
       }
     `,
+    { url: `${url.origin}/`, description: "MCPサーバーで遊ぶテーブルトークRPG。チャットAIがゲームマスターになり、あなたの冒険の結末が世界の歴史になります。" },
   );
 }
 

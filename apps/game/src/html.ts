@@ -21,10 +21,39 @@ ul.timeline{list-style:none;padding:0}ul.timeline li{border-left:3px solid var(-
 /** Static files in apps/game/public, served by Workers static assets. */
 const ICONS = `<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export function page(title: string, body: string, status = 200, script?: string): Response {
+/** Link-preview tags (Open Graph, X card) for a public page; image URLs must be absolute. */
+export interface ShareMeta {
+  url: string;
+  description: string;
+}
+function shareTags(title: string, m: ShareMeta): string {
+  const origin = new URL(m.url).origin;
+  const image = `${origin}/og-image.jpg`;
+  const t = escapeHtml(title);
+  const d = escapeHtml(m.description);
+  return [
+    `<meta name="description" content="${d}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="MCP Quest">`,
+    `<meta property="og:title" content="${t}">`,
+    `<meta property="og:description" content="${d}">`,
+    `<meta property="og:url" content="${escapeHtml(m.url)}">`,
+    `<meta property="og:image" content="${escapeHtml(image)}">`,
+    `<meta property="og:image:width" content="1200">`,
+    `<meta property="og:image:height" content="630">`,
+    `<meta property="og:image:alt" content="MCP Quest">`,
+    `<meta property="og:locale" content="ja_JP">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:title" content="${t}">`,
+    `<meta name="twitter:description" content="${d}">`,
+    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+  ].join("");
+}
+
+export function page(title: string, body: string, status = 200, script?: string, share?: ShareMeta): Response {
   const nonce = script ? crypto.randomUUID() : "";
   const scriptTag = script ? `<script nonce="${nonce}">${script}</script>` : "";
-  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>${ICONS}<style>${STYLE}</style></head><body><main>${body}</main>${scriptTag}</body></html>`;
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title>${share ? shareTags(title, share) : ""}${ICONS}<style>${STYLE}</style></head><body><main>${body}</main>${scriptTag}</body></html>`;
   return new Response(html, {
     status,
     headers: {
