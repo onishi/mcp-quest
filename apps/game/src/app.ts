@@ -7,7 +7,7 @@
 import { verifyAccess } from "./access.js";
 import { CALLBACK_PATH, handleAuthorize, handleCallback } from "./auth.js";
 import { consoleDenied, handleConsole } from "./console.js";
-import { type Env, worldStub } from "./env.js";
+import { type Env, type PublicLoreEntry, worldStub } from "./env.js";
 import { escapeHtml, page } from "./html.js";
 
 function json(data: unknown, status = 200) {
@@ -77,6 +77,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      </section>
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
      ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です。</p></section>` : ""}
+     <p><a href="/lore">${escapeHtml(s.world.name)}百科事典</a> — 土地の伝承と、冒険で明らかになったこと</p>
      <section class="card"><h2>ルール</h2>
        <ul>
          <li>一話は20〜30分ほどの短い冒険です。</li>
@@ -120,6 +121,37 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
   );
 }
 
+/** Public encyclopedia (phase 5, 5-1): known lore, open questions (title and summary only) and settled answers. */
+async function publicLorePage(env: Env, url: URL): Promise<Response> {
+  const res = await worldStub(env).publicLore();
+  const l = res.result;
+  if (!res.ok || !l) return page("百科事典 — MCP Quest", `<h1>百科事典</h1><p class="error">現在、百科事典を表示できません。</p>`, 503);
+  const regions = [...new Set(l.entries.map((e) => e.region))];
+  const entry = (e: PublicLoreEntry) => {
+    const head = `<h3>${escapeHtml(e.title)}${e.status === "unsolved" ? ` <span class="badge">未解明</span>` : ""}</h3><p>${escapeHtml(e.summary)}</p>`;
+    if (e.status !== "settled") return `<div class="lore">${head}</div>`;
+    return `<div class="lore">${head}<p class="settled"><strong>冒険で明らかになったこと:</strong> ${escapeHtml(e.answer ?? "")}</p>${
+      e.later ? `<p class="muted">その後: ${escapeHtml(e.later)}</p>` : ""
+    }</div>`;
+  };
+  const sections = regions
+    .map((r) => {
+      const list = l.entries.filter((e) => e.region === r);
+      return `<section class="card"><h2>${escapeHtml(list[0]!.region_name)}</h2>${list.map(entry).join("")}</section>`;
+    })
+    .join("");
+  const title = `${l.world.name}百科事典 — MCP Quest`;
+  return page(
+    title,
+    `<p><a href="/">← MCP Quest</a></p><h1>${escapeHtml(l.world.name)}百科事典</h1>
+     <p class="muted">土地に伝わることと、冒険者たちの冒険で明らかになったことです。「未解明」の項目は、まだ誰も答えにたどり着いていません。答えは最初にたどり着いた冒険の結末で決まります。</p>
+     ${sections || `<p class="muted">まだ項目がありません。</p>`}`,
+    200,
+    undefined,
+    { url: `${url.origin}/lore`, description: `${l.world.name}の伝承と、冒険者たちの冒険で明らかになったこと。` },
+  );
+}
+
 export const appHandler = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -136,6 +168,7 @@ export const appHandler = {
     }
     if (url.pathname.startsWith("/admin")) return handleAdmin(request, env, url);
     if (url.pathname === "/" && request.method === "GET") return publicHome(env, url);
+    if (url.pathname === "/lore" && request.method === "GET") return publicLorePage(env, url);
     return new Response("not found", { status: 404 });
   },
 };

@@ -1,4 +1,5 @@
 import * as eldia from "./initial/eldia.js";
+import { lore } from "./initial/lore.js";
 import * as riefenVariants from "./initial/riefen-variants.js";
 import * as weideVariants from "./initial/weide-variants.js";
 import glowingWell from "./scenarios/glowing_well.json" with { type: "json" };
@@ -50,6 +51,7 @@ export const eldiaWorld: WorldDef = {
   spells: eldia.spells,
   facts: eldia.facts,
   roles: eldia.roles,
+  lore,
   classes: eldia.classes,
   races: eldia.races,
   scenarios: scenarioSources,

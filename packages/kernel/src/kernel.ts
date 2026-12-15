@@ -481,6 +481,44 @@ export class Kernel {
   }
 
   /**
+   * Public encyclopedia (phase 5, 5-1): the world's lore entries with their
+   * state. Known entries show their summary. An entry with answers is
+   * "unsolved" until one answer fact is world canon; then it is "settled" with
+   * that fact's text (and, if a later canon replaced it, what came after).
+   * Only public text of the world definition: no world day, player or ids of
+   * secret facts. Like "最近の出来事", an answer shows up once the daily report
+   * of its world day has run (the next morning), not the moment it is reached.
+   */
+  publicLore() {
+    const regionName = (r: string) => this.world.locations.find((l) => l.id === `loc_${r}`)?.name ?? r;
+    const reported =
+      one<{ d: string | null }>(this.sql, "SELECT MAX(world_day) AS d FROM daily_runs WHERE job = 'report' AND status = 'completed'")?.d ?? "";
+    const visible = (id: string, at: string) => this.initialFacts.has(id) || worldDay(new Date(at)) <= reported;
+    const entries = (this.world.lore ?? []).map((e) => {
+      const base = { id: e.id, title: e.title, region: e.region, region_name: regionName(e.region), summary: e.summary };
+      if (!e.answers) return { ...base, status: "known" as const };
+      const ids = e.answers;
+      const hit = this.sql
+        .all<{ id: string; text: string; superseded_by: string | null; established_at: string }>(
+          `SELECT id, text, superseded_by, established_at FROM facts WHERE visibility = 'public' AND status IN ('established', 'superseded') AND id IN (${ids.map(() => "?").join(", ")}) ORDER BY established_at, rowid LIMIT 1`,
+          ...ids,
+        )
+        .filter((f) => visible(f.id, f.established_at))[0];
+      if (!hit) return { ...base, status: "unsolved" as const };
+      const next = hit.superseded_by
+        ? one<{ id: string; text: string; established_at: string }>(
+            this.sql,
+            "SELECT id, text, established_at FROM facts WHERE id = ? AND visibility = 'public' AND status IN ('established', 'superseded')",
+            hit.superseded_by,
+          )
+        : undefined;
+      const later = next && visible(next.id, next.established_at) ? next.text : undefined;
+      return { ...base, status: "settled" as const, answer: hit.text, ...(later ? { later } : {}) };
+    });
+    return { world: { name: this.world.name }, entries };
+  }
+
+  /**
    * Public page (phase 3, 3-3; design §7-1: start minimal). The texts of the
    * public canon from the completed daily world reports, newest first: fact
    * texts of the world definition only, without world day, region, scenario,

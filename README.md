@@ -19,6 +19,7 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 | Scenario DSL（スキーマ・コンパイラ・実行器） | 実装済み |
 | シナリオ | 20本（ゴブリンたちの村 / 消えた薬草採り / 最後の一杯 / 夜になると光る古井戸 / 嘘つきの商人 / 鐘の鳴らない教会 / エレナの禁術 / ゴルドの友の足跡（続編。「最後の一杯」の結末で開く） / 丘の上の遺跡の扉（続編。「夜になると光る古井戸」の結末で開く） / 鉱山の糸（後日談。「ゴブリンたちの村」の結末で開き、入れ替わりに「ゴブリンたちの村」は閉じる） / 護衛依頼3本（定型。何度でも受けられ、世界の事実を変えない） / ヴァイデへの郵便馬車（2つめの地域「宿場町ヴァイデ」を開く） / 問屋の裏帳簿・抜かれる杭（ヴァイデの入口。郵便馬車の決着で開く） / 増水の夜（後日談。「抜かれる杭」の結末で開く） / ヴァイデの護衛依頼3本（定型。郵便馬車の決着で開く）） |
 | 共有世界 | 「嘘つきの商人」の決着を全プレイヤーで共有 |
+| 百科事典 `/lore` | 土地の伝承と、冒険で確定した答え（未解明の謎は題と概要だけ） |
 | 運営コンソール `/console`（Cloudflare Access） | ダッシュボード、プレイ計測、冒険・イベント・事実・アカウント・監査。アカウント操作（停止・制限・返却、監査付き） |
 | LLM 非依存の機械的検査（CI） | 実装済み |
 | 実機の Claude での接続（M02） | 確認済み（2026-11-25、ステージング）。ChatGPT は未検証 |
@@ -29,12 +30,12 @@ ChatGPT・Claude などの対話AIを GM として、リモート MCP 経由で�
 ## 構成
 
 ```text
-apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, 運営コンソール, 公開ページ, 日次コマンドの入口 DailyGate
+apps/game/              Cloudflare Worker: MCP endpoint, OAuth, World DO, 運営コンソール, 公開ページ（トップ・百科事典）, 日次コマンドの入口 DailyGate
 apps/game/public/       タイトルロゴ、リンクプレビュー画像（og-image.jpg）、favicon・touch icon（Workers static assets）
 apps/evolution/         Cloudflare Worker: 日次処理（Cron、JST 04:00）。唯一の運営側 LLM 起点（3-5 以降。3-1 は LLM なし）
 packages/kernel/        World Kernel（状態・ルール・コマンド処理）。LLM なし・ネットワークなし
 packages/scenario-dsl/  Scenario DSL のスキーマ・コンパイラ・実行器
-world/                  初期世界（エルディア。地域ごとのファイル: リーフェン村 / 宿場町ヴァイデ）とシナリオ JSON
+world/                  初期世界（エルディア。地域ごとのファイル: リーフェン村 / 宿場町ヴァイデ、百科事典の項目 lore.ts）とシナリオ JSON
 tests/                  unit / security / simulation
 scripts/                LLM 非依存チェック、シナリオ検証、E2E スモーク
 docs/                   MCP 契約、Scenario DSL、運用

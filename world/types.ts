@@ -143,6 +143,23 @@ export interface RoleDef {
   fillFacts?: string[];
 }
 
+/**
+ * An encyclopedia entry (phase 5, 5-1; spec §8 Lore). Public text only.
+ * Without `answers` the entry is known lore. With `answers` it is an open
+ * question ("未解明") until one of those public facts becomes world canon; the
+ * answers must share one exclusive group, so only one of them can ever be
+ * canon (a later ending stays personal history).
+ */
+export interface LoreDef {
+  id: string;
+  title: string;
+  region: string;
+  /** public: what everyone already knows (shown even while the question is open) */
+  summary: string;
+  /** public fact ids of one exclusive group; the canon one is the settled answer */
+  answers?: string[];
+}
+
 export interface WorldDef {
   id: string;
   name: string;
@@ -155,6 +172,8 @@ export interface WorldDef {
   spells: SpellDef[];
   facts: FactDef[];
   roles: RoleDef[];
+  /** encyclopedia entries (phase 5, 5-1) */
+  lore?: LoreDef[];
   classes: ClassDef[];
   races: RaceDef[];
   scenarios: unknown[];

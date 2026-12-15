@@ -34,6 +34,37 @@ export function factDefinitionErrors(world: WorldDef): string[] {
     if (!f) errors.push(`${v.owner}: variant for unknown fact ${v.when}`);
     else if (f.visibility !== "public") errors.push(`${v.owner}: variant for secret fact ${v.when}`);
   }
+  errors.push(...loreDefinitionErrors(world));
+  return errors;
+}
+
+/**
+ * Encyclopedia entries (phase 5, 5-1) are public text: answers must be known
+ * public facts, and all answers of one entry must share one exclusive group so
+ * that at most one of them can ever be canon (同時発見の矛盾なし).
+ */
+export function loreDefinitionErrors(world: WorldDef): string[] {
+  const byId = new Map(world.facts.map((f) => [f.id, f]));
+  const regions = new Set(world.locations.map((l) => l.region));
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const e of world.lore ?? []) {
+    if (seen.has(e.id)) errors.push(`${e.id}: duplicate lore id`);
+    seen.add(e.id);
+    if (!regions.has(e.region)) errors.push(`${e.id}: unknown region ${e.region}`);
+    if (!e.title.trim() || !e.summary.trim()) errors.push(`${e.id}: title and summary are required`);
+    if (!e.answers) continue;
+    if (e.answers.length === 0) errors.push(`${e.id}: answers must not be empty (omit it for known lore)`);
+    const groups = new Set<string | undefined>();
+    for (const a of e.answers) {
+      const f = byId.get(a);
+      if (!f) errors.push(`${e.id}: answer ${a} is not a known fact`);
+      else if (f.visibility !== "public") errors.push(`${e.id}: answer ${a} is a secret fact`);
+      else groups.add(f.group);
+    }
+    if (groups.has(undefined) && e.answers.length > 1) errors.push(`${e.id}: answers need an exclusive group`);
+    else if (groups.size > 1) errors.push(`${e.id}: answers span several groups`);
+  }
   return errors;
 }
 

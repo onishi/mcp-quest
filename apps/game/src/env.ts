@@ -49,6 +49,7 @@ export interface WorldApi {
       events: string[];
     }>
   >;
+  publicLore(): Promise<RpcResult<PublicLore>>;
   dailyPendingDays(): Promise<RpcResult<string[]>>;
   dailySnapshot(day: string): Promise<RpcResult<DailySnapshot>>;
   dailyReport(day: string): Promise<RpcResult<DailyReport>>;
@@ -152,4 +153,20 @@ export interface PlayTimeline {
 
 export function worldStub(env: Env): WorldApi {
   return env.WORLD.get(env.WORLD.idFromName(env.WORLD_INSTANCE || "dev")) as unknown as WorldApi;
+}
+
+/** Public encyclopedia (phase 5, 5-1): public text only. */
+export interface PublicLoreEntry {
+  id: string;
+  title: string;
+  region: string;
+  region_name: string;
+  summary: string;
+  status: "known" | "unsolved" | "settled";
+  answer?: string;
+  later?: string;
+}
+export interface PublicLore {
+  world: { name: string };
+  entries: PublicLoreEntry[];
 }
