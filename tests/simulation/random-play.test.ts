@@ -14,6 +14,6 @@ describe("random-policy simulation", () => {
       const resolutions = new Set(results.map((r) => r.resolution));
       // A random player should be able to reach more than one ending.
       expect(resolutions.size).toBeGreaterThan(1);
-    });
+    }, 30_000); // 60 full plays; the 5s default times out on a loaded machine
   }
 });
