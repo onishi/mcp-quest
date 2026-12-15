@@ -114,6 +114,27 @@ export function skillModifier(c: CharacterSheet, skill: string): number {
   return c.abilities[ability] + (c.trained_skills.includes(skill) ? 2 : 0);
 }
 
+/**
+ * What the player should know before a roll (human decision 2026-12-15: show
+ * the numbers): d20 + modifier must reach the difficulty, so the die needs
+ * `need` or more, and the chance of success is in percent (no automatic
+ * success or failure on 1 or 20).
+ */
+export function checkPreview(c: CharacterSheet, skill: string, difficulty: number) {
+  const modifier = skillModifier(c, skill);
+  const need = difficulty - modifier;
+  const success_percent = Math.max(0, Math.min(20, 21 - need)) * 5;
+  return {
+    skill,
+    skill_name: SKILL_NAMES[skill] ?? skill,
+    difficulty,
+    difficulty_label: difficultyLabel(difficulty),
+    modifier,
+    need: Math.max(1, need),
+    success_percent,
+  };
+}
+
 export function proficiency(c: CharacterSheet): number {
   return Math.floor((c.level - 1) / 2);
 }
@@ -138,7 +159,7 @@ export const RULE_TOPICS: Record<string, string> = {
   overview:
     "MCP Quest は、サーバーが事実・ダイス・報酬を確定し、あなたのAIがGMとして描写する短編TRPGです。1話は約10〜15回の意思決定で一区切りになります。",
   checks:
-    "行動判定は d20 + 修正値 >= 難易度 で成功。修正値は能力値（-1〜+3）に、訓練済み技能なら +2。難易度の目安は 8 容易 / 12 普通 / 16 困難 / 20 非常に困難。判定の失敗も物語の一部で、振り直しはできません。",
+    "行動判定は d20 + 修正値 >= 難易度 で成功。修正値は能力値（-1〜+3）に、訓練済み技能なら +2。難易度の目安は 8 容易 / 12 普通 / 16 困難 / 20 非常に困難。失敗に代償のある判定では、振る前にGMが難易度・修正値・成功の目安を伝え、挑むかどうかをあなたが決めます。判定の失敗も物語の一部で、振り直しはできません。",
   combat:
     "戦闘中は attack / cast / defend / flee / use_item / talk / withdraw が使えます。攻撃は d20 + 武器の能力値 + 習熟 >= 敵の防御で命中。あなたの行動後に敵が行動します。HPが0になると戦闘不能となり、冒険は救助で終わります（永久死亡はありません）。",
   magic:

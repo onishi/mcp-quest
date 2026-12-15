@@ -7,6 +7,7 @@
  */
 import {
   type CompiledScenario,
+  type Effect,
   type EffectOutput,
   type EpisodeState,
   type Host,
@@ -44,6 +45,7 @@ import {
   levelForXp,
   proficiency,
   skillModifier,
+  checkPreview,
 } from "./rules.js";
 import { GM_INSTRUCTIONS, TOOL_BY_NAME } from "./tools.js";
 import { catalogOf } from "./world.js";
@@ -138,6 +140,23 @@ const APPROACHES = ["friendly", "persuade", "intimidate", "deceive"] as const;
 const LIGHT_ITEMS = new Set(["torch", "lantern"]);
 const SOCIAL_APPROACH: Record<string, string> = { persuasion: "persuade", intimidation: "intimidate", deception: "deceive", insight: "friendly" };
 const INVESTIGATIVE = new Set(["perception", "lore", "arcana", "insight", "medicine"]);
+/**
+ * What failing a check costs, in words the GM may pass on before the roll
+ * (without saying which clock or what exactly happens). Empty: nothing.
+ */
+function failureCost(effects: readonly Effect[]): string[] {
+  const out = new Set<string>();
+  for (const e of effects) {
+    if (e.op === "damage") out.add("負傷する");
+    else if (e.op === "start_combat") out.add("戦いになる");
+    else if (e.op === "advance_clock") out.add("状況が悪くなる");
+    else if (e.op === "take_item") out.add("持ち物を失う");
+    else if (e.op === "gold" && e.amount < 0) out.add("お金を失う");
+    else if (e.op === "relation" && e.delta < 0) out.add("相手の心証が悪くなる");
+  }
+  return [...out];
+}
+
 const DIFFICULTY: Record<string, number> = { trivial: 0, easy: 8, normal: 12, hard: 16, very_hard: 20 };
 /** turns without story progress before the GM receives a subtle nudge */
 const STALL_TURNS = 2;
@@ -2104,7 +2123,7 @@ export class Kernel {
         intent: "自由記述（必須ではないが推奨）",
         skill: Object.keys(SKILL_NAMES).map((k) => ({ id: k, name: SKILL_NAMES[k], modifier: skillModifier(c, k) })),
         target_id: st.combat.active ? [...enemies, ...targetList] : targetList,
-        difficulty: Object.keys(DIFFICULTY),
+        difficulty: Object.entries(DIFFICULTY).map(([id, dc]) => ({ id, dc, ...(dc > 0 ? { label: difficultyLabel(dc) } : {}) })),
       },
     });
     const npcs = targets.filter((t) => t.kind === "npc");
@@ -2139,18 +2158,22 @@ export class Kernel {
     actions.push({ action_id: "withdraw", description: "冒険から撤退して決着とする（冒険権は戻らない）", parameters: {} });
 
     const affordances = triggers
-      .filter((t) => t.action === "interact" || t.action === "attempt")
-      .filter((t) => !st.combat.active || t.action === "interact")
-      .map((t) =>
-        t.action === "interact"
-          ? { via: "interact", target_id: t.target, option_id: t.option, idea: t.label }
+      .filter((t) => t.action === "interact" || t.action === "attempt" || (t.action === "talk" && t.check))
+      .filter((t) => !st.combat.active || t.action !== "attempt")
+      .map((t) => {
+        const checks = (t.accepts ?? (t.check ? [t.check] : [])).map((x) => checkPreview(c, x.skill, x.difficulty));
+        const roll = checks.length ? { checks, failure_cost: failureCost(t.onFailure) } : {};
+        if (t.action === "talk") return { via: "talk", target_id: t.target, ...(t.approach ? { approach: t.approach } : {}), idea: t.gmHint ?? "この人物との会話の山場", ...roll };
+        return t.action === "interact"
+          ? { via: "interact", target_id: t.target, option_id: t.option, idea: t.label, ...roll }
           : {
               via: "attempt",
               target_id: t.target,
               idea: t.gmHint ?? t.label ?? "この対象への工夫した働きかけ",
               skills: t.accepts?.map((x) => x.skill),
-            },
-      );
+              ...roll,
+            };
+      });
     return { actions, affordances };
   }
 

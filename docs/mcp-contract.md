@@ -32,6 +32,7 @@
 
 - プレイヤーの発言は5種類に見分ける（GM 指針【発言の見分け方】）。**ゲーム内の台詞（`talk`）と行動だけ** `act` に変換し、1回の発言につき最大1回。自分の確認（持ち物・HP など）は `get_character` / `inspect` / `observe`、GM への状況確認は `observe`、メタな質問は `get_rules` などで答え、`act` を呼ばない（`act` はゲーム内の時間を進め、戦闘中は敵も行動するため）。
 - `get_actions` は GM 用の資料。`actions`（動詞）と `affordances`（場面が反応する仕掛け）を返すが、プレイヤーに一覧として見せない。
+- 判定の予告（2026-12-15）: 判定のある `affordances`（`via` が interact / attempt / talk）は `checks`（技能ごとに `difficulty`・`difficulty_label`・`modifier`・`need`＝d20 で必要な目・`success_percent`）と `failure_cost`（失敗の代償を言葉で。空なら代償なし）を持つ。汎用 `attempt` の `difficulty` は `{id, dc, label}`。失敗に代償のある判定では、GM は送る前に数字を伝えて挑むか確かめる（`GM_INSTRUCTIONS`【判定の予告】）。`get_actions` はダイスを振らない。調査（investigate）の判定は予告しない（隠れた手がかりのため）。
 - 仕掛けに当てはまらない発想は `attempt` で送る。サーバーは判定だけ行い、描写は `narrative_license` の範囲で GM が創作してよい。
 - 進展が止まると `gm_nudge` が返る。選択肢としてではなく、描写にさりげなく織り込む。
 - 判定のない自由行動（雑談・ちょっとした所作）は物語のターン予算（`story_turn`）を消費しない。ただし `max_turns × 2` で必ず決着する。

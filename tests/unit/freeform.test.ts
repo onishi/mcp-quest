@@ -26,7 +26,48 @@ describe("free-form play", () => {
     expect(a.gm_note).toContain("一覧を見せない");
     const bypass = a.affordances.find((x: any) => x.via === "attempt" && x.target_id === "sentry_post");
     expect(bypass.skills).toEqual(expect.arrayContaining(["stealth", "deception", "acrobatics", "athletics"]));
-    expect(JSON.stringify(a)).not.toMatch(/difficulty":\s*1[0-9]/); // no DCs leaked
+    // Human decision 2026-12-15: the numbers are shown before a roll, so each skill carries its preview.
+    for (const ch of bypass.checks) {
+      expect(ch).toMatchObject({ skill: expect.any(String), difficulty: expect.any(Number), modifier: expect.any(Number) });
+      expect(ch.success_percent).toBe(Math.max(0, Math.min(20, 21 - ch.difficulty + ch.modifier)) * 5);
+      expect(ch.need).toBe(Math.max(1, ch.difficulty - ch.modifier));
+    }
+    expect(bypass.checks.map((x: any) => x.skill).sort()).toEqual([...bypass.skills].sort());
+    expect(Array.isArray(bypass.failure_cost)).toBe(true);
+    // the generic attempt states each difficulty's number
+    expect(a.actions[0].parameters.difficulty).toContainEqual({ id: "hard", dc: 16, label: "困難" });
+  });
+
+  it("says what failing costs in words, without the clock, and previews conversation checks too", () => {
+    const { kernel, acc, ep, go } = setup();
+    go("move", { to: "mine_entrance" });
+    const a = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
+    const bypass = a.affordances.find((x: any) => x.via === "attempt" && x.target_id === "sentry_post");
+    expect(bypass.failure_cost).toEqual(["状況が悪くなる"]);
+    expect(JSON.stringify(a.affordances)).not.toContain("alarm");
+    const scare = a.affordances.find((x: any) => x.via === "talk" && x.target_id === "sentry_post" && x.approach === "intimidate");
+    expect(scare.checks).toEqual([expect.objectContaining({ skill: "intimidation", difficulty: 11 })]);
+    expect(scare.failure_cost).toEqual(["状況が悪くなる"]);
+    // investigation stays unannounced (hidden clues)
+    expect(a.affordances.some((x: any) => x.via === "investigate")).toBe(false);
+  });
+
+  it("the GM is told to announce the numbers and ask before a costly roll", async () => {
+    const { GM_INSTRUCTIONS } = await import("@mcp-quest/kernel");
+    expect(GM_INSTRUCTIONS).toContain("【判定の予告】");
+    expect(GM_INSTRUCTIONS).toContain("挑むか確かめる");
+  });
+
+  it("the preview matches the roll: same difficulty and modifier, no dice spent by get_actions", () => {
+    const { kernel, acc, ep, go } = setup();
+    go("move", { to: "mine_entrance" });
+    const a = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
+    const again = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
+    expect(again).toEqual(a);
+    const pre = a.affordances.find((x: any) => x.via === "attempt" && x.target_id === "sentry_post").checks.find((x: any) => x.skill === "stealth");
+    const r = go("attempt", { target_id: "sentry_post", skill: "stealth", intent: "見張りの目を盗む" });
+    expect(r.result.checks[0]).toMatchObject({ difficulty: pre.difficulty, modifier: pre.modifier });
+    expect(r.result.checks[0].outcome).toBe(r.result.checks[0].dice >= pre.need ? "success" : "failure");
   });
 
   it("the same obstacle can be overcome with different skills", () => {
