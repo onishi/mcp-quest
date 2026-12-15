@@ -61,6 +61,11 @@ export const facts: FactDef[] = [
   { id: "fact_ruins_door_sealed", text: "丘の上の遺跡の奥の扉は、守人の作法で閉じ直され、夜に光らなくなった。", visibility: "public", group: "ruins_door_fate" },
   { id: "fact_ruins_door_opened", text: "丘の上の遺跡の奥の扉が開かれ、守人の広間と石板のことが村に知られた。", visibility: "public", group: "ruins_door_fate" },
   { id: "fact_ruin_guardians_grave", text: "丘の上の遺跡の前室は「丘の守人」たちの墓所で、壁龕の銀貨は死者の渡し賃だと伝えられている。", visibility: "secret" },
+  // phase 5, 5-2: 由来の謎（百科事典の未解明の項目）。結末と、そのとき知っていた手がかりで答えが決まる。
+  { id: "fact_ruins_origin_lullaby", text: "丘の上の遺跡は『丘の守人』の広間だった。奥の石板には、守人たちが古井戸の封印と遺跡の扉を両端とする『子守唄』で、丘の下に眠る古いものを眠らせてきたと刻まれている。", visibility: "public", group: "ruins_origin" },
+  { id: "fact_ruins_origin_graves", text: "丘の上の遺跡は『丘の守人』たちの墓所だった。壁龕の銀貨は、死者が川を渡るための渡し賃として供えられたものだという。", visibility: "public", group: "ruins_origin" },
+  { id: "fact_well_light_sleep_seal", text: "古井戸の光は、村ができる前から井戸の底に据えられていた『眠りを封ずる石』の光だった。封がほころぶと眠りの魔力が水に溶け、光となって漏れ出す。", visibility: "public", group: "well_light" },
+  { id: "fact_well_light_crest", text: "古井戸の光は、底の古代の封印石から漏れていた。封印石の紋章は、古い銀貨や丘の上の遺跡の扉に刻まれた紋章と同じものだった。", visibility: "public", group: "well_light" },
   { id: "fact_well_seal", text: "広場の古井戸の底には、古代の封印石が眠っている。", visibility: "secret" },
   { id: "fact_well_restored", text: "広場の古井戸の底の古代の封印が修復され、夜の光は消えた。", visibility: "public", group: "well_fate" },
   { id: "fact_well_closed", text: "夜ごと光っていた広場の古井戸は、石で塞がれた。", visibility: "public", group: "well_fate" },

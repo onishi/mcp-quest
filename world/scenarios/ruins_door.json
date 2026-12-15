@@ -1,6 +1,6 @@
 {
   "id": "ruins_door",
-  "version": 1,
+  "version": 2,
   "schemaVersion": 1,
   "title": "丘の上の遺跡の扉",
   "kind": "mixed",
@@ -941,6 +941,37 @@
   ],
   "resolutions": [
     {
+      "id": "r_resealed_graves",
+      "when": {
+        "all": [
+          {
+            "flag": "resealed"
+          },
+          {
+            "clue": "c_grave"
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "子守唄",
+      "epilogue": "その晩から、丘の頂は光らなくなった。ウェンは軒先で丘を見上げ、「祖父も、ほっとしておるじゃろう」と笑った。石板に何が書かれていたかを知る者は、村にはあなたしかいない。ただ、前室が守人たちの墓所だったことだけは、ウェンに話した。翌日には村の誰もが知っていた。",
+      "rewards": {
+        "xp": 55,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_door_sealed"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_origin_graves"
+        }
+      ]
+    },
+    {
       "id": "r_resealed",
       "when": {
         "flag": "resealed"
@@ -957,6 +988,37 @@
         {
           "op": "set_fact",
           "fact": "fact_ruins_door_sealed"
+        }
+      ]
+    },
+    {
+      "id": "r_left_open_tablet",
+      "when": {
+        "all": [
+          {
+            "flag": "left_open"
+          },
+          {
+            "clue": "c_tablet"
+          }
+        ]
+      },
+      "outcome": "success",
+      "title": "開かれた広間",
+      "epilogue": "石板の写しは、ウェンとアランの手で何晩もかけて読み解かれた。丘の下に眠るもの、守人たちの唄。村の子どもたちは、こわごわ丘を見上げるようになった。紋章は今も、夜ごと青く明滅している。石板に刻まれた守人の務めは、ウェンの口から村じゅうに語られた。",
+      "rewards": {
+        "xp": 55,
+        "gold": 20,
+        "items": []
+      },
+      "worldEffects": [
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_door_opened"
+        },
+        {
+          "op": "set_fact",
+          "fact": "fact_ruins_origin_lullaby"
         }
       ]
     },

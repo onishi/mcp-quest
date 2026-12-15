@@ -20,8 +20,22 @@ export const lore: LoreDef[] = [
     id: "lore_riefen_well",
     title: "広場の古井戸",
     region: "riefen",
-    summary: "村の広場の古井戸は、夜になると底がぼんやりと光る。村人は気味悪がって近づかないが、なぜ光るのか、この先どうするのかは分かっていない。",
+    summary: "村の広場の古井戸は、夜になると底がぼんやりと光る。村人は気味悪がって近づかないが、この井戸をこの先どうするのかは決まっていない。",
     answers: ["fact_well_restored", "fact_well_closed", "fact_seal_in_chapel"],
+  },
+  {
+    id: "lore_riefen_well_light",
+    title: "古井戸の光の正体",
+    region: "riefen",
+    summary: "広場の古井戸の底の光は、一定の間隔で脈打つように明滅する。祖父の代には『井戸の底に触れるな』という言い伝えがあったが、光が何なのかを知る者はいない。",
+    answers: ["fact_well_light_sleep_seal", "fact_well_light_crest"],
+  },
+  {
+    id: "lore_riefen_ruins_origin",
+    title: "丘の上の遺跡の由来",
+    region: "riefen",
+    summary: "丘の上の遺跡は村ができるよりずっと古い。誰が、何のために建てたのかは伝わっていない。",
+    answers: ["fact_ruins_origin_lullaby", "fact_ruins_origin_graves"],
   },
   {
     id: "lore_riefen_ruins_door",

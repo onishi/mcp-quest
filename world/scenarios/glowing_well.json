@@ -1,6 +1,6 @@
 {
   "id": "glowing_well",
-  "version": 1,
+  "version": 2,
   "schemaVersion": 1,
   "title": "夜になると光る古井戸",
   "kind": "investigation",
@@ -117,7 +117,9 @@
     { "id": "h_bottom", "text": "眠気がじわじわと強くなる。長居はできない。石をどうするか、決めなければ。", "when": { "node": "well_bottom" }, "until": { "any": [{ "flag": "seal_restored" }, { "flag": "stone_removed" }] } }
   ],
   "resolutions": [
+    {"id": "r_restored_known", "when": {"all": [{"flag": "seal_restored"}, {"clue": "c_seal_words"}]}, "outcome": "success", "title": "結び直された封印", "epilogue": "古井戸の光は消え、眠り続けていた山羊たちは翌朝、何事もなかったように目を覚ました。長老ウェンは封印石の紋章の話を聞くと、丘の上の遺跡の方を長いあいだ見つめていた。教会の記録にあった『眠りを封ずる石』の話は、その日のうちに村じゅうに広まった。", "rewards": {"xp": 60, "gold": 25, "items": []}, "worldEffects": [{"op": "set_fact", "fact": "fact_well_restored"}, {"op": "set_fact", "fact": "fact_well_seal", "visibility": "private"}, {"op": "set_fact", "fact": "fact_well_light_sleep_seal"}]},
     { "id": "r_restored", "when": { "flag": "seal_restored" }, "outcome": "success", "title": "結び直された封印", "epilogue": "古井戸の光は消え、眠り続けていた山羊たちは翌朝、何事もなかったように目を覚ました。長老ウェンは封印石の紋章の話を聞くと、丘の上の遺跡の方を長いあいだ見つめていた。", "rewards": { "xp": 60, "gold": 25, "items": [] }, "worldEffects": [{ "op": "set_fact", "fact": "fact_well_restored" }, { "op": "set_fact", "fact": "fact_well_seal", "visibility": "private" }] },
+    {"id": "r_removed_crest", "when": {"all": [{"flag": "stone_removed"}, {"clue": "c_seal_crest"}]}, "outcome": "success", "title": "教会の封印石", "epilogue": "引き上げられた封印石は光の教会に運ばれ、神官アランが祭壇の脇に安置した。井戸の水は澄み、家畜は目を覚ました。石は今も、夜ごとかすかに瞬いているという。封印石に刻まれた紋章が丘の上の遺跡の扉と同じだという話は、教会を訪れた村人の口から広まっていった。", "rewards": {"xp": 50, "gold": 20, "items": []}, "worldEffects": [{"op": "set_fact", "fact": "fact_seal_in_chapel"}, {"op": "set_fact", "fact": "fact_well_light_crest"}]},
     { "id": "r_removed", "when": { "flag": "stone_removed" }, "outcome": "success", "title": "教会の封印石", "epilogue": "引き上げられた封印石は光の教会に運ばれ、神官アランが祭壇の脇に安置した。井戸の水は澄み、家畜は目を覚ました。石は今も、夜ごとかすかに瞬いているという。", "rewards": { "xp": 50, "gold": 20, "items": [] }, "worldEffects": [{ "op": "set_fact", "fact": "fact_seal_in_chapel" }] },
     { "id": "r_closed", "when": { "flag": "well_closed" }, "outcome": "partial", "title": "塞がれた井戸", "epilogue": "井戸は石で塞がれ、夜の光は見えなくなった。家畜たちもやがて目を覚ました。だが、底に眠るものの正体は誰にも分からないまま、村は古い水源を失った。", "rewards": { "xp": 35, "gold": 15, "items": [] }, "worldEffects": [{ "op": "set_fact", "fact": "fact_well_closed" }] },
     { "id": "r_withdraw", "when": { "flag": "withdrawn" }, "outcome": "withdrawn", "title": "見送られた調査", "epilogue": "あなたは調査を打ち切った。古井戸は今夜も青白く光っている。", "rewards": { "xp": 5, "gold": 0, "items": [] } },
