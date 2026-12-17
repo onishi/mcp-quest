@@ -556,4 +556,4 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - monitor.wagaya.org で staging の到達性が「HTTP 404」。GET `/api/world` は 200 だったが、HEAD は `/`・`/lore`・`/api/world` が 404（ルートが GET のみ一致し、末尾の not found に落ちる。最初の実装からこの挙動）。監視は HEAD で確認していると判断（監視側の設定は 401 で見られず、未確認）。
 - ブランチ `claude/zen-gates-ag0ajv`: `apps/game/src/app.ts` で公開の読み取りルート（`/`・`/lore`・`/api/world`・`/healthz`）の HEAD を GET と同じステータス・ヘッダー、本文なしで返す。テスト 8 件追加（計 227、`npm run ci` 成功）。
 - game ステージングにデプロイ（version `6e3f3131`）。HEAD/GET とも 200、POST `/api/world` は 404 のまま。スモーク 37/37。
-- 未実施: main への取り込みと本番デプロイ（人間の指示待ち）。本番も同じ HEAD 404 の挙動のまま。
+- 人間の指示で main に ff 取り込み（`471ec9a`）、本番デプロイ（version `55830968`。初回は Cloudflare API のレート制限 code 971 で失敗し、約2分待って再実行）。本番の HEAD/GET とも 200（デプロイ直後の数秒は `/`・`/lore` の HEAD が 404 で、反映待ちだった）。スモーク本番 37/37。
