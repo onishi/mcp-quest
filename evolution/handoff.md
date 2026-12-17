@@ -550,3 +550,10 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 
 - main `586a68b` を ff 取り込み・push。game ステージング `ff91d25b`、本番 `52619ab1`。スモーク両環境 37/37。本番トップのルールに予告の一文。
 - MCP クライアントは接続時に `GM_INSTRUCTIONS` を受け取るので、既存の接続はコネクタの再接続（または新しい会話）で新しい指示になる。
+
+## 2026-12-17: ステージングの監視 CRITICAL（HEAD /api/world → 404）
+
+- monitor.wagaya.org で staging の到達性が「HTTP 404」。GET `/api/world` は 200 だったが、HEAD は `/`・`/lore`・`/api/world` が 404（ルートが GET のみ一致し、末尾の not found に落ちる。最初の実装からこの挙動）。監視は HEAD で確認していると判断（監視側の設定は 401 で見られず、未確認）。
+- ブランチ `claude/zen-gates-ag0ajv`: `apps/game/src/app.ts` で公開の読み取りルート（`/`・`/lore`・`/api/world`・`/healthz`）の HEAD を GET と同じステータス・ヘッダー、本文なしで返す。テスト 8 件追加（計 227、`npm run ci` 成功）。
+- game ステージングにデプロイ（version `6e3f3131`）。HEAD/GET とも 200、POST `/api/world` は 404 のまま。スモーク 37/37。
+- 未実施: main への取り込みと本番デプロイ（人間の指示待ち）。本番も同じ HEAD 404 の挙動のまま。
