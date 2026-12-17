@@ -152,9 +152,16 @@ async function publicLorePage(env: Env, url: URL): Promise<Response> {
   );
 }
 
+/** Public read-only pages and the world snapshot. HEAD is answered like GET (monitors probe with HEAD). */
+const PUBLIC_GET_PATHS = new Set(["/", "/lore", "/api/world", "/healthz"]);
+
 export const appHandler = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (request.method === "HEAD" && PUBLIC_GET_PATHS.has(url.pathname)) {
+      const res = await appHandler.fetch(new Request(request.url, { method: "GET", headers: request.headers }), env);
+      return new Response(null, { status: res.status, statusText: res.statusText, headers: res.headers });
+    }
     if (url.pathname === "/authorize") return handleAuthorize(request, env);
     if (url.pathname === CALLBACK_PATH) return handleCallback(request, env);
     if (url.pathname === "/healthz") return json({ ok: true });

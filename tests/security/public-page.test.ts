@@ -79,3 +79,26 @@ describe("public page (phase 3, 3-3)", () => {
     expect(at("テーブルトークRPG</p>")).toBeLessThan(at("一日一話"));
   });
 });
+
+describe("HEAD on public routes (uptime monitors)", () => {
+  for (const path of ["/", "/lore", "/api/world", "/healthz"]) {
+    it(`answers HEAD ${path} like GET, without a body`, async () => {
+      const env = envWith([]);
+      env.WORLD.get = () => ({
+        publicSnapshot: async () => ({ ok: true, result: { world: { id: "w", name: "エルディア", intro: "紹介", day: "2026-12-11" }, stats: {}, events: [] } }),
+        publicLore: async () => ({ ok: true, result: { world: { id: "w", name: "エルディア" }, entries: [] } }),
+      });
+      const get = await appHandler.fetch(new Request(`https://example.test${path}`), env);
+      const head = await appHandler.fetch(new Request(`https://example.test${path}`, { method: "HEAD" }), env);
+      expect(get.status).toBe(200);
+      expect(head.status).toBe(200);
+      expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
+      expect(await head.text()).toBe("");
+    });
+  }
+
+  it("still rejects other methods on the world snapshot", async () => {
+    const res = await appHandler.fetch(new Request("https://example.test/api/world", { method: "POST" }), envWith([]));
+    expect(res.status).toBe(404);
+  });
+});
