@@ -12,6 +12,8 @@ import { ACCOUNT_STYLE, accountPage, handleConsoleAction, privateHeaders } from 
 import { escapeHtml, page } from "./html.js";
 import { IDLE_GAP_MS, MIN_SAMPLE, type PlaySummary, RATING_WARN, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, type Verdict, WITHDRAWN_WARN, playMetrics } from "./play-metrics.js";
 
+const INQUIRY_KIND: Record<string, string> = { place: "場所", origin: "由来", person: "人物", creature: "生き物", other: "その他" };
+
 const CONSOLE_STYLE = `
 main{max-width:1200px}
 table{width:100%;border-collapse:collapse;font-size:.9rem;margin:.5rem 0 1rem}
@@ -250,6 +252,14 @@ const SECTIONS: Section[] = [
           body ? `<details><summary>JSON（${body.length} 字${d.model ? `・${escapeHtml(String(d.model))}・${escapeHtml(String(d.used_tokens ?? "?"))} トークン` : ""}）</summary><pre class="mono">${escapeHtml(body)}</pre></details>` : "",
         ];
       }),
+  },
+  {
+    id: "inquiries",
+    title: "調査の要求",
+    count: (s) => `直近14日、${s.inquiries.length} 件（地図にない場所・由来など。プレイヤー由来の信頼できない入力）`,
+    headers: ["地域", "種類", "対象", "人数", "回数", "最終"],
+    rows: (s) =>
+      s.inquiries.map((q) => [cell(q.region), cell(INQUIRY_KIND[q.kind] ?? q.kind), cell(q.subject), cell(q.players), cell(q.count), cell(q.last_day)]),
   },
   {
     id: "feature-requests",

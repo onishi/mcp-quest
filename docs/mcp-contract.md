@@ -46,6 +46,7 @@
 | `investigate` | `target_id` | 判定が必要な場合あり |
 | `talk` | `target_id`, `approach?`（friendly / persuade / intimidate / deceive）, `topic?` | 仕掛けがなければ `npc_reaction`（口調・態度・話してよい噂）を返し、GM が自由に演じる |
 | `interact` | `target_id`, `option_id` | `affordances` の `via: interact` |
+| `inquire` | `subject`（80字まで）, `kind?`（place/origin/person/creature/other） | 世界にまだ答えのないもの（地図にない場所、知られていない由来など）を調べたい。答えは返らず記録だけ（1アカウント1日3件）。`narrative_license.level` は `unknown`（答え・手がかりを作らない）。判定なし・物語のターン予算を使わない |
 | `use_item` | `item_id`, `target_id?` | 傷薬は回復、松明・ランタンは灯り |
 | `attack` | `target_id` | 戦闘中のみ |
 | `cast` | `spell_id`, `target_id?` | MP 消費。攻撃呪文は戦闘中のみ |

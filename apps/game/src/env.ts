@@ -125,6 +125,8 @@ export interface ConsoleSnapshot {
   events: Row[];
   accounts: Row[];
   feature_requests: Row[];
+  /** phase 5, 5-4: grouped inquiries about what the world has not defined (player text) */
+  inquiries: Array<{ region: string; kind: string; subject: string; count: number; players: number; last_day: string }>;
   daily_runs: Array<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>;
   /** 4-5: stored LLM scenario drafts and their check results, newest first */
   scenario_drafts: Array<Record<string, unknown>>;

@@ -44,7 +44,8 @@ export function play(seed: number, scenarioId: string, cls: string) {
   for (let step = 0; step < 200; step++) {
     const { actions, affordances } = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
     // Avoid withdrawing most of the time so we explore the scenario.
-    const candidates: any[] = actions.filter((a: any) => (a.action_id !== "withdraw" || rnd() < 0.02) && (a.action_id !== "interact" || affordances.some((x: any) => x.via === "interact")));
+    // inquire only records a question (phase 5, 5-4); it never moves the story, so the random player skips it.
+    const candidates: any[] = actions.filter((a: any) => a.action_id !== "inquire" && (a.action_id !== "withdraw" || rnd() < 0.02) && (a.action_id !== "interact" || affordances.some((x: any) => x.via === "interact")));
     const a = pick<any>(candidates, rnd());
     const params: Record<string, string> = {};
     const p: any = a.parameters;

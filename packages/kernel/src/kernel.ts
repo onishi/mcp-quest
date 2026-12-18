@@ -134,7 +134,7 @@ const ComponentSchemas: Record<(typeof COMPONENTS)[number], z.ZodType> = {
   relations: z.record(z.string(), z.number().int().min(-100).max(100)),
 };
 
-const ACTION_IDS = ["attempt", "talk", "move", "investigate", "interact", "use_item", "attack", "cast", "defend", "flee", "withdraw"] as const;
+const ACTION_IDS = ["attempt", "talk", "move", "investigate", "interact", "use_item", "attack", "cast", "defend", "flee", "withdraw", "inquire"] as const;
 type ActionId = (typeof ACTION_IDS)[number];
 const APPROACHES = ["friendly", "persuade", "intimidate", "deceive"] as const;
 const LIGHT_ITEMS = new Set(["torch", "lantern"]);
@@ -216,7 +216,17 @@ const LICENSE = {
       "敵を倒す、出口を開く、冒険を決着させる",
     ],
   },
+  /** phase 5, 5-4: the world has no answer yet; the GM must not make one up */
+  unknown: {
+    level: "unknown",
+    may: ["調べる過程（聞き込み、地図を広げる、古老が首をひねる）を描写する", "「まだ誰も知らない」「記録にない」ことを、その場の人物の反応として描く"],
+    must_not: ["答え・場所・由来・人物の素性を作る、ほのめかす", "新しい手がかり・道・依頼を作る", "世界の事実として語る"],
+  },
 } as const;
+
+/** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
+const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
+const INQUIRIES_PER_DAY = 3;
 
 export class Kernel {
   readonly sql: Sql;
@@ -473,6 +483,33 @@ export class Kernel {
 
   auditLog(limit = 100) {
     return this.sql.all("SELECT * FROM audit_log ORDER BY created_at DESC LIMIT ?", limit);
+  }
+
+  /**
+   * phase 5, 5-4: what players wanted to know that the world has no answer
+   * for, last 14 world days, grouped by region, kind and subject (player text:
+   * untrusted, shown escaped to operators only), most asked first.
+   */
+  inquirySummary(days = 14, limit = 30) {
+    const since = worldDay(new Date(this.now().getTime() - days * 86_400_000));
+    const groups = new Map<string, { region: string; kind: string; subject: string; count: number; accounts: Set<string>; last_day: string }>();
+    for (const r of this.sql.all<{ account_id: string; world_day: string; structured_intent: string }>(
+      "SELECT account_id, world_day, structured_intent FROM feature_requests WHERE world_day >= ? AND structured_intent LIKE '{\"kind\":\"inquiry\"%' ORDER BY world_day",
+      since,
+    )) {
+      const x = JSON.parse(r.structured_intent) as { topic?: string; subject?: string; region?: string };
+      const subject = String(x.subject ?? "").trim();
+      const key = `${x.region}|${x.topic}|${subject.toLowerCase().replace(/\s+/g, "")}`;
+      const g = groups.get(key) ?? { region: String(x.region ?? ""), kind: String(x.topic ?? "other"), subject, count: 0, accounts: new Set<string>(), last_day: r.world_day };
+      g.count++;
+      g.accounts.add(r.account_id);
+      g.last_day = r.world_day;
+      groups.set(key, g);
+    }
+    return [...groups.values()]
+      .map(({ accounts, ...g }) => ({ ...g, players: accounts.size }))
+      .sort((a, b) => b.players - a.players || b.count - a.count || b.last_day.localeCompare(a.last_day))
+      .slice(0, limit);
   }
 
   featureRequests(limit = 100) {
@@ -1347,6 +1384,7 @@ export class Kernel {
          FROM accounts a LEFT JOIN adventure_credits c ON c.account_id = a.account_id ORDER BY a.created_at DESC`,
       ),
       feature_requests: this.featureRequests(30),
+      inquiries: this.inquirySummary(),
       daily_runs: this.sql
         .all<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>(
           "SELECT run_id, world_day, job, status, finished_at, result, error FROM daily_runs ORDER BY world_day DESC, job DESC LIMIT 48",
@@ -2154,6 +2192,12 @@ export class Kernel {
     if (items.length) actions.push({ action_id: "use_item", description: "所持品を使う（対象を指定できる）", parameters: { item_id: items, target_id: "任意" } });
     if (triggers.some((t) => t.action === "interact"))
       actions.push({ action_id: "interact", description: "affordances にある場面固有の行動（target_id と option_id）", parameters: {} });
+    actions.push({
+      action_id: "inquire",
+      description:
+        "世界にまだ定義のないもの（地図にない場所、知られていない由来、名前だけの人物や生き物）を調べようとしたときに使う。答えは返らず、調べたいという声として記録される。場面の対象で調べられるものは investigate / attempt を使う。",
+      parameters: { subject: "調べたい対象（80字まで、例: 北の山脈の向こう）", kind: [...INQUIRY_KINDS] },
+    });
     actions.push({ action_id: "withdraw", description: "冒険から撤退して決着とする（冒険権は戻らない）", parameters: {} });
 
     const affordances = triggers
@@ -2235,7 +2279,7 @@ export class Kernel {
       const today = this.today();
       const n = one<{ n: number }>(
         this.sql,
-        "SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ?",
+        "SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ? AND structured_intent NOT LIKE '{\"kind\":\"inquiry\"%'",
         accountId,
         today,
       )?.n ?? 0;
@@ -2503,6 +2547,43 @@ export class Kernel {
           if (exit) applyEffects(s, st, host, [{ op: "move_to", node: exit.to }], out);
           out.texts.push(`戦闘から逃げ出した${exit ? `（${exit.label}）` : ""}。`);
         } else out.texts.push("逃げ道を塞がれた！");
+        break;
+      }
+      case "inquire": {
+        // phase 5, 5-4: the player wants to know something the world has not defined.
+        // Recorded for the daily cycle; never answered during play (spec §8.2).
+        const subject = String(params.subject ?? params.intent ?? "").trim().slice(0, 80);
+        if (!subject) throw new GameError("INVALID_INPUT", "subject に調べたい対象を書いてください（例: 北の山脈の向こう）。");
+        const kind = (INQUIRY_KINDS as readonly string[]).includes(params.kind ?? "") ? params.kind! : "other";
+        const today = this.today();
+        const n =
+          one<{ n: number }>(
+            this.sql,
+            "SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ? AND structured_intent LIKE '{\"kind\":\"inquiry\"%'",
+            ep.account_id,
+            today,
+          )?.n ?? 0;
+        let recorded = false;
+        if (n < INQUIRIES_PER_DAY) {
+          this.sql.run(
+            "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)",
+            randomId("frq"),
+            ep.account_id,
+            ep.episode_id,
+            today,
+            JSON.stringify({ kind: "inquiry", topic: kind, subject, region: s.region, scenario: s.id, node: st.node }),
+            this.iso(),
+          );
+          recorded = true;
+        }
+        license = LICENSE.unknown;
+        free = true;
+        improvised = {
+          inquiry: { subject, kind, recorded },
+          note: recorded
+            ? "まだ誰も知らない。調べたいという声として記録された。答えは、運営が採用した設定や今後の冒険で明らかになるかもしれない。"
+            : "まだ誰も知らない（今日の記録は上限に達している）。",
+        };
         break;
       }
       case "withdraw": {

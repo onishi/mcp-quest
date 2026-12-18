@@ -13,6 +13,7 @@ const snap: ConsoleSnapshot = {
   events: [],
   accounts: [],
   feature_requests: [],
+  inquiries: [{ region: "riefen", kind: "place", subject: "<b>北の山脈</b>の向こう", count: 3, players: 2, last_day: "2026-12-11" }],
   ensembles: [{ week_from: "2026-12-07", week_to: "2026-12-13", status: "accepted", text: "<script>x</script>" }],
   scenario_drafts: [{ world_day: "2026-12-12", status: "rejected", region: "weide", why: "fewest", title: "<b>x</b>", errors: ["nodes: <script>"], warnings: [], draft: { facts: [], scenario: { hook: "<img>" } } }],
   daily_runs: [
@@ -79,6 +80,14 @@ describe("operator console pages", () => {
     const dash = renderDashboard(snap, viewer, "dev");
     expect(dash).toContain(`href="/console/play"`);
     expect(dash).toContain("完了した冒険");
+  });
+
+  it("the inquiries section groups what players wanted to know, escaped (phase 5, 5-4)", () => {
+    const html = renderSection(snap, viewer, "dev", "inquiries") ?? "";
+    expect(sectionTitle("inquiries")).toBe("調査の要求");
+    expect(html).toContain("&lt;b&gt;北の山脈&lt;/b&gt;の向こう");
+    expect(html).not.toContain("<b>北の山脈</b>");
+    expect(html).toContain("<td>場所</td>");
   });
 
   it("unknown sections are not pages", () => {

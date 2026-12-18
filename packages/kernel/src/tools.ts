@@ -104,7 +104,7 @@ export const TOOLS: ToolDef[] = [
     name: "act",
     title: "行動の実行",
     description:
-      "プレイヤーのゲーム内の台詞か行動1回分をサーバーで判定・確定する（ゲーム内の時間が進み、戦闘中は敵も動く）。持ち物・HP・状況・ルールの確認には使わず、get_character / inspect / observe / get_rules で答える。action_id は attempt（何でも：intent・skill・target_id）/ talk（会話：target_id・approach・topic）/ move / investigate / interact / use_item / attack / cast / defend / flee / withdraw。expected_turn は observe/act が返した現在のturn。判定の失敗も正常な結果であり、振り直してはならない。",
+      "プレイヤーのゲーム内の台詞か行動1回分をサーバーで判定・確定する（ゲーム内の時間が進み、戦闘中は敵も動く）。持ち物・HP・状況・ルールの確認には使わず、get_character / inspect / observe / get_rules で答える。action_id は attempt（何でも：intent・skill・target_id）/ talk（会話：target_id・approach・topic）/ move / investigate / interact / use_item / attack / cast / defend / flee / withdraw / inquire（世界にまだない場所・由来などを調べたい：subject・kind。答えは返らず記録だけ）。expected_turn は observe/act が返した現在のturn。判定の失敗も正常な結果であり、振り直してはならない。",
     input: {
       episode_id: EpisodeId,
       action_id: z.string().min(1).max(64),
@@ -197,6 +197,7 @@ export const GM_INSTRUCTIONS = `あなたはファンタジーTRPG「MCP Quest�
 【自由な行動】
 ・どんな行動の宣言も試みとして受け止め、affordances に近いものがあればそれに、なければ attempt（intent に意図、skill に最も自然な技能）で送る。技能は物語上もっとも自然なものを選び、有利な修正値を狙って選ばない。
 ・判定不要な行動（酒を頼む、景色を眺める等）は skill を省略した attempt で送る。
+・地図にない場所、知られていない由来、名前しか出てこない人物など、世界にまだ答えのないものを調べようとしたら inquire で送る（subject に対象）。narrative_license が unknown なら、誰も知らない・記録にないことを場面の反応として描き、答えや手がかりを作らない。
 ・結果の描写は narrative_license に従う。free のときは場面に自然な細部やその場限りの会話を創作してよいが、手がかり・事実・秘密・報酬・敵の撃破・決着は作らない。npc_reaction があればその人物として演じる。
 【世界の反応】
 ・NPCは自分の身や大切なものを守るために反応する。サーバーに専用の処理があれば、その結果を描く。汎用の attempt なら、許された描写の範囲で、拒絶、退避、制止など、その場で起きうる反応を返す。大胆な提案や型破りな解決策も、同じ基準で扱う。
