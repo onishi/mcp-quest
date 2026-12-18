@@ -587,3 +587,7 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - ブランチ `phase5-inquiries`（**Kernel・MCP の指示の変更のため人間のレビュー対象**）。設計 phase5 §10。`act` の `inquire`、ライセンス `unknown`、`inquirySummary` とコンソール「調査の要求」。DB の変更なし。
 - テスト（`tests/unit/inquiries.test.ts`、コンソールのエスケープ）: 答えず記録だけ・状態を変えない、GM の行動一覧と運営の集計、1日3件と機能提案の枠は別、subject 必須、GM 指示。
 - 未検証: 実際の GM が、地図にないものを調べようとしたときに inquire を選び、答えを作らずに描くか。次: 5-5（要求の多い対象から LLM が Lore と短い冒険を下書き、採用は人間）。
+
+## 2026-12-18: 5-4 のデプロイ
+
+- main `a9849e5` を ff 取り込み・push。game ステージング `0aa3a1fa`、本番 `98df0c67`。スモーク両環境 37/37。evolution は変更なし。
