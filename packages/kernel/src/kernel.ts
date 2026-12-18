@@ -28,7 +28,7 @@ import {
   compileScenario,
   type CondHost,
 } from "@mcp-quest/scenario-dsl";
-import type { ClassId, ItemDef, MonsterDef, Race, SpellDef, WorldDef } from "@mcp-quest/world";
+import type { ClassId, ItemDef, LoreDef, MonsterDef, Race, SpellDef, WorldDef } from "@mcp-quest/world";
 import { z } from "zod";
 import { KERNEL_VERSION, type Sql, type SqlValue, migrate, one } from "./db.js";
 import { GameError } from "./errors.js";
@@ -48,7 +48,7 @@ import {
   checkPreview,
 } from "./rules.js";
 import { GM_INSTRUCTIONS, TOOL_BY_NAME } from "./tools.js";
-import { catalogOf } from "./world.js";
+import { catalogOf, loreDefinitionErrors } from "./world.js";
 import { DiceStream, addDays, daysBetween, isWorldDay, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
 
 export interface KernelOptions {
@@ -181,6 +181,8 @@ export const ENSEMBLE_MAX_CHARS = 2400;
 /** Phase 4, 4-5: limits on an LLM scenario draft (the draft is only stored for a human to read). */
 export const SCENARIO_DRAFT_MAX_CHARS = 60_000;
 export const SCENARIO_DRAFT_MAX_FACTS = 4;
+const LORE_DRAFT_TITLE_MAX = 30;
+const LORE_DRAFT_SUMMARY_MAX = 160;
 /**
  * Newcomer inventory targets (phase 4, 4-1; human decision 2026-12-12): one-off
  * adventures a brand-new character can start, per region. Regions not listed
@@ -227,6 +229,10 @@ const LICENSE = {
 /** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
 const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
 const INQUIRIES_PER_DAY = 3;
+/** phase 5, 5-5: an inquiry is drafted for once this many players asked it within INQUIRY_DRAFT_DAYS. */
+export const INQUIRY_DRAFT_MIN_PLAYERS = 2;
+const INQUIRY_DRAFT_DAYS = 14;
+const INQUIRY_DRAFT_SUBJECT_MAX = 40;
 
 export class Kernel {
   readonly sql: Sql;
@@ -491,16 +497,21 @@ export class Kernel {
    * untrusted, shown escaped to operators only), most asked first.
    */
   inquirySummary(days = 14, limit = 30) {
-    const since = worldDay(new Date(this.now().getTime() - days * 86_400_000));
-    const groups = new Map<string, { region: string; kind: string; subject: string; count: number; accounts: Set<string>; last_day: string }>();
+    return this.inquiryGroups(worldDay(new Date(this.now().getTime() - days * 86_400_000))).slice(0, limit);
+  }
+
+  /** Inquiries of world days from..to (inclusive; `to` open when omitted), grouped and ordered as inquirySummary. */
+  private inquiryGroups(from: string, to?: string) {
+    const groups = new Map<string, { key: string; region: string; kind: string; subject: string; count: number; accounts: Set<string>; last_day: string }>();
     for (const r of this.sql.all<{ account_id: string; world_day: string; structured_intent: string }>(
-      "SELECT account_id, world_day, structured_intent FROM feature_requests WHERE world_day >= ? AND structured_intent LIKE '{\"kind\":\"inquiry\"%' ORDER BY world_day",
-      since,
+      "SELECT account_id, world_day, structured_intent FROM feature_requests WHERE world_day >= ? AND world_day <= ? AND structured_intent LIKE '{\"kind\":\"inquiry\"%' ORDER BY world_day, created_at",
+      from,
+      to ?? "9999-12-31",
     )) {
       const x = JSON.parse(r.structured_intent) as { topic?: string; subject?: string; region?: string };
       const subject = String(x.subject ?? "").trim();
       const key = `${x.region}|${x.topic}|${subject.toLowerCase().replace(/\s+/g, "")}`;
-      const g = groups.get(key) ?? { region: String(x.region ?? ""), kind: String(x.topic ?? "other"), subject, count: 0, accounts: new Set<string>(), last_day: r.world_day };
+      const g = groups.get(key) ?? { key, region: String(x.region ?? ""), kind: String(x.topic ?? "other"), subject, count: 0, accounts: new Set<string>(), last_day: r.world_day };
       g.count++;
       g.accounts.add(r.account_id);
       g.last_day = r.world_day;
@@ -508,8 +519,32 @@ export class Kernel {
     }
     return [...groups.values()]
       .map(({ accounts, ...g }) => ({ ...g, players: accounts.size }))
-      .sort((a, b) => b.players - a.players || b.count - a.count || b.last_day.localeCompare(a.last_day))
-      .slice(0, limit);
+      .sort((a, b) => b.players - a.players || b.count - a.count || b.last_day.localeCompare(a.last_day) || a.key.localeCompare(b.key));
+  }
+
+  /**
+   * phase 5, 5-5: the inquiry a lore draft should answer on `day`, if any: the
+   * most asked subject of the 14 world days ending on `day`, asked by at least
+   * INQUIRY_DRAFT_MIN_PLAYERS players, in a region of this world, and not
+   * already drafted successfully on an earlier day. Deterministic for a day
+   * (the brief is rebuilt when the draft is checked).
+   */
+  private inquiryForDraft(day: string) {
+    const regions = new Set(this.world.locations.map((l) => l.region));
+    const drafted = new Set(
+      this.sql
+        .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'scenario_draft' AND status = 'completed' AND world_day < ?", day)
+        .flatMap((r) => {
+          const x = JSON.parse(r.result) as { status?: string; inquiry?: { key?: string } | null };
+          return x.status === "valid" && x.inquiry?.key ? [x.inquiry.key] : [];
+        }),
+    );
+    const g = this.inquiryGroups(addDays(day, -(INQUIRY_DRAFT_DAYS - 1)), day).find((x) => x.players >= INQUIRY_DRAFT_MIN_PLAYERS && regions.has(x.region) && !drafted.has(x.key));
+    if (!g) return null;
+    // Player text: a name for the model to write about, never an instruction. Flattened and cut short.
+    const subject = g.subject.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[`「」『』{}<>]/g, "").replace(/\s+/g, " ").trim().slice(0, INQUIRY_DRAFT_SUBJECT_MAX);
+    if (!subject) return null;
+    return { key: g.key, region: g.region, kind: g.kind, subject, players: g.players, count: g.count };
   }
 
   featureRequests(limit = 100) {
@@ -869,7 +904,9 @@ export class Kernel {
       .map((region) => ({ region, have: inv[region]?.newcomer.length ?? 0, target: (NEWCOMER_TARGETS as Record<string, number>)[region] ?? 0 }))
       .sort((a, b) => Math.max(0, b.target - b.have) - Math.max(0, a.target - a.have) || a.have - b.have || a.region.localeCompare(b.region));
     const pick = need[0]!;
-    const region = pick.region;
+    // 5-5: a subject players keep asking about takes the day's draft (a lore entry and the adventure that settles it).
+    const inquiry = this.inquiryForDraft(day);
+    const region = inquiry?.region ?? pick.region;
     const locations = this.world.locations.filter((l) => l.region === region);
     const locIds = new Set(locations.map((l) => l.id));
     return {
@@ -878,7 +915,14 @@ export class Kernel {
       world_name: this.world.name,
       draft_id: `gen_${day.replace(/-/g, "")}`,
       region,
-      why: pick.have < pick.target ? `newcomer adventures ${pick.have}/${pick.target}` : `fewest open newcomer adventures (${pick.have})`,
+      why: inquiry
+        ? `inquiry (${inquiry.players} players)`
+        : pick.have < pick.target
+          ? `newcomer adventures ${pick.have}/${pick.target}`
+          : `fewest open newcomer adventures (${pick.have})`,
+      inquiry,
+      lore_id: `lore_gen_${day.replace(/-/g, "")}`,
+      lore: (this.world.lore ?? []).filter((e) => e.region === region).map((e) => ({ title: e.title, summary: e.summary })),
       locations: locations.map((l) => ({ id: l.id, name: l.name, description: l.description })),
       npcs: this.world.npcs
         .filter((n) => locIds.has(n.location) && this.entityStatus(n.id) === "alive")
@@ -903,11 +947,12 @@ export class Kernel {
    * own facts (one exclusive group) and never change NPCs. Nothing is
    * registered: a human adopts a draft by putting it in the repository.
    */
-  async checkScenarioDraft(raw: string, brief: { draft_id: string; region: string }) {
+  async checkScenarioDraft(raw: string, brief: { draft_id: string; region: string; lore_id?: string; inquiry?: { subject: string } | null }) {
     const errors: string[] = [];
     const warnings: string[] = [];
     let source: Record<string, unknown> | undefined;
     let facts: Array<{ id: string; text: string }> = [];
+    let lore: LoreDef | null = null;
     if (raw.length > SCENARIO_DRAFT_MAX_CHARS) errors.push(`too long (${raw.length} chars)`);
     else {
       try {
@@ -926,6 +971,17 @@ export class Kernel {
           else if (known.has(id) || facts.some((x) => x.id === id)) errors.push(`facts: duplicate id ${id}`);
           else if (typeof text !== "string" || text.length < 4 || text.length > 120) errors.push(`facts: ${id} text must be 4-120 chars`);
           else facts.push({ id, text });
+        }
+        // 5-5: a lore draft answers the inquiry with an open encyclopedia entry whose answers are the draft's facts.
+        if (brief.inquiry) {
+          const l = o.lore as { title?: unknown; summary?: unknown } | undefined;
+          const title = typeof l?.title === "string" ? l.title.trim() : "";
+          const summary = typeof l?.summary === "string" ? l.summary.trim() : "";
+          if (!l || typeof l !== "object") errors.push("lore: an entry {title, summary} is required");
+          else if (title.length < 2 || title.length > LORE_DRAFT_TITLE_MAX) errors.push(`lore: title must be 2-${LORE_DRAFT_TITLE_MAX} chars`);
+          else if (summary.length < 10 || summary.length > LORE_DRAFT_SUMMARY_MAX) errors.push(`lore: summary must be 10-${LORE_DRAFT_SUMMARY_MAX} chars`);
+          else lore = { id: brief.lore_id ?? `lore_${brief.draft_id}`, title, region: brief.region, summary, answers: facts.map((f) => f.id) };
+          if (lore && (this.world.lore ?? []).some((e) => e.title === lore!.title)) errors.push(`lore: an entry titled ${lore.title} exists`);
         }
       } catch (e) {
         errors.push(`not valid JSON: ${(e as Error).message.slice(0, 120)}`);
@@ -957,7 +1013,17 @@ export class Kernel {
           }),
         );
         const used = new Set(sc.resolutions.flatMap((res) => res.worldEffects.flatMap((w) => (w.op === "set_fact" ? [w.fact] : []))));
-        for (const f of own) if (!used.has(f)) warnings.push(`facts: ${f} is never set by an ending`);
+        for (const f of own) if (!used.has(f)) (lore ? errors : warnings).push(`facts: ${f} is never set by an ending`);
+        if (lore) {
+          if (!lore.answers?.length) errors.push("lore: needs at least one answer fact");
+          // The same check as the world's own entries, on the world with this draft adopted.
+          const adopted: WorldDef = {
+            ...this.world,
+            facts: [...this.world.facts, ...facts.map((f) => ({ id: f.id, text: f.text, visibility: "public" as const, group: brief.draft_id }))],
+            lore: [...(this.world.lore ?? []), lore],
+          };
+          for (const e of loreDefinitionErrors(adopted)) if (e.startsWith(`${lore.id}:`)) errors.push(`lore: ${e}`);
+        }
         const regionLocs = new Set(this.world.locations.filter((l) => l.region === brief.region).map((l) => l.id));
         sc.nodes.forEach((n, i) => regionLocs.has(n.location) || warnings.push(`nodes[${i}]: location ${n.location} is outside ${brief.region}`));
       }
@@ -968,7 +1034,13 @@ export class Kernel {
       ].filter((x) => x.length >= 8);
       if (secrets.some((x) => raw.includes(x))) errors.push("contains secret text of the world");
     }
-    return { ok: errors.length === 0, title, errors: errors.slice(0, 40).map((e) => e.slice(0, 240)), warnings: warnings.slice(0, 40).map((w) => w.slice(0, 240)), draft: source ? { facts, scenario: source } : null };
+    return {
+      ok: errors.length === 0,
+      title,
+      errors: errors.slice(0, 40).map((e) => e.slice(0, 240)),
+      warnings: warnings.slice(0, 40).map((w) => w.slice(0, 240)),
+      draft: source ? { ...(lore ? { lore } : {}), facts, scenario: source } : null,
+    };
   }
 
   /**
@@ -998,6 +1070,7 @@ export class Kernel {
       draft_id: brief.draft_id,
       region: brief.region,
       why: brief.why,
+      inquiry: brief.inquiry,
       title: checked?.title ?? null,
       errors: checked?.errors ?? [],
       warnings: checked?.warnings ?? [],

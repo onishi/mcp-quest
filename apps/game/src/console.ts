@@ -234,7 +234,7 @@ const SECTIONS: Section[] = [
   {
     id: "drafts",
     title: "シナリオ下書き",
-    count: (s) => `最新 ${s.scenario_drafts.length} 件（LLM、毎朝最大1本。採用は人間が JSON をリポジトリに入れる）`,
+    count: (s) => `最新 ${s.scenario_drafts.length} 件（LLM、毎朝最大1本。調査の要求が2人以上なら百科事典の項目つき。採用は人間が JSON をリポジトリに入れる）`,
     headers: ["世界日", "地域", "検査", "題名", "指摘", "下書き"],
     rows: (s) =>
       s.scenario_drafts.map((d) => {
@@ -243,11 +243,14 @@ const SECTIONS: Section[] = [
         const status = d.status === "valid" ? "検査通過" : d.status === "rejected" ? "不合格" : `なし（${String(d.reason ?? "")}）`;
         const notes = [...errors.map((e) => `✗ ${e}`), ...warnings.map((w) => `⚠ ${w}`)].join("\n");
         const body = d.draft ? JSON.stringify(d.draft, null, 2) : typeof d.raw === "string" ? d.raw : "";
+        // 5-5: a draft that answers an inquiry (player text, escaped) carries a lore entry.
+        const inquiry = d.inquiry as { subject?: string; players?: number } | null | undefined;
+        const lore = (d.draft as { lore?: { title?: string } } | null | undefined)?.lore;
         return [
           cell(d.world_day),
-          cell(`${String(d.region ?? "")}（${String(d.why ?? "")}）`),
+          cell(`${String(d.region ?? "")}（${inquiry ? `調査の要求「${String(inquiry.subject ?? "")}」${String(inquiry.players ?? "?")}人` : String(d.why ?? "")}）`),
           cell(status),
-          cell(d.title ?? ""),
+          cell(lore ? `百科事典「${String(lore.title ?? "")}」／${String(d.title ?? "")}` : (d.title ?? "")),
           notes ? `<pre class="mono">${escapeHtml(notes)}</pre>` : "",
           body ? `<details><summary>JSON（${body.length} 字${d.model ? `・${escapeHtml(String(d.model))}・${escapeHtml(String(d.used_tokens ?? "?"))} トークン` : ""}）</summary><pre class="mono">${escapeHtml(body)}</pre></details>` : "",
         ];

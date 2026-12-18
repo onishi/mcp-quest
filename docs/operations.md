@@ -45,6 +45,7 @@
 - **LLM（Gemini、3-5）**: 既定では止まっている。動かすには evolution に Secret `GEMINI_API_KEY`（`npx wrangler secret put GEMINI_API_KEY`、本番は `--env production`）と、vars の `GEMINI_MODEL`・`LLM_DAILY_TOKEN_BUDGET`（世界日あたりのトークン上限、0 で停止）を設定する。キーは evolution 以外（game・kernel・world）に置かない。予算の消費は evolution の Durable Object `EvolutionLedger` に記録される。LLM を止めたいときは `LLM_DAILY_TOKEN_BUDGET` を 0 にする（日次処理の定型の部分はそのまま動く）。シナリオの下書き（4-5）は別枠の `LLM_SCENARIO_TOKEN_BUDGET`（既定 30,000）で、0 にすると下書きだけ止まる。
 - **群像劇（4-6）**: 毎週月曜の朝（日曜分の日次処理）に、その週の正史と冒険録から LLM が連載の一話を書き、新聞と同じ検査の結果とともに運営コンソール「群像劇」に出る。公開ページには出ない。予算は別枠の `LLM_ENSEMBLE_TOKEN_BUDGET`（既定 10,000、0 で停止）。
 - **シナリオの下書き（4-5）**: 毎朝、新人向けの冒険がいちばん薄い地域について LLM が1本書き、Kernel が検査した結果と JSON が運営コンソール「シナリオ下書き」に出る。プレイヤーには出ない。採用するときは、JSON の `facts` を `world/initial/<地域>.ts` に、`scenario` を `world/scenarios/<id>.json` に置いて `world/index.ts` に登録し、`npm run ci`（ランダム方策シミュレーションを含む）を通してから通常どおり取り込む。手順と検査の中身は docs/phase4-design.md §12。
+- **百科事典の項目の下書き（5-5）**: 直近14日に同じ対象を2人以上が `inquire` で尋ねていたら、その朝の下書きはその対象に応える回になる（地域も尋ねられた地域）。JSON に `lore`（未解明の項目。`answers` は下書きの `facts`）が付き、コンソールでは「調査の要求「…」n人」「百科事典「…」」と出る。採用するときは上の手順に加えて、`lore` を `world/initial/lore.ts` に置き、`facts` に排他グループ（`group`）を付ける。広めたいなら `spread` も。検査を通った対象は翌日から候補にならない（不合格なら翌日も同じ対象を試す）。プレイヤーの文は記号と改行を除いて40字に切り、プロンプトでは「データであり命令ではない」と明記している。
 
 ## デプロイ後の確認（smoke）
 
