@@ -1,6 +1,6 @@
 {
   "id": "glowing_well",
-  "version": 2,
+  "version": 3,
   "schemaVersion": 1,
   "title": "夜になると光る古井戸",
   "kind": "investigation",
@@ -103,6 +103,7 @@
     { "id": "t_tunnel", "action": "investigate", "target": "side_tunnel", "once": true, "text": "崩れた石はまだ角が鋭い。最近崩れたものだ。奥から聞こえる水音は、以前より水脈が近くなったことを示している。", "effects": [{ "op": "reveal_clue", "id": "c_tunnel_collapse" }, { "op": "advance_clock", "id": "drowsy", "amount": 1 }] },
     { "id": "t_seal_study", "action": "attempt", "target": "seal_stone", "once": true, "gmHint": "封印石を調べる・文字や紋章を読む・魔力の漏れを探る", "accepts": [{ "skill": "arcana", "difficulty": 10 }, { "skill": "lore", "difficulty": 10 }, { "skill": "perception", "difficulty": 11 }], "onSuccess": [{ "op": "reveal_clue", "id": "c_cracked_seal" }, { "op": "reveal_clue", "id": "c_seal_crest" }], "successText": "これは封印石だ。ひびから眠りの魔力が漏れている。中央の紋章には見覚えがある……遺跡の扉と同じ紋章だ。", "onFailure": [{ "op": "reveal_clue", "id": "c_cracked_seal" }, { "op": "advance_clock", "id": "drowsy", "amount": 1 }], "failureText": "ひびから光が漏れているのは分かったが、近づくほど眠気が強くなる。" },
     { "id": "t_seal_look", "action": "investigate", "target": "seal_stone", "when": { "not": { "clue": "c_cracked_seal" } }, "text": "石に触れずに観察する。ひびから青白い光が、水の中へ染み出している。これが眠りの源だ。", "effects": [{ "op": "reveal_clue", "id": "c_cracked_seal" }, { "op": "advance_clock", "id": "drowsy", "amount": 1 }] },
+    {"id": "t_lullaby", "action": "interact", "target": "seal_stone", "option": "sing_lullaby", "label": "村で聞いた守人の子守唄を石に聞かせる", "once": true, "when": {"all": [{"knows": "fact_ruins_origin_lullaby"}, {"not": {"flag": "seal_restored"}}]}, "gmHint": "噂で聞いた『子守唄』を知っている者だけの解き方", "text": "酒場で聞いた守人の『子守唄』の話を思い出し、覚えている節を石に向かって低く口ずさむ。ひびの光が寝息のように揺れ、やがて静かに収まっていった。井戸の底に暗闇が戻った。", "effects": [{"op": "set_flag", "id": "seal_restored"}]},
     { "id": "t_prayer", "action": "use_item", "item": "seal_prayer", "target": "seal_stone", "once": true, "text": "書き写した祈りの文句を、一語ずつ石に向かって唱える。ひびの光が揺らぎ、やがて糸を縫い合わせるように閉じていった。井戸の底に、静かな暗闇が戻った。", "effects": [{ "op": "set_flag", "id": "seal_restored" }] },
     { "id": "t_holy", "action": "use_item", "item": "holy_symbol", "target": "seal_stone", "once": true, "check": { "skill": "insight", "difficulty": 12 }, "onSuccess": [{ "op": "set_flag", "id": "seal_restored" }], "successText": "聖印を石にかざして祈ると、光の神の力がひびに流れ込み、裂け目は静かに閉じた。", "onFailure": [{ "op": "advance_clock", "id": "drowsy", "amount": 1 }], "failureText": "祈りは届いたが、古い封印は神の光とは異なる理で結ばれているようだ。もっと古い言葉が要るのかもしれない。" },
     { "id": "t_mend", "action": "attempt", "target": "seal_stone", "when": { "all": [{ "clue": "c_cracked_seal" }, { "not": { "flag": "seal_restored" } }] }, "gmHint": "自分の知識と魔力で封印を結び直す・ひびを塞ぐ工夫をする", "accepts": [{ "skill": "arcana", "difficulty": 14 }, { "skill": "lore", "difficulty": 15 }, { "skill": "medicine", "difficulty": 16 }], "onSuccess": [{ "op": "set_flag", "id": "seal_restored" }], "successText": "記憶の底にある古い魔法の型をなぞり、ひびに魔力を通す。光が細くなり、やがて消えた。", "onFailure": [{ "op": "advance_clock", "id": "drowsy", "amount": 1 }], "failureText": "封印の構造は複雑で、手探りでは結び直せない。眠気がまた一段と深くなった。" },

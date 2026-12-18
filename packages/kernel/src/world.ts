@@ -34,6 +34,17 @@ export function factDefinitionErrors(world: WorldDef): string[] {
     if (!f) errors.push(`${v.owner}: variant for unknown fact ${v.when}`);
     else if (f.visibility !== "public") errors.push(`${v.owner}: variant for secret fact ${v.when}`);
   }
+  const regions = new Set(world.locations.map((l) => l.region));
+  for (const f of world.facts)
+    if (f.spread) {
+      if (f.visibility !== "public") errors.push(`${f.id}: a secret fact cannot spread`);
+      if (f.initial) errors.push(`${f.id}: an initial fact is common knowledge, it does not spread`);
+      if (!f.spread.regions.length) errors.push(`${f.id}: spread needs regions`);
+      for (const r of f.spread.regions)
+        if (!regions.has(r)) errors.push(`${f.id}: spread to unknown region ${r}`);
+        else if (!world.locations.some((l) => l.region === r && l.rumorHub && world.npcs.some((n) => n.location === l.id)))
+          errors.push(`${f.id}: region ${r} has no rumour hub with people`);
+    }
   errors.push(...loreDefinitionErrors(world));
   return errors;
 }

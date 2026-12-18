@@ -510,8 +510,7 @@ export class Kernel {
    */
   publicLore() {
     const regionName = (r: string) => this.world.locations.find((l) => l.id === `loc_${r}`)?.name ?? r;
-    const reported =
-      one<{ d: string | null }>(this.sql, "SELECT MAX(world_day) AS d FROM daily_runs WHERE job = 'report' AND status = 'completed'")?.d ?? "";
+    const reported = this.reportedDay();
     const visible = (id: string, at: string) => this.initialFacts.has(id) || worldDay(new Date(at)) <= reported;
     const entries = (this.world.lore ?? []).map((e) => {
       const base = { id: e.id, title: e.title, region: e.region, region_name: regionName(e.region), summary: e.summary };
@@ -2539,10 +2538,41 @@ export class Kernel {
       resolution = s.resolutions.find((r) => r.id === fb?.resolution);
       reason = "turn_limit";
     }
-    return this.finishAct({ ep, s, st, c, dice, turn, actionId, params, out, check: checks, combatLog, resolution, reason, resumed, license, improvised, npcReaction });
+    // phase 5, 5-3: talking with someone at a tavern or inn passes on one rumour (once per character).
+    const listener = actionId === "talk" || (actionId === "attempt" && params.target_id) ? targets.find((x) => x.id === params.target_id && x.kind === "npc") : undefined;
+    const heard = !resolution && listener ? this.rumorFor(c.character_id, listener.entity) : undefined;
+    return this.finishAct({ ep, s, st, c, dice, turn, actionId, params, out, check: checks, combatLog, resolution, reason, resumed, license, improvised, npcReaction, heard });
   }
 
   /** In-character material for free dialogue. Public data only. */
+  /** The latest world day whose daily report ran ("" before any): canon of that day or earlier is public news. */
+  private reportedDay(): string {
+    return one<{ d: string | null }>(this.sql, "SELECT MAX(world_day) AS d FROM daily_runs WHERE job = 'report' AND status = 'completed'")?.d ?? "";
+  }
+
+  /**
+   * phase 5, 5-3: the rumour an NPC passes on to this character, if the NPC
+   * stands in a rumour hub: the newest spreading canon of the hub's region
+   * (reported, so the morning after) that the character does not know yet.
+   */
+  private rumorFor(characterId: string, npcId: string | undefined): { fact: string; text: string } | undefined {
+    const npc = npcId ? this.world.npcs.find((n) => n.id === npcId) : undefined;
+    const loc = npc ? this.world.locations.find((l) => l.id === npc.location) : undefined;
+    if (!loc?.rumorHub) return undefined;
+    const ids = this.world.facts.filter((f) => f.spread?.regions.includes(loc.region)).map((f) => f.id);
+    if (!ids.length) return undefined;
+    const reported = this.reportedDay();
+    const rows = this.sql.all<{ id: string; text: string; established_at: string }>(
+      `SELECT f.id, f.text, f.established_at FROM facts f WHERE f.status = 'established' AND f.visibility = 'public' AND f.id IN (${ids.map(() => "?").join(", ")})
+         AND NOT EXISTS (SELECT 1 FROM knowledge k WHERE k.character_id = ? AND k.fact_id = f.id)
+       ORDER BY f.established_at DESC, f.rowid DESC`,
+      ...ids,
+      characterId,
+    );
+    const hit = rows.find((r) => worldDay(new Date(r.established_at)) <= reported);
+    return hit ? { fact: hit.id, text: hit.text } : undefined;
+  }
+
   private npcReaction(
     c: CharacterSheet,
     target: { id: string; name: string; entity?: string; description: string },
@@ -2659,6 +2689,7 @@ export class Kernel {
     license?: (typeof LICENSE)[keyof typeof LICENSE];
     improvised?: Json;
     npcReaction?: Json;
+    heard?: { fact: string; text: string };
   }): Json {
     const { ep, s, st, c, turn, out } = a;
     const before = this.loadCharacter(c.character_id);
@@ -2701,6 +2732,7 @@ export class Kernel {
       const clue = s.clues.find((x) => x.id === clueId);
       if (clue?.fact) this.learnFact(c.character_id, clue.fact, eventId);
     }
+    if (a.heard) this.learnFact(c.character_id, a.heard.fact, eventId);
 
     let status: "active" | "completed" = "active";
     let conclusion: Json | undefined;
@@ -2751,6 +2783,14 @@ export class Kernel {
       narrative_license: a.license ?? LICENSE.embellish,
       ...(a.improvised ? { improvised: a.improvised } : {}),
       ...(a.npcReaction ? { npc_reaction: a.npcReaction } : {}),
+      ...(a.heard
+        ? {
+            rumor_heard: {
+              text: a.heard.text,
+              guidance: "話し相手が世間話として伝えた、この地方で広まっている噂（正史）。この人物の言葉で自然に語らせてよい。キャラクターはこれを知識として覚えた。",
+            },
+          }
+        : {}),
       ...(nudge ? { gm_nudge: nudge } : {}),
       revealed_clues: out.revealedClues.map((id) => ({ id, text: s.clues.find((x) => x.id === id)?.text })),
       changes,

@@ -72,6 +72,7 @@ BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 
 ## 百科事典（/lore、フェーズ5）
 
 - 公開ページ。項目は `world/initial/lore.ts`。答えは世界の正史（`answers` のうち最初に確定した公開事実）から、日次報告が済んだ翌朝に表示される。
+- 噂（5-3）: `spread` の印がある正史は、翌朝から酒場・宿・ギルドの NPC が会話で伝え、聞いたキャラクターが覚える。印の追加は世界データの変更。
 - 項目を足す・直すときは世界データの変更として扱う（`loreDefinitionErrors` が CI と起動時に検査する）。秘密の事実や NPC の秘密を概要に書かない。
 
 ## 特別アカウント

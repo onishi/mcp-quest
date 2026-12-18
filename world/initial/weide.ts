@@ -7,8 +7,8 @@ import type { FactDef, LocationDef, NpcDef, RoleDef } from "../types.js";
 export const locations: LocationDef[] = [
   { id: "loc_weide", name: "宿場町ヴァイデ", region: "weide", description: "街道と川が交わる宿場町。柳並木の通りに旅籠と問屋が軒を連ね、駅馬車の鈴が一日中鳴っている。" },
   { id: "loc_weide_ferry", name: "ヴァイデの渡し", region: "weide", description: "町の手前を流れるヴァイデ川の渡し場。太い綱を張った平底の渡し舟が一艘ある。雨のあとは水が茶色く膨れる。" },
-  { id: "loc_weide_guild", name: "冒険者ギルド ヴァイデ支部", region: "weide", description: "石造り二階建ての地方本部。依頼の掲示板は三枚あり、二階には監察官の執務室がある。" },
-  { id: "loc_weide_inn", name: "旅籠「柳の枝亭」", region: "weide", description: "宿場でいちばん古い旅籠。広い土間に長机が並び、旅人の噂が集まる。" },
+  { id: "loc_weide_guild", rumorHub: true, name: "冒険者ギルド ヴァイデ支部", region: "weide", description: "石造り二階建ての地方本部。依頼の掲示板は三枚あり、二階には監察官の執務室がある。" },
+  { id: "loc_weide_inn", rumorHub: true, name: "旅籠「柳の枝亭」", region: "weide", description: "宿場でいちばん古い旅籠。広い土間に長机が並び、旅人の噂が集まる。" },
   { id: "loc_weide_market", name: "問屋通り", region: "weide", description: "荷車と問屋の並ぶ通り。王都と辺境の品が、ここで値を付け替えられる。" },
   { id: "loc_weide_stable", name: "駅馬車の厩", region: "weide", description: "駅馬車と替え馬の厩。御者たちが馬の世話をしながら街道の様子を話している。" },
 ];
@@ -35,11 +35,11 @@ export const facts: FactDef[] = [
   { id: "fact_greta_left_ferry", text: "渡し守グレータは測量の杭を抜いた咎で弁償を命じられ、四十年守った渡しをやめた。橋は問屋通りの近くに架けられる。", visibility: "public", group: "weide_bridge_fate" },
   { id: "fact_weide_flood_all_saved", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客、二頭の馬が、冒険者に助け出された。", visibility: "public", group: "weide_flood_fate" },
   // phase 4, 4-4: the flood night can take the ferry keeper (only while this question is still open)
-  { id: "fact_weide_flood_greta_lost", text: "増水の夜、中洲の人々は助かったが、渡し守グレータは舟とともに流され、行方が分からなくなった。", visibility: "public", group: "weide_flood_fate" },
+  { id: "fact_weide_flood_greta_lost", text: "増水の夜、中洲の人々は助かったが、渡し守グレータは舟とともに流され、行方が分からなくなった。", visibility: "public", group: "weide_flood_fate", spread: { regions: ["weide", "riefen"] } },
   // phase 4, 4-3: the ferry without a keeper (established by the daily consequence job) and who takes it over
   { id: "fact_weide_ferry_vacant", text: "ヴァイデの渡しを守る者がいなくなった。舟は岸につながれたままだ。", visibility: "public" },
-  { id: "fact_weide_ferry_nele", text: "伝令の少女ネーレが、ヴァイデの渡しを継いだ。王都へ行く夢は、橋が架かるまでお預けだという。", visibility: "public", group: "weide_ferry_successor", supersedes: ["fact_weide_ferry_vacant"] },
-  { id: "fact_weide_rope_ferry", text: "ヴァイデ川に綱が張られ、宿場の皆で舟を引く綱渡しになった。費用は問屋組合と旅籠が持つ。", visibility: "public", group: "weide_ferry_successor", supersedes: ["fact_weide_ferry_vacant"] },
+  { id: "fact_weide_ferry_nele", text: "伝令の少女ネーレが、ヴァイデの渡しを継いだ。王都へ行く夢は、橋が架かるまでお預けだという。", visibility: "public", group: "weide_ferry_successor", spread: { regions: ["weide", "riefen"] }, supersedes: ["fact_weide_ferry_vacant"] },
+  { id: "fact_weide_rope_ferry", text: "ヴァイデ川に綱が張られ、宿場の皆で舟を引く綱渡しになった。費用は問屋組合と旅籠が持つ。", visibility: "public", group: "weide_ferry_successor", spread: { regions: ["weide", "riefen"] }, supersedes: ["fact_weide_ferry_vacant"] },
   { id: "fact_weide_flood_coach_lost", text: "増水の夜、ヴァイデ川の中洲に取り残された郵便馬車の御者と客は助け出されたが、馬車と二頭の馬は流された。", visibility: "public", group: "weide_flood_fate" },
 ];
 

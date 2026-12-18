@@ -9,6 +9,8 @@ export interface LocationDef {
   region: string;
   /** what has changed about the place once a public fact is canon (all that apply are shown) */
   variants?: LocationVariant[];
+  /** phase 5, 5-3: people here pass on the region's rumours (tavern, inn) */
+  rumorHub?: boolean;
 }
 
 /** Public text that applies while `when` (a public fact) is world canon. */
@@ -95,6 +97,13 @@ export interface FactDef {
   group?: string;
   /** Facts that stop being current when this one is established (kept as history, status superseded). */
   supersedes?: string[];
+  /**
+   * phase 5, 5-3: public canon that spreads as rumour. From the morning after
+   * it is established (once the daily report ran), the rumour hubs of these
+   * regions (tavern, inn) tell it, and a character who talks with them learns
+   * it (`knows`). Regions beyond the fact's own are the marked cross-region case.
+   */
+  spread?: { regions: string[] };
 }
 
 export interface ClassDef {
