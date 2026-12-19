@@ -107,7 +107,7 @@ export function renderRequest(d: Detail, done?: string): string {
     ? `<p class="muted">この要望は <a href="/console/requests/${encodeURIComponent(d.canonical_id)}" class="mono">${escapeHtml(d.canonical_id)}</a> の重複です。状態はまとめ先に従います。</p>`
     : `<div class="ops">${
         options
-          ? `<form method="post" action="/console/requests/${id}/status" class="card"><h3>状態を進める</h3><label>次の状態<select name="to">${options}</select></label><label>本人へのひとこと（任意、${NOTE_MAX}字まで。提案者に見せる言葉）<input name="public_note" maxlength="${NOTE_MAX}"></label>${reasonField()}<button type="submit">状態を変える</button></form>`
+          ? `<form method="post" action="/console/requests/${id}/status" class="card"><h3>状態を進める</h3><label>次の状態<select name="to">${options}</select></label><label>本人へのひとこと（任意、${NOTE_MAX}字まで。提案者に見せる言葉。まとめた重複の提案者にも見える）<input name="public_note" maxlength="${NOTE_MAX}"></label>${reasonField()}<button type="submit">状態を変える</button></form>`
           : `<p class="muted">この状態からは進められません。</p>`
       }<form method="post" action="/console/requests/${id}/merge" class="card"><h3>重複としてまとめる</h3><label>まとめ先の要望 ID<input name="into" required pattern="[A-Za-z0-9_-]{1,64}"></label>${reasonField()}<button type="submit" class="secondary">まとめる</button></form></div>`;
   const tbl = (head: string[], rows: string[]) =>

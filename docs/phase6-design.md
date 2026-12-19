@@ -83,3 +83,10 @@ spec §18 の v0.6.0: 「機能要求、優先度、発明史、手動実装→�
 - Kernel: `featureRequestQueue`（まとめ先ごとに人数・重複数）、`featureRequestDetail`、`setFeatureRequestStatus`（理由必須、履歴と監査ログ、任意の本人へのひとこと 200 字）、`mergeFeatureRequest`（重複の重複もまとめ先へ付け替え、まとめ先が重複なら拒否、重複は状態を動かせない）。
 - コンソール: 一覧 `/console/feature-requests`、詳細 `/console/requests/:id`（POST `status`・`merge`）。Access の内側、同一オリジン検査、理由 3〜500 字。管理 API（旧 Bearer）からは呼べない。プレイヤーの文はエスケープ。
 - 未検証: 本番の Access 越しの操作（人間のブラウザーが必要）。
+
+## 10. 6-3 の実装
+
+- `get_my_account` に `my_proposals`: 本人の `propose` の新しい10件（対応していない行動は本人が頼んだものではないので含まない）。本人の言葉、種類、状態とプレイヤー向けの説明（`status_text`、例「作る予定に入りました（時期は未定）」）、運営の最新のひとこと（本人の要望とまとめ先の履歴から）。重複としてまとめたものは `merged: true`、状態はまとめ先に従う。運営者・理由・まとめ先の ID と言葉（他人の言葉）は返さない。
+- `resume_game` に `proposal_news`: 公開になってまだ伝えていない本人の提案（言葉とひとこと）。マイグレーション 5 の `feature_requests.told_at` に返した時刻を記録し、二度は返さない。まとめた重複の提案者にもそれぞれ一度ずつ伝わる。見送りなどは押しつけず、`get_my_account` で見られるだけ。
+- GM 指示: 聞かれたら `my_proposals` をゲーム外の知らせとして短く伝える。`proposal_news` は再開の最初に一度だけ伝え、キャラクターがすぐ使えるとは言わない（実装と知識の伝播を分ける、§3）。
+- 未検証: 実際の GM の伝え方。本番ではまだ公開まで進んだ要望がない。

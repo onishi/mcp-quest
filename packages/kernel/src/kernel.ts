@@ -251,6 +251,20 @@ export const FEATURE_FLOW: Record<string, readonly string[]> = {
 };
 const FEATURE_OPEN = ["submitted", "triaged", "planned", "in_progress", "testing", "review", "failed"];
 const FEATURE_NOTE_MAX = 200;
+/** phase 6, 6-3: what the proposer sees of a state (no operator, reason or other players' words). */
+const PROPOSAL_STATUS_TEXT: Record<string, string> = {
+  submitted: "受け付けました。運営がまだ読んでいません",
+  triaged: "運営が読んで整理しました",
+  planned: "作る予定に入りました（時期は未定）",
+  in_progress: "作っています",
+  testing: "試しています",
+  review: "公開前の確認中です",
+  released: "世界に加わりました",
+  deferred: "いまは保留です",
+  rejected: "見送りになりました",
+  failed: "作り直しています",
+};
+const MY_PROPOSALS_MAX = 10;
 
 /** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
 const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
@@ -704,6 +718,64 @@ export class Kernel {
       this.audit(actor, "feature_request.merge", r.id, reason, { into: target.id, moved: moved.map((m) => m.id) });
       return { id: r.id, into: target.id, moved: moved.length };
     });
+  }
+
+  /**
+   * phase 6, 6-3: the player's own proposals (propose only: unsupported actions
+   * were recorded without the player asking) with the state of the request they
+   * count toward (a duplicate follows its canonical request) and the latest note
+   * operators left for proposers. Only the player's own words; never the
+   * operator, the reason, or the canonical request's text.
+   */
+  private myProposals(accountId: string) {
+    const rows = this.sql.all<{ id: string; world_day: string; structured_intent: string; status: string; canonical_id: string | null; created_at: string; updated_at: string | null }>(
+      `SELECT id, world_day, structured_intent, status, canonical_id, created_at, updated_at FROM feature_requests
+       WHERE account_id = ? AND structured_intent LIKE '{"kind":"feature"%' ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+      accountId,
+      MY_PROPOSALS_MAX,
+    );
+    return rows.map((r) => {
+      const root = r.canonical_id ? one<{ status: string }>(this.sql, "SELECT status FROM feature_requests WHERE id = ?", r.canonical_id) : undefined;
+      const status = root?.status ?? r.status;
+      const note = one<{ public_note: string }>(
+        this.sql,
+        "SELECT public_note FROM feature_request_history WHERE request_id IN (?, ?) AND public_note IS NOT NULL ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        r.id,
+        r.canonical_id ?? r.id,
+      );
+      const { kind, text } = this.featureText(r.structured_intent);
+      return {
+        id: r.id,
+        wish: text,
+        kind,
+        world_day: r.world_day,
+        status,
+        status_text: PROPOSAL_STATUS_TEXT[status] ?? status,
+        merged: r.canonical_id ? true : undefined,
+        note: note?.public_note ?? undefined,
+      };
+    });
+  }
+
+  /**
+   * phase 6, 6-3: proposals of this player that were released and not yet
+   * handed to the GM. Marked as told when returned, so the GM hears it once.
+   */
+  private releasedProposalNews(accountId: string) {
+    const fresh = this.myProposals(accountId).filter((p) => p.status === "released");
+    if (fresh.length === 0) return undefined;
+    const untold = new Set(
+      this.sql
+        .all<{ id: string }>(`SELECT id FROM feature_requests WHERE account_id = ? AND told_at IS NULL AND id IN (${fresh.map(() => "?").join(", ")})`, accountId, ...fresh.map((p) => p.id))
+        .map((r) => r.id),
+    );
+    const news = fresh.filter((p) => untold.has(p.id));
+    if (news.length === 0) return undefined;
+    const now = this.iso();
+    this.sql.transaction(() => {
+      for (const p of news) this.sql.run("UPDATE feature_requests SET told_at = ? WHERE id = ? AND told_at IS NULL", now, p.id);
+    });
+    return news.map((p) => ({ wish: p.wish, note: p.note }));
   }
 
   /** Events waiting for public projection (consumed by chronicle in later phases). */
@@ -1864,6 +1936,7 @@ export class Kernel {
       },
       restrictions: this.activeRestrictions(accountId),
       play_budget: this.playBudget(accountId),
+      my_proposals: this.myProposals(accountId),
     };
   }
 
@@ -3439,6 +3512,7 @@ export class Kernel {
       play_budget: this.playBudget(accountId),
       world_intro: completedCount === 0 ? this.world.intro : undefined,
       world_news: this.worldNews(),
+      proposal_news: this.releasedProposalNews(accountId),
       gm_guidance: GM_INSTRUCTIONS,
       next_step: active
         ? "active_episode の場面から再開する。行動の前に get_actions を確認する。"

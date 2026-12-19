@@ -130,6 +130,10 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS feature_request_history_by_request ON feature_request_history (request_id, created_at);
   UPDATE feature_requests SET status = 'submitted' WHERE status = 'queued' AND (structured_intent LIKE '{"action_id"%' OR structured_intent LIKE '{"kind":"feature"%')
   `,
+  // 5: telling the proposer (phase 6, 6-3). When the GM was handed the news that this request was released.
+  `
+  ALTER TABLE feature_requests ADD COLUMN told_at TEXT
+  `,
 ];
 
 export function migrate(sql: Sql): void {
