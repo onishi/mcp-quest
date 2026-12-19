@@ -134,7 +134,7 @@ const ComponentSchemas: Record<(typeof COMPONENTS)[number], z.ZodType> = {
   relations: z.record(z.string(), z.number().int().min(-100).max(100)),
 };
 
-const ACTION_IDS = ["attempt", "talk", "move", "investigate", "interact", "use_item", "attack", "cast", "defend", "flee", "withdraw", "inquire"] as const;
+const ACTION_IDS = ["attempt", "talk", "move", "investigate", "interact", "use_item", "attack", "cast", "defend", "flee", "withdraw", "inquire", "propose"] as const;
 type ActionId = (typeof ACTION_IDS)[number];
 const APPROACHES = ["friendly", "persuade", "intimidate", "deceive"] as const;
 const LIGHT_ITEMS = new Set(["torch", "lantern"]);
@@ -224,7 +224,18 @@ const LICENSE = {
     may: ["調べる過程（聞き込み、地図を広げる、古老が首をひねる）を描写する", "「まだ誰も知らない」「記録にない」ことを、その場の人物の反応として描く"],
     must_not: ["答え・場所・由来・人物の素性を作る、ほのめかす", "新しい手がかり・道・依頼を作る", "世界の事実として語る"],
   },
+  /** phase 6, 6-1: a wish for a mechanic the game does not have; recorded, never granted in play */
+  research: {
+    level: "research",
+    may: ["本人の発想を受け止め、研究が始まった・ギルドや学者に書き留めたなど、場面の区切りとして描く", "いまある行動でその場で試せることを、次の行動として促す"],
+    must_not: ["その仕組みが使えるようになった、実装された、と語る", "能力・仲間・道具・報酬・関係の変化を与える", "採用されることや、その時期を約束する"],
+  },
 } as const;
+
+/** phase 6, 6-1: what a proposal is about (recorded for the operators; implemented, if ever, by people). */
+const PROPOSAL_KINDS = ["companion", "crafting", "magic", "skill", "society", "other"] as const;
+/** Feature-type requests (unsupported actions and proposals) share one per account per day; inquiries and replans do not count. */
+const FEATURE_REQUEST_SQL = `(structured_intent LIKE '{"action_id"%' OR structured_intent LIKE '{"kind":"feature"%')`;
 
 /** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
 const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
@@ -2271,6 +2282,12 @@ export class Kernel {
         "世界にまだ定義のないもの（地図にない場所、知られていない由来、名前だけの人物や生き物）を調べようとしたときに使う。答えは返らず、調べたいという声として記録される。場面の対象で調べられるものは investigate / attempt を使う。",
       parameters: { subject: "調べたい対象（80字まで、例: 北の山脈の向こう）", kind: [...INQUIRY_KINDS] },
     });
+    actions.push({
+      action_id: "propose",
+      description:
+        "いまの行動では表せない、続く仕組み（生き物を仲間にして連れ歩く、道具を作る、新しい呪文を編み出す等）をプレイヤー本人が望んだときに使う。まず attempt でその場で試せる範囲を遊ばせ、それでも本人が望むときだけ。機能の提案として運営に記録され、プレイ中には何も得られない。",
+      parameters: { wish: "本人の言葉での望み（200字まで、例: 森のスライムを飼いならして連れて歩きたい）", kind: [...PROPOSAL_KINDS] },
+    });
     actions.push({ action_id: "withdraw", description: "冒険から撤退して決着とする（冒険権は戻らない）", parameters: {} });
 
     const affordances = triggers
@@ -2352,7 +2369,7 @@ export class Kernel {
       const today = this.today();
       const n = one<{ n: number }>(
         this.sql,
-        "SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ? AND structured_intent NOT LIKE '{\"kind\":\"inquiry\"%'",
+        `SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ? AND ${FEATURE_REQUEST_SQL}`,
         accountId,
         today,
       )?.n ?? 0;
@@ -2656,6 +2673,37 @@ export class Kernel {
           note: recorded
             ? "まだ誰も知らない。調べたいという声として記録された。答えは、運営が採用した設定や今後の冒険で明らかになるかもしれない。"
             : "まだ誰も知らない（今日の記録は上限に達している）。",
+        };
+        break;
+      }
+      case "propose": {
+        // phase 6, 6-1: a wish for a lasting mechanic the game does not have (spec §10.3).
+        // Recorded for the operators in the player's own words; nothing is granted in play.
+        const wish = String(params.wish ?? params.intent ?? "").trim().slice(0, 200);
+        if (!wish) throw new GameError("INVALID_INPUT", "wish にプレイヤーの望みを本人の言葉で書いてください（例: 森のスライムを飼いならして連れて歩きたい）。");
+        const kind = (PROPOSAL_KINDS as readonly string[]).includes(params.kind ?? "") ? params.kind! : "other";
+        const today = this.today();
+        const n = one<{ n: number }>(this.sql, `SELECT COUNT(*) AS n FROM feature_requests WHERE account_id = ? AND world_day = ? AND ${FEATURE_REQUEST_SQL}`, ep.account_id, today)?.n ?? 0;
+        let id: string | null = null;
+        if (n < 1) {
+          id = randomId("frq");
+          this.sql.run(
+            "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)",
+            id,
+            ep.account_id,
+            ep.episode_id,
+            today,
+            JSON.stringify({ kind: "feature", topic: kind, wish, region: s.region, scenario: s.id, node: st.node }),
+            this.iso(),
+          );
+        }
+        license = LICENSE.research;
+        free = true;
+        improvised = {
+          proposal: { wish, kind, recorded: id !== null, ...(id ? { id } : {}) },
+          note: id
+            ? "機能の提案として運営に記録された。採用されるとは限らず、採用されても実装には時間がかかる。いまは使えない。"
+            : "機能の提案は1日1件まで（今日の分は記録済み）。いまは使えない。",
         };
         break;
       }
