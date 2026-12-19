@@ -1,6 +1,6 @@
 # フェーズ6（v0.6.0 プレイ発の開発）設計案
 
-状態: **合意**（2026-12-19 案、同日 §6 を推奨どおり合意）。6-1 実装済み（§8）。
+状態: **合意**（2026-12-19 案、同日 §6 を推奨どおり合意）。6-1・6-2 実装済み（§8・§9）。
 
 ## 0. 目的と判定
 
@@ -75,3 +75,11 @@ spec §18 の v0.6.0: 「機能要求、優先度、発明史、手動実装→�
 - GM 指示: 続く仕組みを望まれたら、まず attempt でその場で試せる範囲を遊ばせ、それでも本人が望むときだけ propose。GM の判断で勝手に送らない。
 - 運営は当面コンソール「機能要望」の欄で読む（整理と状態は 6-2）。
 - 未検証: 実際の GM が「試してから、本人が望むときだけ」を守るか。
+
+## 9. 6-2 の実装
+
+- マイグレーション 4: `feature_requests` に `canonical_id`（重複のまとめ先）と `updated_at`、履歴の表 `feature_request_history`（変更前後の状態、まとめ先、操作者、理由、本人へのひとこと）。既存の機能要望（対応していない行動・propose）の `queued` を `submitted` にする。調査の要求と再構成は `queued` のまま（この仕組みの対象外）。新しい機能要望は `submitted` で記録。
+- 状態の遷移（Kernel の `FEATURE_FLOW`）: submitted → triaged → planned → in_progress → testing → review → released。submitted/triaged/planned/deferred → rejected、submitted/triaged/planned/in_progress → deferred、in_progress/testing → failed、failed → in_progress、deferred → triaged、testing/review → in_progress、review → rejected。released と rejected は終わり。
+- Kernel: `featureRequestQueue`（まとめ先ごとに人数・重複数）、`featureRequestDetail`、`setFeatureRequestStatus`（理由必須、履歴と監査ログ、任意の本人へのひとこと 200 字）、`mergeFeatureRequest`（重複の重複もまとめ先へ付け替え、まとめ先が重複なら拒否、重複は状態を動かせない）。
+- コンソール: 一覧 `/console/feature-requests`、詳細 `/console/requests/:id`（POST `status`・`merge`）。Access の内側、同一オリジン検査、理由 3〜500 字。管理 API（旧 Bearer）からは呼べない。プレイヤーの文はエスケープ。
+- 未検証: 本番の Access 越しの操作（人間のブラウザーが必要）。

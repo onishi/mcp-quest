@@ -236,6 +236,21 @@ const LICENSE = {
 const PROPOSAL_KINDS = ["companion", "crafting", "magic", "skill", "society", "other"] as const;
 /** Feature-type requests (unsupported actions and proposals) share one per account per day; inquiries and replans do not count. */
 const FEATURE_REQUEST_SQL = `(structured_intent LIKE '{"action_id"%' OR structured_intent LIKE '{"kind":"feature"%')`;
+/** phase 6, 6-2: the states of a feature request (spec §10.3) and the moves operators may make. */
+export const FEATURE_FLOW: Record<string, readonly string[]> = {
+  submitted: ["triaged", "deferred", "rejected"],
+  triaged: ["planned", "deferred", "rejected"],
+  planned: ["in_progress", "deferred", "rejected"],
+  in_progress: ["testing", "failed", "deferred"],
+  testing: ["review", "in_progress", "failed"],
+  review: ["released", "in_progress", "rejected"],
+  failed: ["in_progress", "rejected"],
+  deferred: ["triaged", "rejected"],
+  released: [],
+  rejected: [],
+};
+const FEATURE_OPEN = ["submitted", "triaged", "planned", "in_progress", "testing", "review", "failed"];
+const FEATURE_NOTE_MAX = 200;
 
 /** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
 const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
@@ -560,6 +575,135 @@ export class Kernel {
 
   featureRequests(limit = 100) {
     return this.sql.all("SELECT * FROM feature_requests ORDER BY created_at DESC LIMIT ?", limit);
+  }
+
+  /** What a feature-type request asks for, in one line (player text: untrusted, escaped by the console). */
+  private featureText(structuredIntent: string): { kind: string; text: string; region: string | null } {
+    const x = JSON.parse(structuredIntent) as { kind?: string; topic?: string; wish?: string; region?: string; action_id?: string; parameters?: Record<string, string> };
+    if (x.kind === "feature") return { kind: String(x.topic ?? "other"), text: String(x.wish ?? ""), region: x.region ?? null };
+    const params = Object.entries(x.parameters ?? {}).map(([k, v]) => `${k}=${v}`).join(" ");
+    return { kind: "unsupported_action", text: `${x.action_id ?? "?"}${params ? ` ${params}` : ""}`.slice(0, 240), region: null };
+  }
+
+  /**
+   * phase 6, 6-2: the operators' queue of feature-type requests (unsupported
+   * actions and proposals). Duplicates are folded into their canonical
+   * request, which shows how many requests and players it stands for. Open
+   * requests first, most players first.
+   */
+  featureRequestQueue(limit = 50) {
+    const rows = this.sql.all<{ id: string; account_id: string; world_day: string; structured_intent: string; status: string; canonical_id: string | null; created_at: string; updated_at: string | null }>(
+      `SELECT id, account_id, world_day, structured_intent, status, canonical_id, created_at, updated_at FROM feature_requests WHERE ${FEATURE_REQUEST_SQL} ORDER BY created_at`,
+    );
+    const byRoot = new Map<string, { accounts: Set<string>; merged: number }>();
+    for (const r of rows) {
+      const root = r.canonical_id ?? r.id;
+      const g = byRoot.get(root) ?? { accounts: new Set<string>(), merged: 0 };
+      g.accounts.add(r.account_id);
+      if (r.canonical_id) g.merged++;
+      byRoot.set(root, g);
+    }
+    return rows
+      .filter((r) => !r.canonical_id)
+      .map((r) => ({
+        id: r.id,
+        status: r.status,
+        ...this.featureText(r.structured_intent),
+        world_day: r.world_day,
+        updated_at: r.updated_at ?? r.created_at,
+        players: byRoot.get(r.id)?.accounts.size ?? 1,
+        merged: byRoot.get(r.id)?.merged ?? 0,
+      }))
+      .sort((a, b) => Number(FEATURE_OPEN.includes(b.status)) - Number(FEATURE_OPEN.includes(a.status)) || b.players - a.players || b.updated_at.localeCompare(a.updated_at))
+      .slice(0, limit);
+  }
+
+  /** phase 6, 6-2: one feature request for the operator page: its text, duplicates, history and the moves allowed now. */
+  featureRequestDetail(id: string) {
+    const r = this.featureRow(id);
+    const root = r.canonical_id ? this.featureRow(r.canonical_id) : r;
+    const duplicates = this.sql
+      .all<{ id: string; world_day: string; structured_intent: string }>("SELECT id, world_day, structured_intent FROM feature_requests WHERE canonical_id = ? ORDER BY created_at", r.id)
+      .map((d) => ({ id: d.id, world_day: d.world_day, ...this.featureText(d.structured_intent) }));
+    return {
+      id: r.id,
+      status: r.status,
+      effective_status: root.status,
+      canonical_id: r.canonical_id,
+      ...this.featureText(r.structured_intent),
+      world_day: r.world_day,
+      created_at: r.created_at,
+      duplicates,
+      history: this.sql.all("SELECT from_status, to_status, canonical_id, actor, reason, public_note, created_at FROM feature_request_history WHERE request_id = ? ORDER BY created_at, rowid", r.id),
+      next: r.canonical_id ? [] : [...(FEATURE_FLOW[r.status] ?? [])],
+    };
+  }
+
+  private featureRow(id: string) {
+    const r = one<{ id: string; account_id: string; world_day: string; structured_intent: string; status: string; canonical_id: string | null; created_at: string }>(
+      this.sql,
+      `SELECT id, account_id, world_day, structured_intent, status, canonical_id, created_at FROM feature_requests WHERE id = ? AND ${FEATURE_REQUEST_SQL}`,
+      String(id),
+    );
+    if (!r) throw new GameError("NOT_FOUND", "機能要望が見つかりません。");
+    return r;
+  }
+
+  /**
+   * phase 6, 6-2: an operator moves a request to its next state (FEATURE_FLOW),
+   * with a reason (audit log) and optionally a short note the proposer may
+   * read later (6-3). A duplicate follows its canonical request and is not moved.
+   */
+  setFeatureRequestStatus(actor: string, id: string, to: string, reason: string, publicNote?: string) {
+    return this.sql.transaction(() => {
+      if (String(reason ?? "").trim().length < 3) throw new GameError("INVALID_INPUT", "理由が必要です。");
+      const r = this.featureRow(id);
+      if (r.canonical_id) throw new GameError("INVALID_INPUT", `重複としてまとめた要望です。まとめ先（${r.canonical_id}）の状態を変えてください。`);
+      if (!(FEATURE_FLOW[r.status] ?? []).includes(to)) throw new GameError("INVALID_INPUT", `${r.status} から ${to} には進められません。`);
+      const note = typeof publicNote === "string" && publicNote.trim() ? publicNote.trim().slice(0, FEATURE_NOTE_MAX) : null;
+      const now = this.iso();
+      this.sql.run("UPDATE feature_requests SET status = ?, updated_at = ? WHERE id = ?", to, now, r.id);
+      this.sql.run(
+        "INSERT INTO feature_request_history (id, request_id, from_status, to_status, canonical_id, actor, reason, public_note, created_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?)",
+        randomId("frh"),
+        r.id,
+        r.status,
+        to,
+        actor,
+        reason,
+        note,
+        now,
+      );
+      this.audit(actor, "feature_request.status", r.id, reason, { from: r.status, to, public_note: note });
+      return { id: r.id, from: r.status, to };
+    });
+  }
+
+  /** phase 6, 6-2: fold a duplicate (and its own duplicates) into a canonical request; audited, kept in history. */
+  mergeFeatureRequest(actor: string, id: string, into: string, reason: string) {
+    return this.sql.transaction(() => {
+      if (String(reason ?? "").trim().length < 3) throw new GameError("INVALID_INPUT", "理由が必要です。");
+      const r = this.featureRow(id);
+      const target = this.featureRow(into);
+      if (r.id === target.id) throw new GameError("INVALID_INPUT", "同じ要望にはまとめられません。");
+      if (r.canonical_id) throw new GameError("INVALID_INPUT", `すでに ${r.canonical_id} にまとめてあります。`);
+      if (target.canonical_id) throw new GameError("INVALID_INPUT", `まとめ先も重複です。${target.canonical_id} にまとめてください。`);
+      const now = this.iso();
+      const moved = this.sql.all<{ id: string }>("SELECT id FROM feature_requests WHERE id = ? OR canonical_id = ?", r.id, r.id);
+      this.sql.run("UPDATE feature_requests SET canonical_id = ?, updated_at = ? WHERE id = ? OR canonical_id = ?", target.id, now, r.id, r.id);
+      for (const m of moved)
+        this.sql.run(
+          "INSERT INTO feature_request_history (id, request_id, from_status, to_status, canonical_id, actor, reason, public_note, created_at) VALUES (?, ?, NULL, 'merged', ?, ?, ?, NULL, ?)",
+          randomId("frh"),
+          m.id,
+          target.id,
+          actor,
+          reason,
+          now,
+        );
+      this.audit(actor, "feature_request.merge", r.id, reason, { into: target.id, moved: moved.map((m) => m.id) });
+      return { id: r.id, into: target.id, moved: moved.length };
+    });
   }
 
   /** Events waiting for public projection (consumed by chronicle in later phases). */
@@ -1430,7 +1574,7 @@ export class Kernel {
         episodes_in_progress: count("SELECT COUNT(*) AS n FROM episodes WHERE status IN ('active', 'paused')"),
         episodes_completed: count("SELECT COUNT(*) AS n FROM episodes WHERE status = 'completed'"),
         episodes_today: count("SELECT COUNT(*) AS n FROM world_events WHERE type = 'episode.started' AND world_day = ?", this.today()),
-        queued_feature_requests: count("SELECT COUNT(*) AS n FROM feature_requests WHERE status = 'queued'"),
+        queued_feature_requests: count(`SELECT COUNT(*) AS n FROM feature_requests WHERE status = 'submitted' AND canonical_id IS NULL AND ${FEATURE_REQUEST_SQL}`),
       },
       scenarios: this.sql.all<{ id: string; version: number; status: string; registered_at: string; episodes: number; completed: number }>(
         `SELECT s.id, s.version, s.status, s.registered_at,
@@ -1467,7 +1611,7 @@ export class Kernel {
         `SELECT a.account_id, a.display_name, a.role, a.status, a.trust_level, a.created_at, c.balance AS credits
          FROM accounts a LEFT JOIN adventure_credits c ON c.account_id = a.account_id ORDER BY a.created_at DESC`,
       ),
-      feature_requests: this.featureRequests(30),
+      feature_requests: this.featureRequestQueue(),
       inquiries: this.inquirySummary(),
       daily_runs: this.sql
         .all<{ run_id: string; world_day: string; job: string; status: string; finished_at: string | null; result: string | null; error: string | null }>(
@@ -2376,7 +2520,7 @@ export class Kernel {
       if (n >= 1) return { recorded: false, reason: "機能提案は1日1件までです（本日分は記録済み）。" };
       const id = randomId("frq");
       this.sql.run(
-        "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)",
+        "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'submitted', ?)",
         id,
         accountId,
         input.episode_id,
@@ -2688,7 +2832,7 @@ export class Kernel {
         if (n < 1) {
           id = randomId("frq");
           this.sql.run(
-            "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'queued', ?)",
+            "INSERT INTO feature_requests (id, account_id, episode_id, world_day, structured_intent, status, created_at) VALUES (?, ?, ?, ?, ?, 'submitted', ?)",
             id,
             ep.account_id,
             ep.episode_id,

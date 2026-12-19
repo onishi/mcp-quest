@@ -34,7 +34,7 @@ describe("proposals (phase 6, 6-1)", () => {
     expect(kernel.call(p.acc, "get_character", { character_id: p.chr })).toEqual(before.sheet);
     expect((kernel.call(p.acc, "observe", { episode_id: p.ep }) as any).progress.story_turn).toBe(obs.progress.story_turn);
     const row = kernel.sql.all<any>("SELECT structured_intent, status FROM feature_requests")[0];
-    expect(row.status).toBe("queued");
+    expect(row.status).toBe("submitted");
     expect(JSON.parse(row.structured_intent)).toMatchObject({ kind: "feature", topic: "companion", wish: WISH, region: "riefen", scenario: "glowing_well" });
   });
 

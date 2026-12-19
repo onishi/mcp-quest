@@ -9,6 +9,7 @@
 import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
 import { ACCOUNT_STYLE, accountPage, handleConsoleAction, privateHeaders } from "./console-ops.js";
+import { FEATURE_KIND, FEATURE_STATUS, handleRequestAction, requestPage } from "./console-requests.js";
 import { escapeHtml, page } from "./html.js";
 import { IDLE_GAP_MS, MIN_SAMPLE, type PlaySummary, RATING_WARN, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, type Verdict, WITHDRAWN_WARN, playMetrics } from "./play-metrics.js";
 
@@ -40,7 +41,7 @@ const STAT_LABELS: Record<string, string> = {
   episodes_in_progress: "進行中の冒険",
   episodes_completed: "完了した冒険",
   episodes_today: "今日始まった冒険",
-  queued_feature_requests: "未処理の機能要望",
+  queued_feature_requests: "未整理の機能要望",
 };
 
 const cell = (v: unknown) => (v === null || v === undefined || v === "" ? `<span class="muted">—</span>` : escapeHtml(String(v)));
@@ -267,9 +268,18 @@ const SECTIONS: Section[] = [
   {
     id: "feature-requests",
     title: "機能要望",
-    count: (s) => `最新 ${s.feature_requests.length} 件、プレイヤー由来の信頼できない入力`,
-    headers: ["日時", "世界日", "状態", "内容"],
-    rows: (s) => s.feature_requests.map((r) => [time(r.created_at), cell(r.world_day), badge(r.status), `<span class="mono">${cell(r.structured_intent)}</span>`]),
+    count: (s) => `${s.feature_requests.length} 件（propose と対応していない行動。重複はまとめ先に数える。プレイヤー由来の信頼できない入力）`,
+    headers: ["要望", "状態", "種類", "内容", "人数", "重複", "最終"],
+    rows: (s) =>
+      s.feature_requests.map((r) => [
+        `<a class="mono" href="/console/requests/${encodeURIComponent(String(r.id))}">${cell(r.id)}</a>`,
+        cell(FEATURE_STATUS[String(r.status)] ?? r.status),
+        cell(FEATURE_KIND[String(r.kind)] ?? r.kind),
+        cell(r.text),
+        cell(r.players),
+        cell(r.merged),
+        time(r.updated_at),
+      ]),
   },
   {
     id: "audit",
@@ -357,7 +367,12 @@ function navOnly(): string {
 export async function handleConsole(request: Request, env: Env, identity: AccessIdentity, pathname = "/console"): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "POST" && pathname.startsWith("/console/accounts/")) return handleConsoleAction(request, env, identity, pathname);
+  if (request.method === "POST" && pathname.startsWith("/console/requests/")) return handleRequestAction(request, env, identity, pathname);
   if (request.method !== "GET") return new Response("method not allowed", { status: 405 });
+  if (/^\/console\/requests\/[^/]+\/?$/.test(pathname))
+    return requestPage(env, pathname, url, (title, body) =>
+      privateHeaders(page(title, `<style>${CONSOLE_STYLE}${ACCOUNT_STYLE}</style>${navOnly()}${body}<p class="muted">閲覧者 ${cell(identity.email ?? identity.sub)}・時刻は UTC</p>`)),
+    );
   if (/^\/console\/accounts\/[^/]+\/?$/.test(pathname))
     return accountPage(env, pathname, url, (title, body) =>
       privateHeaders(page(title, `<style>${CONSOLE_STYLE}${ACCOUNT_STYLE}</style>${navOnly()}${body}<p class="muted">閲覧者 ${cell(identity.email ?? identity.sub)}・時刻は UTC</p>`)),

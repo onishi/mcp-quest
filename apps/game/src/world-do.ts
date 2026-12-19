@@ -108,6 +108,13 @@ export class WorldDO extends DurableObject<Env> {
           return k.auditLog();
         case "featureRequests":
           return k.featureRequests();
+        // phase 6, 6-2 (console, after Access)
+        case "featureRequestDetail":
+          return k.featureRequestDetail(String(args.requestId));
+        case "featureStatus":
+          return k.setFeatureRequestStatus(actor, String(args.requestId), String(args.to ?? ""), String(args.reason ?? ""), args.publicNote as string | undefined);
+        case "featureMerge":
+          return k.mergeFeatureRequest(actor, String(args.requestId), String(args.into ?? ""), String(args.reason ?? ""));
         case "outbox":
           return k.pendingOutbox();
         default:

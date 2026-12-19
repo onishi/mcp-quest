@@ -118,6 +118,18 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS daily_runs_by_day ON daily_runs (job, world_day)
   `,
+  // 4: feature request states (phase 6, 6-2). Feature-type requests (unsupported actions, proposals) move
+  // through spec §10.3 states; a duplicate points at its canonical request; every change is kept in history.
+  `
+  ALTER TABLE feature_requests ADD COLUMN canonical_id TEXT;
+  ALTER TABLE feature_requests ADD COLUMN updated_at TEXT;
+  CREATE TABLE IF NOT EXISTS feature_request_history (
+    id TEXT PRIMARY KEY, request_id TEXT NOT NULL, from_status TEXT, to_status TEXT NOT NULL, canonical_id TEXT,
+    actor TEXT NOT NULL, reason TEXT NOT NULL, public_note TEXT, created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS feature_request_history_by_request ON feature_request_history (request_id, created_at);
+  UPDATE feature_requests SET status = 'submitted' WHERE status = 'queued' AND (structured_intent LIKE '{"action_id"%' OR structured_intent LIKE '{"kind":"feature"%')
+  `,
 ];
 
 export function migrate(sql: Sql): void {
