@@ -25,11 +25,12 @@ export function worldDay(now: Date): string {
  * Budget pools: scenario drafts (4-5) and the weekly ensemble story (4-6)
  * have their own daily budgets, apart from the newspaper. The pool of a call
  * is the last part of its runId (`world:day:scenario` → scenario,
- * `world:day:ensemble` → ensemble; everything else → default).
+ * `world:day:ensemble` → ensemble, `world:day:triage` → triage (6-6);
+ * everything else → default).
  */
-export type Pool = "scenario" | "ensemble" | "default";
+export type Pool = "scenario" | "ensemble" | "triage" | "default";
 export function poolOf(runId: string): Pool {
-  return runId.endsWith(":scenario") ? "scenario" : runId.endsWith(":ensemble") ? "ensemble" : "default";
+  return runId.endsWith(":scenario") ? "scenario" : runId.endsWith(":ensemble") ? "ensemble" : runId.endsWith(":triage") ? "triage" : "default";
 }
 
 export class BudgetLedger {
@@ -39,6 +40,7 @@ export class BudgetLedger {
     private readonly now: () => Date = () => new Date(),
     private readonly scenarioTokenBudget = 0,
     private readonly ensembleTokenBudget = 0,
+    private readonly triageTokenBudget = 0,
   ) {}
 
   init(): void {
@@ -63,7 +65,7 @@ export class BudgetLedger {
     const prev = this.sql.all<{ status: string; used: number | null; reserved: number }>("SELECT status, used, reserved FROM llm_usage WHERE id = ?", id)[0];
     if (prev) return { ok: false, reason: "done", status: prev.status, used: prev.used ?? prev.reserved };
     const pool = poolOf(runId);
-    const budget = pool === "scenario" ? this.scenarioTokenBudget : pool === "ensemble" ? this.ensembleTokenBudget : this.dailyTokenBudget;
+    const budget = pool === "scenario" ? this.scenarioTokenBudget : pool === "ensemble" ? this.ensembleTokenBudget : pool === "triage" ? this.triageTokenBudget : this.dailyTokenBudget;
     const remaining = budget - this.spentToday(pool);
     if (tokens <= 0 || tokens > remaining) return { ok: false, reason: "budget", remaining: Math.max(0, remaining) };
     this.sql.run(

@@ -14,6 +14,7 @@ const snap: ConsoleSnapshot = {
   accounts: [],
   feature_requests: [],
   inquiries: [{ region: "riefen", kind: "place", subject: "<b>北の山脈</b>の向こう", count: 3, players: 2, last_day: "2026-12-11" }],
+  triage_drafts: [],
   ensembles: [{ week_from: "2026-12-07", week_to: "2026-12-13", status: "accepted", text: "<script>x</script>" }],
   scenario_drafts: [{ world_day: "2026-12-12", status: "rejected", region: "weide", why: "fewest", title: "<b>x</b>", errors: ["nodes: <script>"], warnings: [], draft: { facts: [], scenario: { hook: "<img>" } } }],
   daily_runs: [

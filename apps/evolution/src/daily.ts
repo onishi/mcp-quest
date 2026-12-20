@@ -17,6 +17,9 @@ const noScenarioEditor: ScenarioEditor = async () => ({ reason: "no editor" });
 /** Writes the weekly ensemble story from the week's material (4-6); `latest` as for the newspaper. */
 export type EnsembleWriter = (day: string, source: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
 const noEnsembleWriter: EnsembleWriter = async () => ({ reason: "no writer" });
+/** Drafts the day's triage of new feature requests (6-6); `latest` as for the newspaper. */
+export type TriageEditor = (day: string, source: Record<string, unknown>, latest: boolean) => Promise<NewsDraft>;
+const noTriageEditor: TriageEditor = async () => ({ reason: "no editor" });
 
 export interface RpcResult<T> {
   ok: boolean;
@@ -36,6 +39,8 @@ export interface DailyGateApi {
   scenarioDraft(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
   ensembleSource(day: string): Promise<RpcResult<Record<string, unknown>>>;
   ensemble(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
+  triageSource(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  triage(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
 }
 
 export interface DailyRunReport {
@@ -50,6 +55,7 @@ export async function runDaily(
   editNews: NewsEditor = noEditor,
   editScenario: ScenarioEditor = noScenarioEditor,
   writeEnsemble: EnsembleWriter = noEnsembleWriter,
+  editTriage: TriageEditor = noTriageEditor,
 ): Promise<DailyRunReport> {
   const report: DailyRunReport = { days: [], done: [], failed: [] };
   const pending = await gate.pendingDays();
@@ -115,10 +121,23 @@ export async function runDaily(
       const en = await gate.ensemble(day, ed);
       if (!en.ok || !en.result) throw new Error(`ensemble ${en.error?.code ?? "?"}: ${en.error?.message ?? "failed"}`);
       if (en.result.status !== "not_due") log(`daily: ensemble ${day} ${en.result.replayed ? "(already done)" : "done"} ${en.result.status}${en.result.reason ? ` (${en.result.reason})` : ""}`);
+      // 6-6: the triage draft of new feature requests; never blocks the day, never changes a request.
+      let td: NewsDraft;
+      const ts = await gate.triageSource(day);
+      if (!ts.ok || !ts.result) td = { reason: `source ${ts.error?.code ?? "failed"}` };
+      else
+        try {
+          td = await editTriage(day, ts.result, day === latest);
+        } catch (e) {
+          td = { reason: `editor ${(e as Error).name}` };
+        }
+      const tr = await gate.triage(day, td);
+      if (!tr.ok || !tr.result) throw new Error(`triage ${tr.error?.code ?? "?"}: ${tr.error?.message ?? "failed"}`);
+      if (tr.result.status !== "quiet") log(`daily: triage ${day} ${tr.result.replayed ? "(already done)" : "done"} ${tr.result.status}${tr.result.reason ? ` (${tr.result.reason})` : ""}`);
       report.done.push({
         day,
         news: String(n.result.source),
-        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true && sc.result.replayed === true && en.result.replayed === true,
+        replayed: r.result.replayed === true && w.result.replayed === true && n.result.replayed === true && a.result.replayed === true && inv.result.replayed === true && cq.result.replayed === true && sc.result.replayed === true && en.result.replayed === true && tr.result.replayed === true,
         events: r.result.events,
         public_facts_established: r.result.public_facts_established,
         quiet: w.result.quiet === true,

@@ -2,11 +2,12 @@
  * evolution Worker (phase 3). Cron-only: no public HTTP surface.
  * See docs/phase3-design.md §2, §8 and §11.
  */
-import { type DailyGateApi, type NewsEditor, type ScenarioEditor, type EnsembleWriter, runDaily } from "./daily.js";
+import { type DailyGateApi, type NewsEditor, type ScenarioEditor, type EnsembleWriter, type TriageEditor, runDaily } from "./daily.js";
 import type { GatewayConfig, LedgerApi } from "./gateway.js";
 import { draftNews, type ReportForNews } from "./news.js";
 import { draftScenario, type ScenarioBrief } from "./scenario.js";
 import { draftEnsemble, type EnsembleSource } from "./ensemble.js";
+import { draftTriage, type TriageSource } from "./triage.js";
 
 export { EvolutionLedger } from "./ledger-do.js";
 
@@ -24,6 +25,8 @@ export interface Env {
   LLM_SCENARIO_TOKEN_BUDGET?: string;
   /** Tokens per world day for the weekly ensemble story (4-6; used on Sundays only). "0" keeps it off. */
   LLM_ENSEMBLE_TOKEN_BUDGET?: string;
+  /** Tokens per world day for the triage draft of feature requests (6-6). "0" keeps it off. */
+  LLM_TRIAGE_TOKEN_BUDGET?: string;
 }
 
 export function gatewayConfig(env: Env): GatewayConfig {
@@ -36,6 +39,10 @@ export function scenarioGatewayConfig(env: Env): GatewayConfig {
 
 export function ensembleGatewayConfig(env: Env): GatewayConfig {
   return { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, dailyTokenBudget: Number(env.LLM_ENSEMBLE_TOKEN_BUDGET ?? "0") || 0 };
+}
+
+export function triageGatewayConfig(env: Env): GatewayConfig {
+  return { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL, dailyTokenBudget: Number(env.LLM_TRIAGE_TOKEN_BUDGET ?? "0") || 0 };
 }
 
 export function ledgerOf(env: Env): LedgerApi {
@@ -52,7 +59,8 @@ export default {
     const editScenario: ScenarioEditor = (_day, brief, latest) =>
       draftScenario(scenarioGatewayConfig(env), ledgerOf(env), String(brief.world_id ?? "world"), brief as unknown as ScenarioBrief, latest);
     const writeEnsemble: EnsembleWriter = (_day, src, latest) => draftEnsemble(ensembleGatewayConfig(env), ledgerOf(env), src as unknown as EnsembleSource, latest);
-    ctx.waitUntil(runDaily(env.GAME, console.log, editNews, editScenario, writeEnsemble).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
+    const editTriage: TriageEditor = (_day, src, latest) => draftTriage(triageGatewayConfig(env), ledgerOf(env), src as unknown as TriageSource, latest);
+    ctx.waitUntil(runDaily(env.GAME, console.log, editNews, editScenario, writeEnsemble, editTriage).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
   },
   async fetch(): Promise<Response> {
     return new Response("not found", { status: 404 });

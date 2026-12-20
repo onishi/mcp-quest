@@ -9,7 +9,7 @@
 import type { AccessIdentity } from "./access.js";
 import { type ConsoleSnapshot, type Env, worldStub } from "./env.js";
 import { ACCOUNT_STYLE, accountPage, handleConsoleAction, privateHeaders } from "./console-ops.js";
-import { FEATURE_KIND, FEATURE_STATUS, handleRequestAction, requestPage } from "./console-requests.js";
+import { FEATURE_KIND, FEATURE_STATUS, type TriageSuggestion, handleRequestAction, requestPage, triageText } from "./console-requests.js";
 import { escapeHtml, page } from "./html.js";
 import { IDLE_GAP_MS, MIN_SAMPLE, type PlaySummary, RATING_WARN, STALE_MS, TARGET_ACTIONS, TARGET_MINUTES, type Verdict, WITHDRAWN_WARN, playMetrics } from "./play-metrics.js";
 
@@ -269,7 +269,7 @@ const SECTIONS: Section[] = [
     id: "feature-requests",
     title: "機能要望",
     count: (s) => `${s.feature_requests.length} 件（propose と対応していない行動。重複はまとめ先に数える。プレイヤー由来の信頼できない入力）`,
-    headers: ["要望", "状態", "種類", "内容", "人数", "重複", "最終"],
+    headers: ["要望", "状態", "種類", "内容", "人数", "重複", "最終", "下書きの見立て（LLM）"],
     rows: (s) =>
       s.feature_requests.map((r) => [
         `<a class="mono" href="/console/requests/${encodeURIComponent(String(r.id))}">${cell(r.id)}</a>`,
@@ -279,7 +279,25 @@ const SECTIONS: Section[] = [
         cell(r.players),
         cell(r.merged),
         time(r.updated_at),
+        cell(triageText(r.suggestion as TriageSuggestion | null | undefined)),
       ]),
+  },
+  {
+    id: "triage",
+    title: "要望整理の下書き",
+    count: (s) => `最新 ${s.triage_drafts.length} 件（LLM、新しい要望がある朝に。重複の候補と作り方の見立て。要望の状態は変えない。決めるのは人）`,
+    headers: ["世界日", "結果", "件数", "指摘"],
+    rows: (s) =>
+      s.triage_drafts.map((t) => {
+        const errors = (Array.isArray(t.errors) ? t.errors : []) as string[];
+        const status = t.status === "valid" ? "検査通過" : t.status === "partial" ? "一部通過" : t.status === "rejected" ? "不合格" : `なし（${String(t.reason ?? "")}）`;
+        return [
+          cell(t.world_day),
+          cell(`${status}${t.model ? `（${String(t.model)}・${String(t.used_tokens ?? "?")} トークン）` : ""}`),
+          cell(`${Array.isArray(t.items) ? t.items.length : 0} / ${String(t.requests ?? 0)}`),
+          errors.length ? `<pre class="mono">${escapeHtml(errors.join("\n"))}</pre>` : "",
+        ];
+      }),
   },
   {
     id: "audit",

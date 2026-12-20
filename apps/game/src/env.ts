@@ -66,6 +66,8 @@ export interface WorldApi {
   dailyEnsembleSource(day: string): Promise<RpcResult<Record<string, unknown>>>;
   /** 4-6: check and store the week's ensemble story */
   dailyEnsemble(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
+  dailyTriageSource(day: string): Promise<RpcResult<Record<string, unknown>>>;
+  dailyTriage(day: string, draft: NewsDraft): Promise<RpcResult<Record<string, unknown>>>;
   /** Operator console only (behind Cloudflare Access): includes private and secret facts. */
   consoleSnapshot(): Promise<RpcResult<ConsoleSnapshot>>;
 }
@@ -133,6 +135,7 @@ export interface ConsoleSnapshot {
   scenario_drafts: Array<Record<string, unknown>>;
   /** 4-6: weekly ensemble stories (Sundays), newest first */
   ensembles: Array<Record<string, unknown>>;
+  triage_drafts: Array<Record<string, unknown>>;
   audit: Row[];
   plays: PlayTimeline[];
 }

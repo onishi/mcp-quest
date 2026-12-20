@@ -35,6 +35,8 @@ function gateFor(kernel: any, failDay?: string): DailyGateApi {
     scenarioBrief: (day: string) => wrap(() => kernel.scenarioBrief(day)),
     ensembleSource: (day: string) => wrap(() => kernel.ensembleSource(day)),
     ensemble: (day: string, draft: any) => wrap(() => kernel.dailyEnsemble(day, draft)),
+    triageSource: (day: string) => wrap(() => kernel.triageSource(day)),
+    triage: (day: string, draft: any) => wrap(() => kernel.dailyTriage(day, draft)),
     scenarioDraft: async (day: string, draft: any) => {
       try {
         return { ok: true, result: (await kernel.dailyScenarioDraft(day, draft)) as any };
@@ -65,7 +67,7 @@ describe("daily runs (phase 3, 3-1)", () => {
     const before = JSON.stringify(rows());
     const w = kernel.world.id;
     expect(rows().map((r) => r.run_id)).toEqual(
-      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:snapshot`, `${w}:${d}:scenario_draft`, `${w}:${d}:report`, `${w}:${d}:news`, `${w}:${d}:inventory`, `${w}:${d}:ensemble`, `${w}:${d}:consequence`, `${w}:${d}:adventures`]),
+      ["2026-12-10", "2026-12-11", "2026-12-12"].flatMap((d) => [`${w}:${d}:triage`, `${w}:${d}:snapshot`, `${w}:${d}:scenario_draft`, `${w}:${d}:report`, `${w}:${d}:news`, `${w}:${d}:inventory`, `${w}:${d}:ensemble`, `${w}:${d}:consequence`, `${w}:${d}:adventures`]),
     );
     expect(first.done.every((d) => d.quiet)).toBe(true);
 
@@ -189,6 +191,8 @@ describe("daily runs (phase 3, 3-1)", () => {
     await kernel.dailyScenarioDraft("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
     kernel.dailyEnsemble("2026-12-10");
+    expect(kernel.dailyPendingDays()).toEqual(["2026-12-10"]);
+    kernel.dailyTriage("2026-12-10");
     expect(kernel.dailyPendingDays()).toEqual([]);
   });
 });

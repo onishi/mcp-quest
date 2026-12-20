@@ -41,6 +41,22 @@ export const FEATURE_KIND: Record<string, string> = {
   unsupported_action: "対応していない行動",
 };
 
+/** phase 6, 6-6: the daily LLM triage draft's view of one request (checked by the Kernel; advice only). */
+export type TriageSuggestion = { world_day: string; duplicate_of: string | null; approach: string; note: string; related: string[] };
+export const TRIAGE_APPROACH: Record<string, string> = { data: "設定（データ）で", dsl: "冒険（DSL）で", code: "コードが要る", unclear: "読み取れない" };
+export function triageText(s: TriageSuggestion | null | undefined): string {
+  if (!s) return "";
+  return [
+    TRIAGE_APPROACH[s.approach] ?? s.approach,
+    s.duplicate_of ? `重複の候補 ${s.duplicate_of}` : "",
+    s.note,
+    s.related.length ? `関係: ${s.related.join("、")}` : "",
+    `（${s.world_day}）`,
+  ]
+    .filter(Boolean)
+    .join(" ／ ");
+}
+
 export type RequestAction =
   | { op: "featureStatus"; requestId: string; to: string; reason: string; publicNote?: string; inventionTitle?: string; inventionSummary?: string }
   | { op: "featureMerge"; requestId: string; into: string; reason: string };
@@ -106,6 +122,7 @@ type Detail = {
   duplicates: Array<{ id: string; world_day: string; kind: string; text: string }>;
   history: Array<{ from_status: string | null; to_status: string; canonical_id: string | null; actor: string; reason: string; public_note: string | null; created_at: string }>;
   next: string[];
+  suggestion?: TriageSuggestion | null;
 };
 
 const cell = (v: unknown) => (v === null || v === undefined || v === "" ? `<span class="muted">—</span>` : escapeHtml(String(v)));
@@ -138,6 +155,9 @@ export function renderRequest(d: Detail, done?: string): string {
       <tr><th>種類</th><td>${cell(FEATURE_KIND[d.kind] ?? d.kind)}</td></tr>
       <tr><th>状態</th><td>${cell(label(d.effective_status))}${d.canonical_id ? `（重複。元の状態 ${cell(label(d.status))}）` : ""}</td></tr>
       <tr><th>地域・世界日</th><td>${cell(d.region)} / ${cell(d.world_day)}</td></tr>
+      <tr><th>下書きの見立て（LLM、参考）</th><td>${cell(triageText(d.suggestion))}${
+        d.suggestion?.duplicate_of ? ` <a class="mono" href="/console/requests/${encodeURIComponent(d.suggestion.duplicate_of)}">候補を見る</a>` : ""
+      }</td></tr>
     </tbody></table>
     <h2>操作</h2>${ops}
     <h2>まとめた重複（${d.duplicates.length} 件）</h2>${tbl(["ID", "世界日", "内容"], d.duplicates.map((x) => `<tr><td><a class="mono" href="/console/requests/${encodeURIComponent(x.id)}">${escapeHtml(x.id)}</a></td><td>${cell(x.world_day)}</td><td>${cell(x.text)}</td></tr>`))}

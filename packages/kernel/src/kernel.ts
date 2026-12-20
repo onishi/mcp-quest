@@ -175,7 +175,14 @@ export function parseEpisodeState(raw: string): EpisodeState {
 /** Design §7-6: a second character may replay scenarios; credits and the one open adventure stay per account. */
 export const MAX_CHARACTERS_PER_ACCOUNT = 2;
 /** Daily jobs run for each finished world day, in this order (phase 3). */
-export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence", "scenario_draft", "ensemble"] as const;
+export const DAILY_JOBS = ["snapshot", "report", "news", "adventures", "inventory", "consequence", "scenario_draft", "ensemble", "triage"] as const;
+/** phase 6, 6-6: the daily triage draft of feature requests (LLM; read by operators, never changes a request). */
+export const TRIAGE_APPROACHES = ["data", "dsl", "code", "unclear"] as const;
+const TRIAGE_MAX_NEW = 20;
+const TRIAGE_MAX_KNOWN = 40;
+const TRIAGE_TEXT_MAX = 160;
+const TRIAGE_NOTE_MAX = 120;
+const TRIAGE_RELATED_MAX = 5;
 /** Phase 4, 4-6: the weekly ensemble story (console only until a human publishes it). */
 export const ENSEMBLE_MAX_CHARS = 2400;
 /** Phase 4, 4-5: limits on an LLM scenario draft (the draft is only stored for a human to read). */
@@ -612,6 +619,7 @@ export class Kernel {
     const rows = this.sql.all<{ id: string; account_id: string; world_day: string; structured_intent: string; status: string; canonical_id: string | null; created_at: string; updated_at: string | null }>(
       `SELECT id, account_id, world_day, structured_intent, status, canonical_id, created_at, updated_at FROM feature_requests WHERE ${FEATURE_REQUEST_SQL} ORDER BY created_at`,
     );
+    const suggestions = this.triageSuggestions();
     const byRoot = new Map<string, { accounts: Set<string>; merged: number }>();
     for (const r of rows) {
       const root = r.canonical_id ?? r.id;
@@ -630,6 +638,7 @@ export class Kernel {
         updated_at: r.updated_at ?? r.created_at,
         players: byRoot.get(r.id)?.accounts.size ?? 1,
         merged: byRoot.get(r.id)?.merged ?? 0,
+        suggestion: suggestions.get(r.id) ?? null,
       }))
       .sort((a, b) => Number(FEATURE_OPEN.includes(b.status)) - Number(FEATURE_OPEN.includes(a.status)) || b.players - a.players || b.updated_at.localeCompare(a.updated_at))
       .slice(0, limit);
@@ -653,6 +662,7 @@ export class Kernel {
       duplicates,
       history: this.sql.all("SELECT from_status, to_status, canonical_id, actor, reason, public_note, created_at FROM feature_request_history WHERE request_id = ? ORDER BY created_at, rowid", r.id),
       next: r.canonical_id ? [] : [...(FEATURE_FLOW[r.status] ?? [])],
+      suggestion: this.triageSuggestions().get(r.id) ?? null,
     };
   }
 
@@ -1439,6 +1449,129 @@ export class Kernel {
   }
 
   /**
+   * phase 6, 6-6: the material of the day's triage draft. The new requests are
+   * the canonical feature-type requests no operator has read yet (submitted,
+   * recorded on or before `day`); the known ones are the other canonical
+   * requests, as candidates of duplicates. Player text is flattened and cut
+   * short, like inquiries for lore drafts. With it, the public names an
+   * answer may point at: encyclopedia titles, regions and the act actions.
+   * No accounts, players or operator notes.
+   */
+  triageSource(day: string) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    const flat = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/[`「」『』{}<>]/g, "").replace(/\s+/g, " ").trim().slice(0, TRIAGE_TEXT_MAX);
+    const rows = this.sql
+      .all<{ id: string; structured_intent: string; status: string; world_day: string }>(
+        `SELECT id, structured_intent, status, world_day FROM feature_requests WHERE ${FEATURE_REQUEST_SQL} AND canonical_id IS NULL AND world_day <= ? ORDER BY created_at DESC, rowid DESC`,
+        day,
+      )
+      .map((r) => {
+        const t = this.featureText(r.structured_intent);
+        return { id: r.id, status: r.status, kind: t.kind, region: t.region, text: flat(t.text) };
+      })
+      .filter((r) => r.text);
+    const fresh = rows.filter((r) => r.status === "submitted").slice(0, TRIAGE_MAX_NEW);
+    const known = rows.filter((r) => r.status !== "submitted").slice(0, TRIAGE_MAX_KNOWN);
+    return {
+      world_id: this.world.id,
+      world_name: this.world.name,
+      world_day: day,
+      due: fresh.length > 0,
+      requests: fresh.map(({ status: _s, ...r }) => r),
+      known: known.map((r) => ({ id: r.id, kind: r.kind, status: r.status, text: r.text })),
+      lore: (this.world.lore ?? []).map((e) => ({ title: e.title, region: e.region })),
+      regions: [...new Set(this.world.locations.map((l) => l.region))],
+      actions: ACTION_IDS.filter((a) => a !== "propose"),
+    };
+  }
+
+  /**
+   * phase 6, 6-6: the day's triage draft. evolution may hand in an LLM answer
+   * (JSON: for each new request, a likely duplicate, whether data, the DSL or
+   * code could make it, a short note, related public names). The Kernel keeps
+   * only items that refer to the day's new requests and known ids, with an
+   * approach from the list and names from the source; it stores the result
+   * for the console and never changes a request (people decide, spec §10.3).
+   */
+  dailyTriage(day: string, draft: { text?: string | null; model?: string; used_tokens?: number; reason?: string } = {}) {
+    if (typeof day !== "string" || !isWorldDay(day)) throw new GameError("INVALID_INPUT", "world day must be YYYY-MM-DD");
+    if (day >= this.today()) throw new GameError("INVALID_INPUT", "only a finished world day can be triaged");
+    const runId = `${this.world.id}:${day}:triage`;
+    const prev = one<{ status: string; result: string | null }>(this.sql, "SELECT status, result FROM daily_runs WHERE run_id = ?", runId);
+    if (prev?.status === "completed" && prev.result) return { ...(JSON.parse(prev.result) as Json), replayed: true };
+    const src = this.triageSource(day);
+    const raw = src.due && typeof draft.text === "string" ? draft.text.trim() : "";
+    const errors: string[] = [];
+    const items: Array<{ id: string; duplicate_of: string | null; approach: string; note: string; related: string[] }> = [];
+    if (raw) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, ""));
+      } catch {
+        errors.push("not JSON");
+      }
+      const list = parsed && typeof parsed === "object" ? (parsed as { items?: unknown }).items : undefined;
+      if (parsed !== undefined && !Array.isArray(list)) errors.push("items: not a list");
+      const fresh = new Set(src.requests.map((r) => r.id));
+      const all = new Set([...fresh, ...src.known.map((r) => r.id)]);
+      const names = new Set([...src.lore.map((e) => e.title), ...src.regions, ...src.actions]);
+      const seen = new Set<string>();
+      for (const [i, x] of (Array.isArray(list) ? list : []).slice(0, TRIAGE_MAX_NEW * 2).entries()) {
+        const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+        const id = String(o.id ?? "");
+        const dup = o.duplicate_of === null || o.duplicate_of === undefined || o.duplicate_of === "" ? null : String(o.duplicate_of);
+        const approach = String(o.approach ?? "");
+        const note = String(o.note ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+        if (!fresh.has(id)) { errors.push(`items[${i}]: unknown request ${id.slice(0, 40)}`); continue; }
+        if (seen.has(id)) { errors.push(`items[${i}]: ${id} twice`); continue; }
+        if (dup !== null && (dup === id || !all.has(dup))) { errors.push(`items[${i}]: unknown duplicate_of ${dup.slice(0, 40)}`); continue; }
+        if (!(TRIAGE_APPROACHES as readonly string[]).includes(approach)) { errors.push(`items[${i}]: approach ${approach.slice(0, 20)}`); continue; }
+        if (note.length > TRIAGE_NOTE_MAX) { errors.push(`items[${i}]: note over ${TRIAGE_NOTE_MAX} chars`); continue; }
+        seen.add(id);
+        const related = (Array.isArray(o.related) ? o.related : []).map(String).filter((n) => names.has(n));
+        items.push({ id, duplicate_of: dup, approach, note, related: [...new Set(related)].slice(0, TRIAGE_RELATED_MAX) });
+      }
+    }
+    const status = !src.due ? "quiet" : !raw ? "none" : items.length === 0 ? "rejected" : items.length < src.requests.length || errors.length ? "partial" : "valid";
+    const result = {
+      run_id: runId,
+      world_day: day,
+      job: "triage",
+      status,
+      requests: src.requests.length,
+      items,
+      errors: errors.slice(0, 20),
+      model: typeof draft.model === "string" ? draft.model.slice(0, 64) : null,
+      used_tokens: typeof draft.used_tokens === "number" && Number.isFinite(draft.used_tokens) ? Math.max(0, Math.round(draft.used_tokens)) : null,
+      reason: status === "none" ? (typeof draft.reason === "string" ? draft.reason.slice(0, 120) : "no draft") : null,
+    };
+    const nowIso = this.iso();
+    this.sql.run(
+      `INSERT INTO daily_runs (run_id, world_day, job, status, input_from_seq, input_to_seq, result, error, started_at, finished_at)
+       VALUES (?, ?, 'triage', 'completed', NULL, NULL, ?, NULL, ?, ?)
+       ON CONFLICT(run_id) DO UPDATE SET status = 'completed', result = excluded.result, error = NULL, finished_at = excluded.finished_at`,
+      runId,
+      day,
+      JSON.stringify(result),
+      nowIso,
+      nowIso,
+    );
+    return { ...result, replayed: false };
+  }
+
+  /** phase 6, 6-6: the latest triage suggestion for each request (newest draft wins). */
+  private triageSuggestions() {
+    const out = new Map<string, { world_day: string; duplicate_of: string | null; approach: string; note: string; related: string[] }>();
+    const runs = this.sql.all<{ world_day: string; result: string }>(
+      "SELECT world_day, result FROM daily_runs WHERE job = 'triage' AND status = 'completed' AND (result LIKE '%\"status\":\"valid\"%' OR result LIKE '%\"status\":\"partial\"%') ORDER BY world_day DESC LIMIT 30",
+    );
+    for (const r of runs)
+      for (const it of (JSON.parse(r.result) as { items?: Array<{ id: string; duplicate_of: string | null; approach: string; note: string; related: string[] }> }).items ?? [])
+        if (!out.has(it.id)) out.set(it.id, { world_day: r.world_day, duplicate_of: it.duplicate_of, approach: it.approach, note: it.note, related: it.related });
+    return out;
+  }
+
+  /**
    * Consequences of a finished world day (phase 4, 4-2; spec §7.1), without an
    * LLM: which roles of the world (world.roles) became vacant that day because
    * their holders stopped being alive (world.entity_status_changed events),
@@ -1729,6 +1862,10 @@ export class Kernel {
       // 4-6: the weekly ensemble stories (Sundays only; accepted or rejected)
       ensembles: this.sql
         .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'ensemble' AND status = 'completed' AND result NOT LIKE '%\"status\":\"not_due\"%' ORDER BY world_day DESC LIMIT 8")
+        .map((r) => JSON.parse(r.result) as Record<string, unknown>),
+      // 6-6: the daily triage drafts of feature requests (operator only; never change a request)
+      triage_drafts: this.sql
+        .all<{ result: string }>("SELECT result FROM daily_runs WHERE job = 'triage' AND status = 'completed' AND result NOT LIKE '%\"status\":\"quiet\"%' ORDER BY world_day DESC LIMIT 7")
         .map((r) => JSON.parse(r.result) as Record<string, unknown>),
       audit: this.auditLog(30),
       plays: this.playTimelines(limits.plays ?? 200),

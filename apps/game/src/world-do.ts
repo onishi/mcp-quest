@@ -156,6 +156,14 @@ export class WorldDO extends DurableObject<Env> {
     return this.wrap(() => this.kernel.ensembleSource(day));
   }
 
+  dailyTriageSource(day: string) {
+    return this.wrap(() => this.kernel.triageSource(day));
+  }
+
+  dailyTriage(day: string, draft: NewsDraft) {
+    return this.wrap(() => this.kernel.dailyTriage(day, draft));
+  }
+
   dailyEnsemble(day: string, draft: NewsDraft) {
     return this.wrap(() => this.kernel.dailyEnsemble(day, draft));
   }

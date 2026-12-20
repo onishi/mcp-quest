@@ -18,6 +18,7 @@ export class EvolutionLedger extends DurableObject<Env> {
     };
     this.ledger = new BudgetLedger(sql, Number(env.LLM_DAILY_TOKEN_BUDGET ?? "0") || 0, undefined, Number(env.LLM_SCENARIO_TOKEN_BUDGET ?? "0") || 0,
       Number(env.LLM_ENSEMBLE_TOKEN_BUDGET ?? "0") || 0,
+      Number(env.LLM_TRIAGE_TOKEN_BUDGET ?? "0") || 0,
     );
     this.ledger.init();
   }

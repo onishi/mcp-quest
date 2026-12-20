@@ -84,6 +84,25 @@ export class DailyGate extends WorkerEntrypoint<Env> {
     return worldStub(this.env).dailyEnsemble(day, clean);
   }
 
+  /** Material for the day's triage draft of feature requests (6-6): new requests (flattened player text), known ids, public names. */
+  triageSource(day: string) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    return worldStub(this.env).dailyTriageSource(day);
+  }
+
+  /** The day's triage draft (6-6): the Kernel keeps the items it can check, for the console; no request is changed. */
+  triage(day: string, draft: NewsDraft) {
+    if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
+    const d = draft && typeof draft === "object" ? draft : {};
+    const clean: NewsDraft = {
+      text: typeof d.text === "string" ? d.text.slice(0, 20_000) : null,
+      model: typeof d.model === "string" ? d.model.slice(0, 64) : undefined,
+      used_tokens: typeof d.used_tokens === "number" ? d.used_tokens : undefined,
+      reason: typeof d.reason === "string" ? d.reason.slice(0, 120) : undefined,
+    };
+    return worldStub(this.env).dailyTriage(day, clean);
+  }
+
   /** The day's newspaper (3-6): the Kernel checks the draft and falls back to the fixed form. */
   news(day: string, draft: NewsDraft) {
     if (typeof day !== "string" || day.length > 10) return { ok: false, error: { code: "INVALID_INPUT", message: "world day must be YYYY-MM-DD" } };
