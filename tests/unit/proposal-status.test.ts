@@ -59,7 +59,7 @@ describe("telling the proposer (phase 6, 6-3)", () => {
     const dup = propose(kernel, "魔物を連れて歩きたい");
     kernel.mergeFeatureRequest(OP, dup.id, root.id, "同じ内容");
     expect((kernel.call(root.acc, "resume_game", {}) as any).proposal_news).toBeUndefined();
-    for (const to of RELEASE) kernel.setFeatureRequestStatus(OP, root.id, to, `進める ${to}`, to === "released" ? "仲間の仕組みが加わりました" : undefined);
+    for (const to of RELEASE) kernel.setFeatureRequestStatus(OP, root.id, to, `進める ${to}`, to === "released" ? "仲間の仕組みが加わりました" : undefined, { title: "魔物の仲間", summary: "手なずけた魔物を連れて冒険できるようになった。" });
     expect((kernel.call(root.acc, "resume_game", {}) as any).proposal_news).toEqual([{ wish: "スライムを仲間にしたい", note: "仲間の仕組みが加わりました" }]);
     expect((kernel.call(root.acc, "resume_game", {}) as any).proposal_news).toBeUndefined();
     expect((kernel.call(dup.acc, "resume_game", {}) as any).proposal_news).toEqual([{ wish: "魔物を連れて歩きたい", note: "仲間の仕組みが加わりました" }]);

@@ -265,6 +265,9 @@ const PROPOSAL_STATUS_TEXT: Record<string, string> = {
   failed: "作り直しています",
 };
 const MY_PROPOSALS_MAX = 10;
+/** phase 6, 6-4: the public text of a released request, written by the operator (never the player's words). */
+const INVENTION_TITLE = [2, 40] as const;
+const INVENTION_SUMMARY = [10, 300] as const;
 
 /** phase 5, 5-4: what an inquiry is about (recorded for the daily cycle, answered only by adopted lore). */
 const INQUIRY_KINDS = ["place", "origin", "person", "creature", "other"] as const;
@@ -667,14 +670,24 @@ export class Kernel {
    * phase 6, 6-2: an operator moves a request to its next state (FEATURE_FLOW),
    * with a reason (audit log) and optionally a short note the proposer may
    * read later (6-3). A duplicate follows its canonical request and is not moved.
+   * Releasing needs the public text of the invention (6-4): a title and a
+   * summary written by the operator, kept as the public world event
+   * `invention.released`; the proposers stay anonymous.
    */
-  setFeatureRequestStatus(actor: string, id: string, to: string, reason: string, publicNote?: string) {
+  setFeatureRequestStatus(actor: string, id: string, to: string, reason: string, publicNote?: string, invention?: { title?: string; summary?: string }) {
     return this.sql.transaction(() => {
       if (String(reason ?? "").trim().length < 3) throw new GameError("INVALID_INPUT", "理由が必要です。");
       const r = this.featureRow(id);
       if (r.canonical_id) throw new GameError("INVALID_INPUT", `重複としてまとめた要望です。まとめ先（${r.canonical_id}）の状態を変えてください。`);
       if (!(FEATURE_FLOW[r.status] ?? []).includes(to)) throw new GameError("INVALID_INPUT", `${r.status} から ${to} には進められません。`);
       const note = typeof publicNote === "string" && publicNote.trim() ? publicNote.trim().slice(0, FEATURE_NOTE_MAX) : null;
+      const flat = (v: unknown) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+      const title = flat(invention?.title);
+      const summary = flat(invention?.summary);
+      if (to === "released") {
+        if (title.length < INVENTION_TITLE[0] || title.length > INVENTION_TITLE[1]) throw new GameError("INVALID_INPUT", `公開には発明史の見出し（${INVENTION_TITLE[0]}〜${INVENTION_TITLE[1]}字）が必要です。`);
+        if (summary.length < INVENTION_SUMMARY[0] || summary.length > INVENTION_SUMMARY[1]) throw new GameError("INVALID_INPUT", `公開には発明史の説明（${INVENTION_SUMMARY[0]}〜${INVENTION_SUMMARY[1]}字）が必要です。`);
+      }
       const now = this.iso();
       this.sql.run("UPDATE feature_requests SET status = ?, updated_at = ? WHERE id = ?", to, now, r.id);
       this.sql.run(
@@ -688,8 +701,13 @@ export class Kernel {
         note,
         now,
       );
-      this.audit(actor, "feature_request.status", r.id, reason, { from: r.status, to, public_note: note });
-      return { id: r.id, from: r.status, to };
+      let eventId: string | undefined;
+      if (to === "released") {
+        const players = one<{ n: number }>(this.sql, "SELECT COUNT(DISTINCT account_id) AS n FROM feature_requests WHERE id = ? OR canonical_id = ?", r.id, r.id)?.n ?? 1;
+        eventId = this.emit({ type: "invention.released", visibility: "public", payload: { request_id: r.id, kind: this.featureText(r.structured_intent).kind, title, summary, players } });
+      }
+      this.audit(actor, "feature_request.status", r.id, reason, { from: r.status, to, public_note: note, ...(eventId ? { invention: { title, summary, event_id: eventId } } : {}) });
+      return { id: r.id, from: r.status, to, ...(eventId ? { event_id: eventId } : {}) };
     });
   }
 
@@ -776,6 +794,21 @@ export class Kernel {
       for (const p of news) this.sql.run("UPDATE feature_requests SET told_at = ? WHERE id = ? AND told_at IS NULL", now, p.id);
     });
     return news.map((p) => ({ wish: p.wish, note: p.note }));
+  }
+
+  /**
+   * phase 6, 6-4: the public history of inventions, newest first: what was
+   * added to the world (operator text), when, and how many adventurers asked
+   * for it. Proposers are anonymous; no request ids, player words or accounts.
+   */
+  publicInventions() {
+    const inventions = this.sql
+      .all<{ world_day: string; payload: string }>("SELECT world_day, payload FROM world_events WHERE type = 'invention.released' AND visibility = 'public' ORDER BY seq DESC LIMIT 100")
+      .map((r) => {
+        const p = JSON.parse(r.payload) as { kind?: string; title?: string; summary?: string; players?: number };
+        return { world_day: r.world_day, kind: String(p.kind ?? "other"), title: String(p.title ?? ""), summary: String(p.summary ?? ""), players: Number(p.players ?? 1) };
+      });
+    return { world: { name: this.world.name }, inventions };
   }
 
   /** Events waiting for public projection (consumed by chronicle in later phases). */

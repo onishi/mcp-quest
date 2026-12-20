@@ -112,7 +112,7 @@ export class WorldDO extends DurableObject<Env> {
         case "featureRequestDetail":
           return k.featureRequestDetail(String(args.requestId));
         case "featureStatus":
-          return k.setFeatureRequestStatus(actor, String(args.requestId), String(args.to ?? ""), String(args.reason ?? ""), args.publicNote as string | undefined);
+          return k.setFeatureRequestStatus(actor, String(args.requestId), String(args.to ?? ""), String(args.reason ?? ""), args.publicNote as string | undefined, { title: args.inventionTitle as string | undefined, summary: args.inventionSummary as string | undefined });
         case "featureMerge":
           return k.mergeFeatureRequest(actor, String(args.requestId), String(args.into ?? ""), String(args.reason ?? ""));
         case "outbox":
@@ -181,6 +181,10 @@ export class WorldDO extends DurableObject<Env> {
 
   publicLore() {
     return this.wrap(() => this.kernel.publicLore());
+  }
+
+  publicInventions() {
+    return this.wrap(() => this.kernel.publicInventions());
   }
 
   // Operator console read model (the Worker serves it only after Cloudflare Access verification)

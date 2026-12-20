@@ -66,6 +66,7 @@ async function publicSurface() {
     check("GET / → 200 with how-to-play and the MCP URL", res.status === 200 && html.includes("遊び方") && html.includes(MCP), `status ${res.status}`);
     check("GET / does not link the operator console", !html.includes("/console"));
     check("GET / links the encyclopedia", html.includes('href="/lore"'));
+    check("GET / links the inventions", html.includes('href="/inventions"'));
   });
 
   await step("encyclopedia", async () => {
@@ -73,6 +74,13 @@ async function publicSurface() {
     const html = await res.text();
     check("GET /lore → 200 with entries", res.status === 200 && html.includes("百科事典") && html.includes("<h2>"), `status ${res.status}`);
     check("GET /lore shows no fact ids", !html.includes("fact_"));
+  });
+
+  await step("inventions", async () => {
+    const res = await get("/inventions");
+    const html = await res.text();
+    check("GET /inventions → 200", res.status === 200 && html.includes("発明史"), `status ${res.status}`);
+    check("GET /inventions shows no request ids", !html.includes("frq_"));
   });
 
   await step("api/world", async () => {

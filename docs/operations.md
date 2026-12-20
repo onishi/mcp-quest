@@ -54,7 +54,7 @@ BASE_URL=https://mcp-quest-game.wagaya.workers.dev npx tsx scripts/smoke.ts   # 
 BASE_URL=https://mcp-quest.wagaya.org npx tsx scripts/smoke.ts                # 本番
 ```
 
-ログインが不要な範囲を確認する（37 項目）: `/healthz`、公開ページ、百科事典 `/lore`、`/api/world` が概要と出来事の文だけ（キーは world・stats・events）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
+ログインが不要な範囲を確認する（40 項目）: `/healthz`、公開ページ、百科事典 `/lore`、発明史 `/inventions`、`/api/world` が概要と出来事の文だけ（キーは world・stats・events）、`/mcp` がトークンなし・偽トークンで 401、OAuth メタデータ、同意画面 → Wagaya ID への転送（client_id・callback・PKCE S256・state・nonce）、拒否で `access_denied`、改ざんした state のコールバック拒否、未登録の redirect_uri、コンソールと旧管理 API が匿名で閉じていること。
 
 - ゲームの DB には書き込まない。OAuth の動的クライアント登録を 1 件行う（MCP クライアントが接続のたびに行うのと同じ）。`SMOKE_NO_REGISTER=1` で同意まわりと登録を省略する。
 - `EXPECT_CLIENT_ID` を渡すと、転送先の Wagaya ID クライアント ID まで照合する。
@@ -95,7 +95,7 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 
 - **プレイ時間の数え方**: 冒険の開始と各行動の記録の間隔を足す。15 分を超える間隔は中断として数えず、別のセッションとする。冒険を始める前と最後の行動のあとは含まない。
 - **アカウント操作**: すべて理由（3〜500 文字）が必須で、監査ログに `access:<メールアドレス>` を操作者として記録する。POST は Access の検証に加えて同一オリジンを検査する（`Sec-Fetch-Site: same-origin` 必須、`Origin` は値があれば一致必須。ブラウザーは厳しい Referrer-Policy のページから `Origin: null` を送るため null は許容）。コンソールのページは `Referrer-Policy: same-origin`。制限の範囲は `game:play`（プレイ＝書き込みを禁止）と `all`（すべて禁止）、期限は なし / 1・3・7・30 日。冒険権の返却は上限 3。
-- **機能要望の操作（6-2）**: 状態は spec §10.3 の 受付 → 整理済み → 予定 → 実装中 → テスト中 → 審査中 → 公開、途中から 保留・見送り・失敗（失敗は実装中に戻せる、保留は整理済みに戻せる、公開と見送りは終わり）。進められる先だけが選べる。「本人へのひとこと」（200 字まで）は提案者に見せる言葉として履歴に残り、提案者の `get_my_account` に最新の1件が出る（まとめた重複の提案者にも見える。6-3）。公開にすると、提案者が次に `resume_game` したとき GM に一度だけ伝わる。重複としてまとめた要望は動かせず、状態はまとめ先に従う。理由・監査・同一オリジンの検査はアカウント操作と同じ。対象は機能要望だけで、調査の要求と再構成の記録は含まない。
+- **機能要望の操作（6-2）**: 状態は spec §10.3 の 受付 → 整理済み → 予定 → 実装中 → テスト中 → 審査中 → 公開、途中から 保留・見送り・失敗（失敗は実装中に戻せる、保留は整理済みに戻せる、公開と見送りは終わり）。進められる先だけが選べる。「本人へのひとこと」（200 字まで）は提案者に見せる言葉として履歴に残り、提案者の `get_my_account` に最新の1件が出る（まとめた重複の提案者にも見える。6-3）。公開にすると、提案者が次に `resume_game` したとき GM に一度だけ伝わる。公開にするときは発明史の見出し（40 字）と説明（300 字）が必須で、公開の世界の出来事 `invention.released` として残り、`/inventions` に載る（6-4）。プレイヤーの言葉を写さず運営の言葉で書く。発案者は載らず、望んだ人数（まとめた重複を含む）だけ出る。一度公開すると取り消せない（公開は終わりの状態）。重複としてまとめた要望は動かせず、状態はまとめ先に従う。理由・監査・同一オリジンの検査はアカウント操作と同じ。対象は機能要望だけで、調査の要求と再構成の記録は含まない。
 - **保護**: Cloudflare Access。Worker も `Cf-Access-Jwt-Assertion` を検証する（署名・issuer・AUD・期限）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` が未設定なら 404 で閉じる。`/console/*` 全体が Access の対象（パスの下位も含まれる）。
 - 設定手順（インフラ変更なので人間が行う）:
   1. Cloudflare Zero Trust → Access → Applications で Self-hosted アプリを作成し、`<host>/console` を対象にする。許可ポリシーは運営者のメールアドレスだけにする。

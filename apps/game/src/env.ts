@@ -50,6 +50,7 @@ export interface WorldApi {
     }>
   >;
   publicLore(): Promise<RpcResult<PublicLore>>;
+  publicInventions(): Promise<RpcResult<PublicInventions>>;
   dailyPendingDays(): Promise<RpcResult<string[]>>;
   dailySnapshot(day: string): Promise<RpcResult<DailySnapshot>>;
   dailyReport(day: string): Promise<RpcResult<DailyReport>>;
@@ -167,6 +168,10 @@ export interface PublicLoreEntry {
   status: "known" | "unsolved" | "settled";
   answer?: string;
   later?: string;
+}
+export interface PublicInventions {
+  world: { name: string };
+  inventions: Array<{ world_day: string; kind: string; title: string; summary: string; players: number }>;
 }
 export interface PublicLore {
   world: { name: string };

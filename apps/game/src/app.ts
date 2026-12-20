@@ -8,6 +8,7 @@ import { verifyAccess } from "./access.js";
 import { CALLBACK_PATH, handleAuthorize, handleCallback } from "./auth.js";
 import { consoleDenied, handleConsole } from "./console.js";
 import { type Env, type PublicLoreEntry, worldStub } from "./env.js";
+import { FEATURE_KIND } from "./console-requests.js";
 import { escapeHtml, page } from "./html.js";
 
 function json(data: unknown, status = 200) {
@@ -78,6 +79,7 @@ async function publicHome(env: Env, url: URL): Promise<Response> {
      <section class="card"><h2>${escapeHtml(s.world.name)}の現在（世界日 ${escapeHtml(s.world.day)}）</h2><p>${escapeHtml(s.world.intro)}</p></section>
      ${s.events.length ? `<section class="card"><h2>最近の出来事</h2><ul>${s.events.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul><p class="muted">冒険者たちの冒険で確定した出来事です。</p></section>` : ""}
      <p><a href="/lore">${escapeHtml(s.world.name)}百科事典</a> — 土地の伝承と、冒険で明らかになったこと</p>
+     <p><a href="/inventions">発明史</a> — 冒険者の提案から世界に加わった仕組み</p>
      <section class="card"><h2>ルール</h2>
        <ul>
          <li>一話は20〜30分ほどの短い冒険です。</li>
@@ -152,8 +154,35 @@ async function publicLorePage(env: Env, url: URL): Promise<Response> {
   );
 }
 
+/**
+ * Public history of inventions (phase 6, 6-4): what was added to the game from
+ * players' proposals, in the operators' words. Proposers are anonymous.
+ */
+async function publicInventionsPage(env: Env, url: URL): Promise<Response> {
+  const res = await worldStub(env).publicInventions();
+  const v = res.result;
+  if (!res.ok || !v) return page("発明史 — MCP Quest", `<h1>発明史</h1><p class="error">現在、発明史を表示できません。</p>`, 503);
+  const items = v.inventions
+    .map(
+      (i) =>
+        `<section class="card"><h2>${escapeHtml(i.title)}</h2><p>${escapeHtml(i.summary)}</p><p class="muted">世界日 ${escapeHtml(i.world_day)} ・ ${escapeHtml(FEATURE_KIND[i.kind] ?? "その他")} ・ ${
+          i.players > 1 ? `${i.players}人の冒険者が望んだ` : "ある冒険者が望んだ"
+        }</p></section>`,
+    )
+    .join("");
+  return page(
+    "発明史 — MCP Quest",
+    `<p><a href="/">← MCP Quest</a></p><h1>${escapeHtml(v.world.name)}の発明史</h1>
+     <p class="muted">冒険者が遊びの中で「こんなことができたら」と提案し、運営が作って世界に加えた仕組みです。新しい仕組みは、キャラクターが世界のどこかで知ったり学んだりして使えるようになります。発案者の名前は載せません。</p>
+     ${items || `<p class="muted">まだありません。冒険の中で、いまの世界でできないことを望んだら、GMに伝えてみてください。</p>`}`,
+    200,
+    undefined,
+    { url: `${url.origin}/inventions`, description: `${v.world.name}で、冒険者の提案から加わった仕組みの歴史。` },
+  );
+}
+
 /** Public read-only pages and the world snapshot. HEAD is answered like GET (monitors probe with HEAD). */
-const PUBLIC_GET_PATHS = new Set(["/", "/lore", "/api/world", "/healthz"]);
+const PUBLIC_GET_PATHS = new Set(["/", "/lore", "/inventions", "/api/world", "/healthz"]);
 
 export const appHandler = {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -176,6 +205,7 @@ export const appHandler = {
     if (url.pathname.startsWith("/admin")) return handleAdmin(request, env, url);
     if (url.pathname === "/" && request.method === "GET") return publicHome(env, url);
     if (url.pathname === "/lore" && request.method === "GET") return publicLorePage(env, url);
+    if (url.pathname === "/inventions" && request.method === "GET") return publicInventionsPage(env, url);
     return new Response("not found", { status: 404 });
   },
 };

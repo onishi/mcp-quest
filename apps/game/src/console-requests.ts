@@ -15,6 +15,8 @@ const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const REASON_MIN = 3;
 const REASON_MAX = 500;
 const NOTE_MAX = 200;
+const INVENTION_TITLE_MAX = 40;
+const INVENTION_SUMMARY_MAX = 300;
 
 export const FEATURE_STATUS: Record<string, string> = {
   submitted: "受付",
@@ -40,7 +42,7 @@ export const FEATURE_KIND: Record<string, string> = {
 };
 
 export type RequestAction =
-  | { op: "featureStatus"; requestId: string; to: string; reason: string; publicNote?: string }
+  | { op: "featureStatus"; requestId: string; to: string; reason: string; publicNote?: string; inventionTitle?: string; inventionSummary?: string }
   | { op: "featureMerge"; requestId: string; into: string; reason: string };
 
 /** Parse POST /console/requests/:id/(status|merge). Returns an error message (Japanese, for the operator) instead of throwing. */
@@ -60,7 +62,19 @@ export function parseRequestAction(pathname: string, form: FormData): RequestAct
   if (!(to in FEATURE_STATUS) || to === "merged") return { error: "状態が不正です。" };
   const note = String(form.get("public_note") ?? "").trim();
   if (note.length > NOTE_MAX) return { error: `本人へのひとことは ${NOTE_MAX} 文字までです。` };
-  return { op: "featureStatus", requestId, to, reason, ...(note ? { publicNote: note } : {}) };
+  const inventionTitle = String(form.get("invention_title") ?? "").trim();
+  const inventionSummary = String(form.get("invention_summary") ?? "").trim();
+  if (to === "released" && (!inventionTitle || !inventionSummary)) return { error: "公開にするときは、発明史の見出しと説明を入力してください。" };
+  if (inventionTitle.length > INVENTION_TITLE_MAX || inventionSummary.length > INVENTION_SUMMARY_MAX)
+    return { error: `発明史の見出しは ${INVENTION_TITLE_MAX} 文字、説明は ${INVENTION_SUMMARY_MAX} 文字までです。` };
+  return {
+    op: "featureStatus",
+    requestId,
+    to,
+    reason,
+    ...(note ? { publicNote: note } : {}),
+    ...(to === "released" ? { inventionTitle, inventionSummary } : {}),
+  };
 }
 
 function errorPage(message: string, status: number, back = "/console/feature-requests"): Response {
@@ -107,7 +121,11 @@ export function renderRequest(d: Detail, done?: string): string {
     ? `<p class="muted">この要望は <a href="/console/requests/${encodeURIComponent(d.canonical_id)}" class="mono">${escapeHtml(d.canonical_id)}</a> の重複です。状態はまとめ先に従います。</p>`
     : `<div class="ops">${
         options
-          ? `<form method="post" action="/console/requests/${id}/status" class="card"><h3>状態を進める</h3><label>次の状態<select name="to">${options}</select></label><label>本人へのひとこと（任意、${NOTE_MAX}字まで。提案者に見せる言葉。まとめた重複の提案者にも見える）<input name="public_note" maxlength="${NOTE_MAX}"></label>${reasonField()}<button type="submit">状態を変える</button></form>`
+          ? `<form method="post" action="/console/requests/${id}/status" class="card"><h3>状態を進める</h3><label>次の状態<select name="to">${options}</select></label><label>本人へのひとこと（任意、${NOTE_MAX}字まで。提案者に見せる言葉。まとめた重複の提案者にも見える）<input name="public_note" maxlength="${NOTE_MAX}"></label>${
+              d.next.includes("released")
+                ? `<fieldset><legend>公開にするときだけ: 発明史（<a href="/inventions">/inventions</a>）に載せる言葉。プレイヤーの言葉を写さず、運営の言葉で書く。発案者は載せない</legend><label>見出し（${INVENTION_TITLE_MAX}字まで）<input name="invention_title" maxlength="${INVENTION_TITLE_MAX}"></label><label>説明（${INVENTION_SUMMARY_MAX}字まで）<textarea name="invention_summary" maxlength="${INVENTION_SUMMARY_MAX}" rows="3"></textarea></label></fieldset>`
+                : ""
+            }${reasonField()}<button type="submit">状態を変える</button></form>`
           : `<p class="muted">この状態からは進められません。</p>`
       }<form method="post" action="/console/requests/${id}/merge" class="card"><h3>重複としてまとめる</h3><label>まとめ先の要望 ID<input name="into" required pattern="[A-Za-z0-9_-]{1,64}"></label>${reasonField()}<button type="submit" class="secondary">まとめる</button></form></div>`;
   const tbl = (head: string[], rows: string[]) =>
