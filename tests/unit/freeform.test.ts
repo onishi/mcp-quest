@@ -58,14 +58,24 @@ describe("free-form play", () => {
     expect(GM_INSTRUCTIONS).toContain("挑むか確かめる");
   });
 
-  it("the preview matches the roll: same difficulty and modifier, no dice spent by get_actions", () => {
-    const { kernel, acc, ep, go } = setup();
+  it("the player can reconsider a costly roll without spending a turn, then roll at the previewed odds", () => {
+    const { kernel, acc, chr, ep, go } = setup();
     go("move", { to: "mine_entrance" });
+    const scene = kernel.call(acc, "observe", { episode_id: ep }) as any;
+    const character = kernel.call(acc, "get_character", { character_id: chr });
+    const budget = kernel.call(acc, "get_play_budget", {});
     const a = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
+    const bypass = a.affordances.find((x: any) => x.via === "attempt" && x.target_id === "sentry_post");
+    expect(bypass.failure_cost).toEqual(["状況が悪くなる"]);
     const again = kernel.call(acc, "get_actions", { episode_id: ep }) as any;
     expect(again).toEqual(a);
-    const pre = a.affordances.find((x: any) => x.via === "attempt" && x.target_id === "sentry_post").checks.find((x: any) => x.skill === "stealth");
+    expect(kernel.call(acc, "observe", { episode_id: ep })).toEqual(scene);
+    expect(kernel.call(acc, "get_character", { character_id: chr })).toEqual(character);
+    expect(kernel.call(acc, "get_play_budget", {})).toEqual(budget);
+    const pre = bypass.checks.find((x: any) => x.skill === "stealth");
     const r = go("attempt", { target_id: "sentry_post", skill: "stealth", intent: "見張りの目を盗む" });
+    expect(r.turn).toBe(scene.turn + 1);
+    expect(r.result.checks).toHaveLength(1);
     expect(r.result.checks[0]).toMatchObject({ difficulty: pre.difficulty, modifier: pre.modifier });
     expect(r.result.checks[0].outcome).toBe(r.result.checks[0].dice >= pre.need ? "success" : "failure");
   });
