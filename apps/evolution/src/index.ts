@@ -9,9 +9,11 @@ import { draftScenario, type ScenarioBrief } from "./scenario.js";
 import { draftEnsemble, type EnsembleSource } from "./ensemble.js";
 import { draftTriage, type TriageSource } from "./triage.js";
 
+import type { DevelopmentEnv } from "./development-budget.js";
+
 export { EvolutionLedger } from "./ledger-do.js";
 
-export interface Env {
+export interface Env extends DevelopmentEnv {
   /** Service binding to the game Worker's DailyGate entrypoint. */
   GAME: DailyGateApi;
   /** evolution's own budget ledger (Durable Object). */
@@ -27,10 +29,6 @@ export interface Env {
   LLM_ENSEMBLE_TOKEN_BUDGET?: string;
   /** Tokens per world day for the triage draft of feature requests (6-6). "0" keeps it off. */
   LLM_TRIAGE_TOKEN_BUDGET?: string;
-  /** Tokens per world day for development (7-2). Defaults to zero. */
-  LLM_DEVELOPMENT_TOKEN_BUDGET?: string;
-  /** Maximum development calls per world day. Defaults to zero. */
-  LLM_DEVELOPMENT_CALL_LIMIT?: string;
 }
 
 export function gatewayConfig(env: Env): GatewayConfig {

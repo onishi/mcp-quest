@@ -132,3 +132,30 @@ Worker の `UNLIMITED_ADVENTURE_ACCOUNT_IDS` に、対象環境の `get_my_accou
 | 日次処理・LLM の停止 | Runtime は影響を受けない（LLM 非依存）。既存シナリオで開始・完了・再開できる |
 | 悪用 | `/console/accounts/:id` から制限（範囲・期限付き）または停止。いずれも次の呼び出しから即時反映 |
 | シナリオの不具合 | 修正版を `version` を上げて公開。進行中のエピソードは旧版で継続。冒険権は `/console/accounts/:id` から返却 |
+
+## フェーズ7 開発用 Sandbox
+
+SDK 1.0.1 と同じタグの `sandbox-shim` を使う。ローカルは Docker と Wrangler が必要。本番の Containers は [Workers Paid](https://developers.cloudflare.com/containers/platform/pricing/) が必要で、モデルの1ドル枠とは別にコンテナの稼働料金が掛かる。
+
+### ローカル試験
+
+リポジトリのルートで依存を `npm ci` で導入し、Docker を起動する。以下の2コマンドは別のターミナルで実行する。
+
+```sh
+sh scripts/smoke-development-sandbox.sh
+curl --fail-with-body http://127.0.0.1:8797/__scheduled
+```
+
+`/__scheduled` は Wrangler がローカル試験だけに提供する入口。Worker はテスト用の版据え置き案と修正案で、通信遮断、7-1、費用精算、停止後の成果物参照を確認する。時間切れの試験は、Wrangler 起動時に `DEVELOPMENT_SMOKE_TIMEOUT=1` を付ける。前の試験と同時に実行する場合は `DEVELOPMENT_SMOKE_PORT=8798` などを指定し、curl のポートも合わせる。終了は Wrangler の端末で Ctrl+C。
+
+### デプロイを別途承認した後の設定
+
+有料プランと利用可能な Containers 枠を確認する。信頼済みのコミットをチェックアウトし、`sh scripts/prepare-development-image.sh /path/to/empty-build-dir` で Dockerfile、検証器、対象ベースの Git オブジェクトを準備する。Evolution の承認済み環境設定に以下を追加し、公式の [SDK 構成例](https://developers.cloudflare.com/sandbox/reference/) と照合する。
+
+- エントリーポイントは `src/development-entry.ts`。`nodejs_compat`、SQLite Durable Object `DevelopmentSandbox` と内部の `SANDBOX` バインディング。既存の `EvolutionLedger` とマイグレーションは保持し、新規 DO は追記で登録する。
+- `containers` に `class_name: "DevelopmentSandbox"`、`scheduling_policy: "durable_object"`、`images.workspace` の Dockerfile とビルドコンテキストを登録する。プレビューや外向きハンドラーは設定しない。ローカル試験専用の `DEVELOPMENT_LOCAL_NETNS` とフィクスチャ変数はデプロイ設定に入れない。
+- 承認済み上限は `LLM_DEVELOPMENT_TOKEN_BUDGET=160000`、`LLM_DEVELOPMENT_CALL_LIMIT=2`、`LLM_DEVELOPMENT_COST_NANODOLLARS=1000000000`、`LLM_DEVELOPMENT_TIME_MS=600000`。単価は `LLM_DEVELOPMENT_INPUT_NANODOLLARS_PER_TOKEN=1500`、`LLM_DEVELOPMENT_OUTPUT_NANODOLLARS_PER_TOKEN=7500`。承認前は未設定のままにする。
+
+まずステージングの Evolution Worker のみを、承認済み設定で Wrangler の dry-run に通し、明示承認後に同じ設定で deploy する。既存の日次ゲートと Worker の 404 を確認する。実モデルへの切り替えと日次起動は別の作業として有効化する。この実装のコンテナには LLM キー、GitHub 認証情報、ゲーム接続が不要。
+
+新規実行を止めるには開発用上限のいずれかを0に設定する。処理中の Sandbox は完了または期限で破棄される。停止確認は内部 RPC の `artifacts()` の `running` と停止理由、および Cloudflare 側のインスタンスの状態で行う。`cleanup_failed` なら期限経過後の停止を確認し、動いていれば運営が停止する。ブランチや SQLite の成果物はレビューまで保持する。

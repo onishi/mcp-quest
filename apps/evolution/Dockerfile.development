@@ -1,0 +1,14 @@
+FROM docker.io/cloudflare/sandbox:1.0.1 AS sandbox
+FROM node:24-trixie-slim
+COPY --from=sandbox /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace/source
+COPY source/ ./
+RUN npm ci --no-audit --no-fund
+COPY base.pack base.commit /workspace/
+RUN git init --bare /workspace/base.git && \
+    git --git-dir=/workspace/base.git unpack-objects < /workspace/base.pack && \
+    git --git-dir=/workspace/base.git update-ref refs/heads/base "$(cat /workspace/base.commit)" && \
+    cp /workspace/base.commit /workspace/base.git/shallow && \
+    rm /workspace/base.pack /workspace/base.commit
+CMD ["sleep", "infinity"]
