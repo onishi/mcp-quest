@@ -14,6 +14,7 @@ export interface LedgerSql {
 export type ReserveResult =
   | { ok: true }
   | { ok: false; reason: "budget"; remaining: number }
+  | { ok: false; reason: "call_limit" }
   | { ok: false; reason: "done"; status: string; used: number };
 
 /** World day: the date in JST shifted by the 04:00 boundary (same rule as the game). */
@@ -47,6 +48,7 @@ export class BudgetLedger {
     private readonly ensembleTokenBudget = 0,
     private readonly triageTokenBudget = 0,
     private readonly developmentTokenBudget = 0,
+    private readonly developmentCallLimit = 0,
   ) {}
 
   init(): void {
@@ -57,13 +59,17 @@ export class BudgetLedger {
     this.sql.run("CREATE INDEX IF NOT EXISTS llm_usage_by_day ON llm_usage (world_day)");
   }
 
-  /** Tokens counted against today's budget of a pool: used for settled calls, reserved for calls in flight. */
-  spentToday(pool: Pool = "default"): number {
+  private todayRows(pool: Pool) {
     const rows = this.sql.all<{ run_id: string; n: number | null }>(
       "SELECT run_id, CASE WHEN status = 'reserved' THEN reserved ELSE COALESCE(used, reserved) END AS n FROM llm_usage WHERE world_day = ?",
       worldDay(this.now()),
     );
-    return rows.filter((r) => poolOf(r.run_id) === pool).reduce((a, r) => a + (r.n ?? 0), 0);
+    return rows.filter((row) => poolOf(row.run_id) === pool);
+  }
+
+  /** Tokens counted against today's budget of a pool: used for settled calls, reserved for calls in flight. */
+  spentToday(pool: Pool = "default"): number {
+    return this.todayRows(pool).reduce((total, row) => total + (row.n ?? 0), 0);
   }
 
   reserve(runId: string, step: string, model: string, tokens: number): ReserveResult {
@@ -78,8 +84,12 @@ export class BudgetLedger {
       triage: this.triageTokenBudget,
       development: this.developmentTokenBudget,
     }[pool];
-    const remaining = budget - this.spentToday(pool);
+    const rows = this.todayRows(pool);
+    const remaining = budget - rows.reduce((total, row) => total + (row.n ?? 0), 0);
     if (tokens <= 0 || tokens > remaining) return { ok: false, reason: "budget", remaining: Math.max(0, remaining) };
+    if (pool === "development" && (!Number.isSafeInteger(this.developmentCallLimit) || rows.length >= this.developmentCallLimit)) {
+      return { ok: false, reason: "call_limit" };
+    }
     this.sql.run(
       "INSERT INTO llm_usage (id, world_day, run_id, step, model, reserved, used, status, error, created_at, settled_at) VALUES (?, ?, ?, ?, ?, ?, NULL, 'reserved', NULL, ?, NULL)",
       id,

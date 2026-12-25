@@ -6,9 +6,9 @@ import { memorySql } from "../helpers/sqlite.js";
 const KEY = "test-key-not-real";
 const on: GatewayConfig = { apiKey: KEY, model: "gemini-test", dailyTokenBudget: 1000 };
 
-function setup(budget = 1000, now = new Date("2026-12-10T03:00:00Z"), developmentBudget = 0) {
+function setup(budget = 1000, now = new Date("2026-12-10T03:00:00Z"), developmentBudget = 0, developmentCallLimit = 10) {
   let t = now;
-  const ledger = new BudgetLedger(memorySql(), budget, () => t, 0, 0, 0, developmentBudget);
+  const ledger = new BudgetLedger(memorySql(), budget, () => t, 0, 0, 0, developmentBudget, developmentCallLimit);
   ledger.init();
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const reply = (body: unknown, status = 200) =>
@@ -82,6 +82,28 @@ describe("LLM gateway (phase 3, 3-5)", () => {
     expect(calls).toHaveLength(2);
     expect(ledger.spentToday("development")).toBe(62);
     expect(ledger.spentToday()).toBe(75);
+  });
+
+  it("limits development calls before fetch, including failures and pending work", async () => {
+    const runId = "eldia:2026-12-10:development";
+    const request = { ...req("work"), runId };
+    const disabled = setup(1000, undefined, 1000, 0);
+    expect(await generate(on, disabled.ledger, request, disabled.reply(ok("x", 1))))
+      .toEqual({ ok: false, reason: "call_limit" });
+    expect(disabled.calls).toHaveLength(0);
+
+    const { ledger, calls, reply, advance } = setup(1000, undefined, 1000, 2);
+    expect(ledger.reserve(runId, "pending", on.model!, 100)).toEqual({ ok: true });
+    expect(await generate(on, ledger, request, reply({}, 400))).toMatchObject({ ok: false, reason: "error" });
+    expect(await generate(on, ledger, request, reply(ok("x", 1)))).toMatchObject({ ok: false, reason: "done" });
+    expect(await generate(on, ledger, { ...request, step: "another" }, reply(ok("x", 1))))
+      .toEqual({ ok: false, reason: "call_limit" });
+    expect(calls).toHaveLength(1);
+    expect(await generate(on, ledger, req("news"), reply(ok("news", 5)))).toMatchObject({ ok: true });
+
+    advance(new Date("2026-12-10T19:00:00Z"));
+    expect(await generate(on, ledger, { ...request, runId: "eldia:2026-12-11:development" }, reply(ok("x", 1))))
+      .toMatchObject({ ok: true });
   });
 
   it("the budget resets at the 04:00 JST world-day boundary", async () => {

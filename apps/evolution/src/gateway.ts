@@ -36,7 +36,7 @@ export interface GenerateRequest {
 
 export type GenerateResult =
   | { ok: true; text: string; usedTokens: number }
-  | { ok: false; reason: "disabled" | "budget" | "done" | "error"; detail?: string };
+  | { ok: false; reason: "disabled" | "budget" | "call_limit" | "done" | "error"; detail?: string };
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -54,7 +54,10 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
   const model = cfg.model!;
   const estimate = estimateTokens(req.prompt, req.maxOutputTokens);
   const r = await ledger.reserve(req.runId, req.step, model, estimate);
-  if (!r.ok) return { ok: false, reason: r.reason, detail: r.reason === "budget" ? `remaining ${r.remaining}` : `already ${r.status}` };
+  if (!r.ok) {
+    if (r.reason === "call_limit") return r;
+    return { ok: false, reason: r.reason, detail: r.reason === "budget" ? `remaining ${r.remaining}` : `already ${r.status}` };
+  }
   try {
     const res = await fetchFn(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",

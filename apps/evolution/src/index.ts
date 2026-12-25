@@ -29,6 +29,8 @@ export interface Env {
   LLM_TRIAGE_TOKEN_BUDGET?: string;
   /** Tokens per world day for development (7-2). Defaults to zero. */
   LLM_DEVELOPMENT_TOKEN_BUDGET?: string;
+  /** Maximum development calls per world day. Defaults to zero. */
+  LLM_DEVELOPMENT_CALL_LIMIT?: string;
 }
 
 export function gatewayConfig(env: Env): GatewayConfig {

@@ -20,6 +20,7 @@ export class EvolutionLedger extends DurableObject<Env> {
       Number(env.LLM_ENSEMBLE_TOKEN_BUDGET ?? "0") || 0,
       Number(env.LLM_TRIAGE_TOKEN_BUDGET ?? "0") || 0,
       Number(env.LLM_DEVELOPMENT_TOKEN_BUDGET ?? "0") || 0,
+      Number(env.LLM_DEVELOPMENT_CALL_LIMIT ?? "0"),
     );
     this.ledger.init();
   }

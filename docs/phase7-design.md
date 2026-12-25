@@ -49,3 +49,5 @@ node --import tsx scripts/check-scenario-revision.ts /path/to/task.json CANDIDAT
 ### 開発用のトークン予算
 
 運営側の既存台帳に、開発の実行ID（末尾が `:development`）用の枠を追加した。`LLM_DEVELOPMENT_TOKEN_BUDGET` は未設定時に0とし、他のジョブの予算は開発に割り当てない。既存ゲートウェイで、呼び出し前の予約、実測値による精算、同じステップの再実行防止を検証する。隔離実行、具体的な予算値、費用と実行時間の上限は今後の接続作業で扱う。
+
+開発用の `LLM_DEVELOPMENT_CALL_LIMIT` は、世界日ごとの呼び出し件数を制限する。未設定時は0件。処理中と失敗した試行も枠を使い、同じステップの再試行は追加で枠を消費しない。上限到達時は外部呼び出しの前に `call_limit` を返す。
