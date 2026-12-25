@@ -6,9 +6,9 @@ import { memorySql } from "../helpers/sqlite.js";
 const KEY = "test-key-not-real";
 const on: GatewayConfig = { apiKey: KEY, model: "gemini-test", dailyTokenBudget: 1000 };
 
-function setup(budget = 1000, now = new Date("2026-12-10T03:00:00Z")) {
+function setup(budget = 1000, now = new Date("2026-12-10T03:00:00Z"), developmentBudget = 0) {
   let t = now;
-  const ledger = new BudgetLedger(memorySql(), budget, () => t);
+  const ledger = new BudgetLedger(memorySql(), budget, () => t, 0, 0, 0, developmentBudget);
   ledger.init();
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const reply = (body: unknown, status = 200) =>
@@ -59,6 +59,29 @@ describe("LLM gateway (phase 3, 3-5)", () => {
     expect(small.ok).toBe(true);
     // 250 spent: a second call estimated at 102 does not fit in the remaining 50.
     expect(await generate({ ...on, dailyTokenBudget: 300 }, ledger, req("t", "短い", 100), reply(ok("z", 1)))).toMatchObject({ ok: false, reason: "budget" });
+  });
+
+  it("development requires its own budget and accounts for reservations and actual usage separately", async () => {
+    const runId = "eldia:2026-12-10:development";
+    const development = { ...req("first", "test", 100), runId };
+    const disabled = setup();
+    expect(await generate(on, disabled.ledger, development, disabled.reply(ok("x", 1))))
+      .toMatchObject({ ok: false, reason: "budget" });
+    expect(disabled.calls).toHaveLength(0);
+
+    const { ledger, calls, reply } = setup(1000, undefined, 150);
+    expect(ledger.reserve(runId, "pending", on.model!, 100)).toEqual({ ok: true });
+    expect(await generate(on, ledger, development, reply(ok("x", 1))))
+      .toMatchObject({ ok: false, reason: "budget" });
+    expect(calls).toHaveLength(0);
+
+    ledger.settle(runId, "pending", 20, "settled");
+    expect(await generate(on, ledger, development, reply(ok("x", 42)))).toMatchObject({ ok: true });
+    expect(await generate(on, ledger, development, reply(ok("x", 42)))).toMatchObject({ ok: false, reason: "done" });
+    expect(await generate(on, ledger, req("news"), reply(ok("news", 75)))).toMatchObject({ ok: true });
+    expect(calls).toHaveLength(2);
+    expect(ledger.spentToday("development")).toBe(62);
+    expect(ledger.spentToday()).toBe(75);
   });
 
   it("the budget resets at the 04:00 JST world-day boundary", async () => {

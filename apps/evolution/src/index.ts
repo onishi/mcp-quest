@@ -27,6 +27,8 @@ export interface Env {
   LLM_ENSEMBLE_TOKEN_BUDGET?: string;
   /** Tokens per world day for the triage draft of feature requests (6-6). "0" keeps it off. */
   LLM_TRIAGE_TOKEN_BUDGET?: string;
+  /** Tokens per world day for development (7-2). Defaults to zero. */
+  LLM_DEVELOPMENT_TOKEN_BUDGET?: string;
 }
 
 export function gatewayConfig(env: Env): GatewayConfig {

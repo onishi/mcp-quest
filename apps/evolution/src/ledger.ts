@@ -21,16 +21,21 @@ export function worldDay(now: Date): string {
   return new Date(now.getTime() + (9 - 4) * 3600_000).toISOString().slice(0, 10);
 }
 
-/**
- * Budget pools: scenario drafts (4-5) and the weekly ensemble story (4-6)
- * have their own daily budgets, apart from the newspaper. The pool of a call
- * is the last part of its runId (`world:day:scenario` → scenario,
- * `world:day:ensemble` → ensemble, `world:day:triage` → triage (6-6);
- * everything else → default).
- */
-export type Pool = "scenario" | "ensemble" | "triage" | "default";
+/** The last segment of runId selects a separate budget for known job types. */
+export type Pool = "scenario" | "ensemble" | "triage" | "development" | "default";
+
 export function poolOf(runId: string): Pool {
-  return runId.endsWith(":scenario") ? "scenario" : runId.endsWith(":ensemble") ? "ensemble" : runId.endsWith(":triage") ? "triage" : "default";
+  const job = runId.slice(runId.lastIndexOf(":") + 1);
+  if (!runId.includes(":")) return "default";
+  switch (job) {
+    case "scenario":
+    case "ensemble":
+    case "triage":
+    case "development":
+      return job;
+    default:
+      return "default";
+  }
 }
 
 export class BudgetLedger {
@@ -41,6 +46,7 @@ export class BudgetLedger {
     private readonly scenarioTokenBudget = 0,
     private readonly ensembleTokenBudget = 0,
     private readonly triageTokenBudget = 0,
+    private readonly developmentTokenBudget = 0,
   ) {}
 
   init(): void {
@@ -65,7 +71,13 @@ export class BudgetLedger {
     const prev = this.sql.all<{ status: string; used: number | null; reserved: number }>("SELECT status, used, reserved FROM llm_usage WHERE id = ?", id)[0];
     if (prev) return { ok: false, reason: "done", status: prev.status, used: prev.used ?? prev.reserved };
     const pool = poolOf(runId);
-    const budget = pool === "scenario" ? this.scenarioTokenBudget : pool === "ensemble" ? this.ensembleTokenBudget : pool === "triage" ? this.triageTokenBudget : this.dailyTokenBudget;
+    const budget = {
+      default: this.dailyTokenBudget,
+      scenario: this.scenarioTokenBudget,
+      ensemble: this.ensembleTokenBudget,
+      triage: this.triageTokenBudget,
+      development: this.developmentTokenBudget,
+    }[pool];
     const remaining = budget - this.spentToday(pool);
     if (tokens <= 0 || tokens > remaining) return { ok: false, reason: "budget", remaining: Math.max(0, remaining) };
     this.sql.run(
