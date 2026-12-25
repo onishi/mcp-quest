@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
@@ -25,9 +25,9 @@ it("validates committed revisions against the approved task and scenario rules",
     const baseCommit = commit();
     const taskFile = "task.json";
     const task = { taskId: "test-7-1", baseCommit, path, handoff: "検証の続き" };
-    const validate = (candidate: string) => {
+    const validate = (candidate: string, ...options: string[]) => {
       writeFileSync(join(cwd, taskFile), JSON.stringify(task));
-      return spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, taskFile, candidate], { cwd, encoding: "utf8" });
+      return spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), script, taskFile, candidate, ...options], { cwd, encoding: "utf8" });
     };
 
     save({ ...scenario, title: "鉱山の見張り" });
@@ -38,13 +38,21 @@ it("validates committed revisions against the approved task and scenario rules",
     rmSync(join(cwd, taskFile));
     const revision = { ...scenario, title: "鉱山の見張り", version: scenario.version + 1 };
     save(revision);
-    const accepted = validate(commit());
+    const candidate = commit();
+    const report = join(cwd, ".git", "revision-report.json");
+    const accepted = validate(candidate, report);
     expect(accepted.status, accepted.stderr).toBe(0);
     expect(JSON.parse(accepted.stdout)).toMatchObject({ ...task, scenario: { id: scenario.id, version: revision.version } });
 
+    expect(readFileSync(report, "utf8")).toBe(accepted.stdout);
+    expect(validate(candidate, report).status).toBe(1);
+    expect(readFileSync(report, "utf8")).toBe(accepted.stdout);
+
     rmSync(join(cwd, taskFile));
     save({ ...revision, nodes: [] });
-    const invalidDsl = validate(commit());
+    const rejectedReport = join(cwd, ".git", "rejected-report.json");
+    const invalidDsl = validate(commit(), rejectedReport);
+    expect(existsSync(rejectedReport)).toBe(false);
     expect(invalidDsl.status).toBe(1);
     expect(invalidDsl.stderr).toContain(scenario.id);
 
