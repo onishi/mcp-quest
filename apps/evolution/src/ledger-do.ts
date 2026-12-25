@@ -1,10 +1,12 @@
 /** evolution's own Durable Object for the LLM budget ledger (not the game's World DO). */
 import { DurableObject } from "cloudflare:workers";
-import { BudgetLedger, type LedgerValue } from "./ledger.js";
+import { BudgetLedger, type LedgerValue, poolOf, worldDay } from "./ledger.js";
+import { DevelopmentBudget, developmentLimits, type TokenSplit } from "./development-budget.js";
 import type { Env } from "./index.js";
 
 export class EvolutionLedger extends DurableObject<Env> {
   private ledger: BudgetLedger;
+  private development: DevelopmentBudget;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -23,14 +25,51 @@ export class EvolutionLedger extends DurableObject<Env> {
       Number(env.LLM_DEVELOPMENT_CALL_LIMIT ?? "0"),
     );
     this.ledger.init();
+    this.development = new DevelopmentBudget(sql, developmentLimits(env));
+    this.development.init();
   }
 
   reserve(runId: string, step: string, model: string, tokens: number) {
+    if (poolOf(runId) === "development") return { ok: false, reason: "time_limit" } as const;
     return this.ledger.reserve(runId, step, model, tokens);
   }
 
   settle(runId: string, step: string, used: number, status: "settled" | "failed", error?: string) {
     this.ledger.settle(runId, step, used, status, error);
+  }
+
+  beginDevelopment(lease: string) {
+    return this.development.begin(lease);
+  }
+
+  endDevelopment(lease: string) {
+    this.development.end(lease);
+  }
+
+  reserveDevelopment(lease: string, runId: string, step: string, model: string, split: TokenSplit) {
+    return this.ctx.storage.transactionSync(() => {
+      const day = worldDay(new Date());
+      if (poolOf(runId) !== "development" || !runId.endsWith(`:${day}:development`)) {
+        return { ok: false, reason: "time_limit" } as const;
+      }
+      if (this.development.hasAttempt(step)) return { ok: false, reason: "done", status: "recorded", used: 0 } as const;
+      const blocked = this.development.canReserve(lease, day, split);
+      if (blocked) return { ok: false, reason: blocked } as const;
+      const result = this.ledger.reserve(runId, step, model, split.input + split.output);
+      if (result.ok) this.development.reserve(step, day, split);
+      return result;
+    });
+  }
+
+  settleDevelopment(runId: string, step: string, split: TokenSplit, status: "settled" | "failed", error?: string) {
+    this.ctx.storage.transactionSync(() => {
+      this.ledger.settle(runId, step, split.input + split.output, status, error);
+      this.development.settle(step, split);
+    });
+  }
+
+  developmentUsage(day: string) {
+    return { ...this.development.usage(day), ...this.ledger.developmentUsage(day) };
   }
 
   usage() {

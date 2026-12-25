@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { reviseScenario, type DevelopmentCheckpoint } from "../../apps/evolution/src/development-job.js";
 import { runDaily, type DailyGateApi } from "../../apps/evolution/src/daily.js";
 import { makeKernel, newCharacter, newPlayer, rid } from "../helpers/world.js";
 
@@ -48,6 +49,30 @@ function gateFor(kernel: any, failDay?: string): DailyGateApi {
 }
 
 describe("daily runs (phase 3, 3-1)", () => {
+  it("continues play and daily jobs after an isolated development startup failure", async () => {
+    let now = new Date("2026-12-10T03:00:00Z");
+    const { kernel } = makeKernel({ now: () => now });
+    const state: DevelopmentCheckpoint = {
+      task: { taskId: "fixture", baseCommit: "a".repeat(40), path: "world/scenarios/test.json", handoff: "" },
+      attempts: [], reason: "pending", next: "resume",
+    };
+    await expect(reviseScenario({
+      task: state.task, state, runId: "fixture:2026-12-10:development", deadline: Date.now() + 10_000,
+      tokens: 160_000,
+      source: async () => { throw new Error("container startup failed"); },
+      validate: async () => { throw new Error("unexpected validation"); },
+      save: async () => {},
+      ledger: { reserve: async () => { throw new Error("unexpected reservation"); }, settle: async () => {} },
+      transport: async () => { throw new Error("unexpected transport"); },
+    })).rejects.toThrow("container startup failed");
+
+    newCharacter(kernel, newPlayer(kernel));
+    now = new Date("2026-12-11T03:00:00Z");
+    const daily = await runDaily(gateFor(kernel), () => {});
+    expect(daily.failed).toEqual([]);
+    expect(daily.done).toMatchObject([{ day: "2026-12-10", events: 1 }]);
+  });
+
   it("snapshots finished days once, and a rerun changes nothing", async () => {
     let now = new Date("2026-12-10T03:00:00Z"); // world day 2026-12-10 (JST 12:00)
     const { kernel } = makeKernel({ now: () => now });

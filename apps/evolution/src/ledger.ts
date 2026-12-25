@@ -14,7 +14,7 @@ export interface LedgerSql {
 export type ReserveResult =
   | { ok: true }
   | { ok: false; reason: "budget"; remaining: number }
-  | { ok: false; reason: "call_limit" }
+  | { ok: false; reason: "call_limit" | "cost_limit" | "time_limit" }
   | { ok: false; reason: "done"; status: string; used: number };
 
 /** World day: the date in JST shifted by the 04:00 boundary (same rule as the game). */
@@ -112,6 +112,13 @@ export class BudgetLedger {
       this.now().toISOString(),
       `${runId}:${step}`,
     );
+  }
+
+  developmentUsage(day: string) {
+    const rows = this.sql.all<{ run_id: string; tokens: number }>(
+      "SELECT run_id, COALESCE(used, reserved) AS tokens FROM llm_usage WHERE world_day = ?", day,
+    ).filter((row) => poolOf(row.run_id) === "development");
+    return { calls: rows.length, tokens: rows.reduce((sum, row) => sum + row.tokens, 0) };
   }
 
   usage(days = 7) {

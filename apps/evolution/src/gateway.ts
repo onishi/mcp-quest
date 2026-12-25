@@ -8,11 +8,12 @@
  * daily token budget are all configured. Prompts, outputs and the key are
  * never logged; failures are reported by status code only.
  */
+import type { TokenSplit } from "./development-budget.js";
 import type { ReserveResult } from "./ledger.js";
 
 export interface LedgerApi {
-  reserve(runId: string, step: string, model: string, tokens: number): Promise<ReserveResult> | ReserveResult;
-  settle(runId: string, step: string, used: number, status: "settled" | "failed", error?: string): Promise<void> | void;
+  reserve(runId: string, step: string, model: string, tokens: number, split?: TokenSplit): Promise<ReserveResult> | ReserveResult;
+  settle(runId: string, step: string, used: number, status: "settled" | "failed", error?: string, split?: TokenSplit): Promise<void> | void;
 }
 
 export interface GatewayConfig {
@@ -32,11 +33,12 @@ export interface GenerateRequest {
   maxOutputTokens: number;
   /** Ask for a JSON response (4-5 scenario drafts). */
   json?: boolean;
+  developmentDeadline?: number;
 }
 
 export type GenerateResult =
   | { ok: true; text: string; usedTokens: number }
-  | { ok: false; reason: "disabled" | "budget" | "call_limit" | "done" | "error"; detail?: string };
+  | { ok: false; reason: "disabled" | "budget" | "call_limit" | "cost_limit" | "time_limit" | "done" | "error"; detail?: string };
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -52,13 +54,23 @@ export function estimateTokens(prompt: string, maxOutputTokens: number): number 
 export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: GenerateRequest, fetchFn: typeof fetch = fetch): Promise<GenerateResult> {
   if (!gatewayEnabled(cfg)) return { ok: false, reason: "disabled" };
   const model = cfg.model!;
-  const estimate = estimateTokens(req.prompt, req.maxOutputTokens);
-  const r = await ledger.reserve(req.runId, req.step, model, estimate);
+  const development = req.developmentDeadline !== undefined;
+  const split = development
+    ? { input: new TextEncoder().encode(req.prompt).length + 256, output: req.maxOutputTokens }
+    : undefined;
+  const estimate = split ? split.input + split.output : estimateTokens(req.prompt, req.maxOutputTokens);
+  const r = await ledger.reserve(req.runId, req.step, model, estimate, split);
   if (!r.ok) {
-    if (r.reason === "call_limit") return r;
-    return { ok: false, reason: r.reason, detail: r.reason === "budget" ? `remaining ${r.remaining}` : `already ${r.status}` };
+    if (r.reason === "budget") return { ok: false, reason: r.reason, detail: `remaining ${r.remaining}` };
+    if (r.reason === "done") return { ok: false, reason: r.reason, detail: `already ${r.status}` };
+    return r;
   }
   try {
+    const timeout = development ? Math.min(540_000, req.developmentDeadline! - Date.now()) : 60_000;
+    if (timeout <= 0) {
+      await ledger.settle(req.runId, req.step, 0, "failed", "deadline", { input: 0, output: 0 });
+      return { ok: false, reason: "time_limit" };
+    }
     const res = await fetchFn(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey! },
@@ -66,28 +78,44 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
         contents: [{ role: "user", parts: [{ text: req.prompt }] }],
         generationConfig: { maxOutputTokens: req.maxOutputTokens, temperature: 0.7, ...(req.json ? { responseMimeType: "application/json" } : {}) },
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(timeout),
     });
     if (!res.ok) {
       // A rejected request (4xx) is not billed; anything else may have been: count the reservation.
-      await ledger.settle(req.runId, req.step, res.status < 500 ? 0 : estimate, "failed", `http ${res.status}`);
+      await ledger.settle(req.runId, req.step, res.status < 500 ? 0 : estimate, "failed", `http ${res.status}`, split && (res.status < 500 ? { input: 0, output: 0 } : split));
       return { ok: false, reason: "error", detail: `http ${res.status}` };
     }
     const body = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
-      usageMetadata?: { totalTokenCount?: number };
+      usageMetadata?: { totalTokenCount?: number; promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
     };
-    const used = body.usageMetadata?.totalTokenCount ?? estimate;
+    const usage = body.usageMetadata;
+    let actual: TokenSplit | undefined;
+    if (split) {
+      const input = usage?.promptTokenCount;
+      const output = (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0);
+      if (input === undefined || !Number.isSafeInteger(input) || input < 0 ||
+        !Number.isSafeInteger(output) || output < 0 || usage?.totalTokenCount !== input + output) {
+        await ledger.settle(req.runId, req.step, estimate, "failed", "invalid development usage", split);
+        return { ok: false, reason: "error", detail: "invalid development usage" };
+      }
+      actual = { input, output };
+    }
+    const used = actual ? actual.input + actual.output : usage?.totalTokenCount ?? estimate;
+    if (actual && split && (actual.input > split.input || actual.output > split.output)) {
+      await ledger.settle(req.runId, req.step, used, "failed", "usage exceeded reservation", actual);
+      return { ok: false, reason: "budget", detail: "usage exceeded reservation" };
+    }
     const text = (body.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
     if (!text) {
-      await ledger.settle(req.runId, req.step, used, "failed", `empty (${body.candidates?.[0]?.finishReason ?? "no candidate"})`);
+      await ledger.settle(req.runId, req.step, used, "failed", `empty (${body.candidates?.[0]?.finishReason ?? "no candidate"})`, actual);
       return { ok: false, reason: "error", detail: "empty response" };
     }
-    await ledger.settle(req.runId, req.step, used, "settled");
+    await ledger.settle(req.runId, req.step, used, "settled", undefined, actual);
     return { ok: true, text, usedTokens: used };
   } catch (e) {
     const detail = (e as Error).name === "TimeoutError" ? "timeout" : "network";
-    await ledger.settle(req.runId, req.step, estimate, "failed", detail);
+    await ledger.settle(req.runId, req.step, estimate, "failed", detail, split);
     return { ok: false, reason: "error", detail };
   }
 }

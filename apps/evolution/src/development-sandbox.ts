@@ -1,0 +1,162 @@
+import { Files } from "@cloudflare/sandbox";
+import { DurableObject } from "cloudflare:workers";
+import { revisionTaskSchema } from "../../../scripts/scenario-revision-task.js";
+import { developmentLimits, type DevelopmentEnv } from "./development-budget.js";
+import { reviseScenario, type DevelopmentCheckpoint, type RevisionTask, type Validation } from "./development-job.js";
+import type { EvolutionLedger } from "./ledger-do.js";
+
+export interface SandboxEnv extends DevelopmentEnv {
+  LEDGER: DurableObjectNamespace<EvolutionLedger>;
+  DEVELOPMENT_LOCAL_NETNS?: string;
+}
+
+export interface FakeRevisionResponse {
+  text: string;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens?: number;
+}
+
+const script = "/workspace/source/scripts/sandbox-scenario-revision.ts";
+const taskPath = "/tmp/revision-task.json";
+const responsePath = "/tmp/revision-response.json";
+const validationChecks = ["scope", "version", "compile", "reachability"];
+
+export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
+  private active = false;
+
+  private readState() {
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS revision_state (id INTEGER PRIMARY KEY, data TEXT NOT NULL)");
+    const row = this.ctx.storage.sql.exec<{ data: string }>("SELECT data FROM revision_state WHERE id = 1").toArray()[0];
+    return row ? JSON.parse(row.data) as DevelopmentCheckpoint : undefined;
+  }
+
+  /** Internal RPC for a trusted operator-selected task. There is no HTTP entry point. */
+  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[]) {
+    const task = revisionTaskSchema.parse(taskInput);
+    if (this.active) throw new Error("already_running");
+    this.active = true;
+    try {
+      return await this.runTask(task, fixtures);
+    } finally {
+      this.active = false;
+    }
+  }
+
+  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[]) {
+    const limits = developmentLimits(this.env);
+    const ledger = this.env.LEDGER.getByName("ledger");
+    const container = this.ctx.container;
+    const prior = this.readState();
+    if (prior && JSON.stringify(prior.task) !== JSON.stringify(task)) throw new Error("approval_changed");
+    if (prior?.validation?.ok && prior.reason === "complete") return this.artifacts();
+    const state: DevelopmentCheckpoint = prior ?? { task, attempts: [], reason: "pending", next: "resume" };
+    const save = async () => {
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify(state));
+    };
+    if (!container || !Object.values(limits).every(Boolean)) {
+      state.reason = "disabled";
+      await save();
+      return this.artifacts();
+    }
+    const lease = crypto.randomUUID();
+    const slot = await ledger.beginDevelopment(lease);
+    if (!slot) {
+      state.reason = "time_limit";
+      await save();
+      return this.artifacts();
+    }
+    await this.ctx.storage.put("day", slot.day);
+    let signal: AbortSignal | undefined;
+    try {
+      await this.ctx.storage.setAlarm(slot.deadline);
+      const remaining = slot.deadline - Date.now();
+      if (remaining <= 0) throw new Error("time_limit");
+      signal = AbortSignal.timeout(remaining);
+      if (container.running) await container.destroy();
+      signal.throwIfAborted();
+      container.start({ image: container.images.workspace, instance: "basic", enableInternet: false });
+      await container.setInactivityTimeout(Math.min(60_000, remaining));
+      const files = new Files(container);
+      const execute = async (args: string[], stage: string) => {
+        // Local Wrangler may keep Docker's egress route despite enableInternet: false.
+        const command = this.env.DEVELOPMENT_LOCAL_NETNS === "1" ? ["unshare", "--net", "--", ...args] : args;
+        const process = await container.exec(command, { signal, cwd: "/workspace/source" });
+        const output = await process.output();
+        signal!.throwIfAborted();
+        if (output.exitCode !== 0) throw new Error(`${stage}_failed: ${new TextDecoder().decode(output.stderr).slice(0, 800)}`);
+        return new TextDecoder().decode(output.stdout);
+      };
+      // Test egress before transferring the task or any response.
+      await execute(["node", "/workspace/source/scripts/check-development-egress.mjs"], "egress_probe");
+      await files.writeFile(taskPath, JSON.stringify(task));
+      let step = 0;
+      const transport: typeof fetch = async () => {
+        const fixture = fixtures[step];
+        if (!fixture) throw new Error("Missing fake response");
+        const { inputTokens, outputTokens, thoughtTokens = 0 } = fixture;
+        return Response.json({
+          candidates: [{ content: { parts: [{ text: fixture.text }] } }],
+          usageMetadata: {
+            promptTokenCount: inputTokens, candidatesTokenCount: outputTokens,
+            thoughtsTokenCount: thoughtTokens, totalTokenCount: inputTokens + outputTokens + thoughtTokens,
+          },
+        });
+      };
+      await reviseScenario({
+        task, state, save, deadline: slot.deadline, tokens: limits.tokens, transport,
+        runId: `local:${slot.day}:development`,
+        source: () => execute(["node", "--import", "tsx", script, taskPath], "read_base"),
+        validate: async (response) => {
+          await files.writeFile(responsePath, response);
+          return JSON.parse(await execute(["node", "--import", "tsx", script, taskPath, responsePath], "validation_command")) as Validation;
+        },
+        ledger: {
+          reserve: (runId, attempt, model, _tokens, split) => {
+            step = attempt === "revision-1" ? 0 : 1;
+            return ledger.reserveDevelopment(lease, runId, `${this.ctx.id}:${attempt}`, model, split!);
+          },
+          settle: (runId, attempt, _tokens, status, error, split) =>
+            ledger.settleDevelopment(runId, `${this.ctx.id}:${attempt}`, split!, status, error),
+        },
+      });
+      state.reason = "complete";
+      state.next = "review_candidate";
+    } catch (error) {
+      state.reason = signal?.aborted ? "time_limit" : (error as Error).message;
+      state.next = state.reason === "validation_failed" || state.reason === "done" ? "review_saved_work" : "resume";
+    } finally {
+      try {
+        if (container.running) await container.destroy();
+        await this.ctx.storage.deleteAlarm();
+        await ledger.endDevelopment(lease);
+      } catch {
+        state.reason = "cleanup_failed";
+        state.next = "verify_container_stopped";
+      } finally {
+        await save();
+      }
+    }
+    return this.artifacts();
+  }
+
+  async alarm() {
+    const container = this.ctx.container;
+    if (container?.running) await container.destroy();
+  }
+
+  async artifacts() {
+    const state = this.readState();
+    if (!state) return null;
+    const day = await this.ctx.storage.get<string>("day");
+    const usage = day ? await this.env.LEDGER.getByName("ledger").developmentUsage(day) : null;
+    const completed = state.validation?.ok ? state.validation.report.checks : state.validation?.failure.checks ?? [];
+    const failed = state.validation?.ok === false ? state.validation.failure.failed : undefined;
+    return {
+      ...state,
+      candidateDiff: state.validation?.ok ? "validation.bundle" : state.attempts.length ? "attempts" : null,
+      completed, failed, unrun: validationChecks.filter((check) => !completed.includes(check) && failed !== check),
+      usage, running: this.ctx.container?.running ?? false,
+    };
+  }
+}

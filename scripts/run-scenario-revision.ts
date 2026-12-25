@@ -140,7 +140,7 @@ async function run(taskFile: string, configFile: string, directory: string) {
                 }
                 return ledger.reserve(args[0], args[1], args[2], reservation);
               },
-              settle: (...args) => ledger.settle(...args),
+              settle: (runId, step, used, status, error) => ledger.settle(runId, step, used, status, error),
             },
             {
               runId, step: "scenario-revision", json: true, maxOutputTokens: config.maxOutputTokens,
