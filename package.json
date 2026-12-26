@@ -11,8 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "check:llm-free": "node scripts/check-llm-free.mjs",
-    "check:scenarios": "tsx scripts/check-scenarios.ts",
-    "sim:report": "tsx tests/simulation/report.ts",
+    "check:scenarios": "node --import tsx scripts/check-scenarios.ts",
+    "sim:report": "node --import tsx tests/simulation/report.ts",
     "ci": "npm run typecheck && npm run check:llm-free && npm run check:scenarios && npm test",
     "dev": "npm run dev -w @mcp-quest/game"
   },
