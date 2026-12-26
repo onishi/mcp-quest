@@ -6,17 +6,33 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "mcp-quest-evolution",
-  "main": "src/index.ts",
+  "main": "src/development-entry.ts",
+  "compatibility_flags": ["nodejs_compat"],
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   "triggers": { "crons": ["0 19 * * *"] },
   "vars": { "GEMINI_MODEL": "gemini-3.8-flash", "LLM_DAILY_TOKEN_BUDGET": "10000", "LLM_SCENARIO_TOKEN_BUDGET": "30000", "LLM_ENSEMBLE_TOKEN_BUDGET": "10000", "LLM_TRIAGE_TOKEN_BUDGET": "20000" },
   "services": [{ "binding": "GAME", "service": "mcp-quest-game", "entrypoint": "DailyGate" }],
-  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "EvolutionLedger" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EvolutionLedger"] }],
+  "durable_objects": { "bindings": [
+    { "name": "LEDGER", "class_name": "EvolutionLedger" },
+    { "name": "SANDBOX", "class_name": "DevelopmentSandbox" }
+  ] },
+  "containers": [{
+    "class_name": "DevelopmentSandbox",
+    "scheduling_policy": "durable_object",
+    "images": { "workspace": { "dockerfile": "./.development-image/Dockerfile", "build_context": "./.development-image" } }
+  }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["EvolutionLedger"] },
+    { "tag": "v2", "new_sqlite_classes": ["DevelopmentSandbox"] }
+  ],
   "env": {
     "production": {
       "name": "mcp-quest-evolution-production",
+      "main": "src/index.ts",
+      "compatibility_flags": [],
+      "containers": [],
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["EvolutionLedger"] }],
       "triggers": { "crons": ["0 19 * * *"] },
       "vars": { "GEMINI_MODEL": "gemini-3.8-flash", "LLM_DAILY_TOKEN_BUDGET": "10000", "LLM_SCENARIO_TOKEN_BUDGET": "30000", "LLM_ENSEMBLE_TOKEN_BUDGET": "10000", "LLM_TRIAGE_TOKEN_BUDGET": "20000" },
       "services": [{ "binding": "GAME", "service": "mcp-quest-game-production", "entrypoint": "DailyGate" }],

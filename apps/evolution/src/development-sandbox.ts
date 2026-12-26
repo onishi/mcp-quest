@@ -32,18 +32,18 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
   }
 
   /** Internal RPC for a trusted operator-selected task. There is no HTTP entry point. */
-  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[]) {
+  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[], timeoutMs?: number) {
     const task = revisionTaskSchema.parse(taskInput);
     if (this.active) throw new Error("already_running");
     this.active = true;
     try {
-      return await this.runTask(task, fixtures);
+      return await this.runTask(task, fixtures, timeoutMs);
     } finally {
       this.active = false;
     }
   }
 
-  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[]) {
+  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[], timeoutMs?: number) {
     const limits = developmentLimits(this.env);
     const ledger = this.env.LEDGER.getByName("ledger");
     const container = this.ctx.container;
@@ -60,7 +60,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       return this.artifacts();
     }
     const lease = crypto.randomUUID();
-    const slot = await ledger.beginDevelopment(lease);
+    const slot = await ledger.beginDevelopment(lease, timeoutMs);
     if (!slot) {
       state.reason = "time_limit";
       await save();
