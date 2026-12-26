@@ -47,7 +47,7 @@ export async function reviseScenario(options: {
       const result = await generate(
         options.liveGateway ?? { apiKey: "fixture", model: "fixture", dailyTokenBudget: tokens },
         ledger,
-        { runId, step: `revision-${index + 1}`, prompt, maxOutputTokens: options.liveGateway ? 16_000 : 40_000, json: true, developmentDeadline: deadline,
+        { runId, step: `revision-${index + 1}`, prompt, maxOutputTokens: options.liveGateway ? 32_000 : 40_000, json: true, developmentDeadline: deadline,
           onDevelopmentUsage: options.liveGateway ? (usage) => (state.measurements ??= []).push(usage) : undefined },
         transport,
       );

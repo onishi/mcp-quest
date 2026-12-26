@@ -9,7 +9,7 @@ on:
         options: [確認だけ, 1件実行]
         default: 確認だけ
       confirmed_world_day:
-        description: ステージングの日次コンソールで全ジョブ完了を確認した最新の世界日（YYYY-MM-DD）
+        description: ステージングの evolution のログで日次処理の完了を確認した、直近の終わった世界日（YYYY-MM-DD）
         required: true
         type: string
 
@@ -54,15 +54,18 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           # Leave enough time for deploy, Cron propagation, and cleanup before 04:00 JST.
           python -c 'import time; assert (19 * 3600 - time.time()) % 86400 > 2700, "Too close to 04:00 JST"'
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
           touch "$RUNNER_TEMP/escort-restore"
           cd apps/evolution
-          timeout 8m npx --no-install wrangler deploy --env="" --config .escort-trial.json > "$RUNNER_TEMP/escort-deploy.log" 2>&1
-          timeout 15m npx --no-install wrangler tail mcp-quest-evolution --config .escort-trial.json --format json             > "$RUNNER_TEMP/escort-tail.json" 2>"$RUNNER_TEMP/escort-tail.err" &
+          timeout 8m npx --no-install wrangler deploy --env="" --config .escort-trial.json > "$RUNNER_TEMP/escort-deploy.log" 2>&1 ||
+            { tail -n 40 "$RUNNER_TEMP/escort-deploy.log"; exit 1; }
+          timeout 15m npx --no-install wrangler tail mcp-quest-evolution --config .escort-trial.json --format json > "$RUNNER_TEMP/escort-tail.json" 2>"$RUNNER_TEMP/escort-tail.err" &
           tail_pid=$!
           trap 'kill "$tail_pid" 2>/dev/null || true' EXIT
           cd ../..
           mkdir -p "$RUNNER_TEMP/escort-result"
-          node scripts/collect-staging-escort-trial.mjs "$RUNNER_TEMP/escort-tail.json" "$RUNNER_TEMP/escort-result"
+          node scripts/collect-staging-escort-trial.mjs "$RUNNER_TEMP/escort-tail.json" "$RUNNER_TEMP/escort-result" ||
+            { tail -n 20 "$RUNNER_TEMP/escort-tail.err"; exit 1; }
       - name: Restore the normal staging Worker
         if: always() && inputs.mode == '1件実行'
         timeout-minutes: 12
@@ -74,7 +77,7 @@ jobs:
             cd apps/evolution
             if ! timeout 5m npx --no-install wrangler deploy --env="" --config .escort-normal.json > "$RUNNER_TEMP/escort-restore.log" 2>&1; then
               timeout 5m npx --no-install wrangler deploy --env="" --config .escort-normal.json >> "$RUNNER_TEMP/escort-restore.log" 2>&1 ||
-                { echo "::error::Staging restoration failed. Restore the normal Evolution Worker before another dispatch."; exit 1; }
+                { tail -n 40 "$RUNNER_TEMP/escort-restore.log"; echo "::error::Staging restoration failed. Restore the normal Evolution Worker before another dispatch."; exit 1; }
             fi
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
