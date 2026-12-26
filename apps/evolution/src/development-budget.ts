@@ -51,11 +51,12 @@ export class DevelopmentBudget {
     )[0]!.total;
   }
 
-  begin(id: string) {
+  begin(id: string, maximum = this.limits.time) {
+    if (!Number.isSafeInteger(maximum) || maximum <= 0) return null;
     const start = this.now();
     const day = worldDay(new Date(start));
     const boundary = Date.parse(day + "T19:00:00Z");
-    const remaining = Math.min(this.limits.time - this.total("development_time", day), boundary - start);
+    const remaining = Math.min(maximum, this.limits.time - this.total("development_time", day), boundary - start);
     if (!Object.values(this.limits).every(Boolean) || remaining <= 0) return null;
     this.sql.run("INSERT INTO development_time VALUES (?, ?, ?, ?, NULL)", id, day, start, remaining);
     return { day, start, deadline: start + remaining };

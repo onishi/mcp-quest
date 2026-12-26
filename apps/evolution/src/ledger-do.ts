@@ -38,8 +38,8 @@ export class EvolutionLedger extends DurableObject<Env> {
     this.ledger.settle(runId, step, used, status, error);
   }
 
-  beginDevelopment(lease: string) {
-    return this.development.begin(lease);
+  beginDevelopment(lease: string, maximum?: number) {
+    return this.development.begin(lease, maximum);
   }
 
   endDevelopment(lease: string) {

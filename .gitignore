@@ -4,3 +4,6 @@ node_modules/
 dist/
 coverage/
 *.log
+
+/apps/evolution/.development-image/
+/apps/evolution/.issue9-smoke.json

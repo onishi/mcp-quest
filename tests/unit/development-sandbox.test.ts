@@ -37,7 +37,9 @@ describe("development time and cost reservations", () => {
     expect(budget.usage("2026-12-26")).toEqual({ nanos: 24_000_000, elapsedMs: 100_000 });
     expect(budget.begin("second")?.deadline).toBe(now + 500_000);
     now = Date.parse("2026-12-26T19:00:00Z");
-    expect(budget.begin("tomorrow")?.deadline).toBe(now + 600_000);
+    expect(budget.begin("invalid", -1)).toBeNull();
+    expect(budget.begin("smoke", 1000)?.deadline).toBe(now + 1000);
+    expect(budget.begin("tomorrow")?.deadline).toBe(now + 599_000);
     expect(budget.hasAttempt("task:first")).toBe(true);
   });
 });

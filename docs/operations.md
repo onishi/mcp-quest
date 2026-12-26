@@ -159,3 +159,27 @@ curl --fail-with-body http://127.0.0.1:8797/__scheduled
 まずステージングの Evolution Worker のみを、承認済み設定で Wrangler の dry-run に通し、明示承認後に同じ設定で deploy する。既存の日次ゲートと Worker の 404 を確認する。実モデルへの切り替えと日次起動は別の作業として有効化する。この実装のコンテナには LLM キー、GitHub 認証情報、ゲーム接続が不要。
 
 新規実行を止めるには開発用上限のいずれかを0に設定する。処理中の Sandbox は完了または期限で破棄される。停止確認は内部 RPC の `artifacts()` の `running` と停止理由、および Cloudflare 側のインスタンスの状態で行う。`cleanup_failed` なら期限経過後の停止を確認し、動いていれば運営が停止する。ブランチや SQLite の成果物はレビューまで保持する。
+
+### ステージングで一度だけ偽応答を試す
+
+ステージングの通常設定は `apps/evolution/wrangler.jsonc` のトップレベル。開発用上限は未設定で、Cron は従来の `0 19 * * *`。本番の dry-run には `--env production --dry-run` を指定し、Sandbox・試験変数・試験 Cron が含まれないことをデプロイ前に確認する。
+
+承認後、信頼済みのチェックアウトで次を実行する。試験 ID はその試験に固有の値を使う。
+
+```sh
+sh scripts/prepare-development-image.sh apps/evolution/.development-image
+node scripts/prepare-staging-sandbox-smoke.mjs issue9-20261226-smoke
+cd apps/evolution
+npx wrangler deploy --dry-run --env="" --config .issue9-smoke.json
+npx wrangler deploy --dry-run --env="" --config wrangler.jsonc
+npx wrangler deploy --env="" --config .issue9-smoke.json
+```
+
+`wrangler tail mcp-quest-evolution` で `sandbox-staging-` のログを確認する。一時 Cron は同じ ID で保存結果があれば処理をスキップする。外向き接続を検出した場合は試験を中止し、通常設定に戻す。各ケースの `running` と `wrangler containers instances <application-id>` を確認する。試験入口を取り除き開発用上限を無効に戻すには、通常設定を `npx wrangler deploy --env="" --config wrangler.jsonc` で再デプロイする。通常の Cron だけが残り、公開 HTTP が 404 であることを確認し、今回生成した一時設定とイメージの作業ディレクトリを片付ける。
+
+### 2026-12-26 のステージング試験記録
+
+- 試験版 `8d9039f8-88c8-45ea-bcf1-b3702360b77d` の一時 Cron で実行。Cron の伝播待ちに用意した予備版 `3cfe2d78-6f45-4d3f-87de-59c7901280f0` と専用キューではメッセージを送信せず、コンシューマーとキューを削除した。
+- Cloudflare 上ではローカル専用設定を使わず、HTTPS と公開 IP への TCP の遮断を確認。候補 `c06740ecf2eb7f1de7d5caceb456ebb18ce35c1d` のレポートと Git bundle を停止後に再読込した。台帳は2回、700トークン、3,390,000ナノドル（0.00339ドルの偽応答換算）。既存台帳は同じ名前空間で、直近6世界日の集計が試験前後で一致した。
+- Worker から計測した経過時間は成功52.382秒、ベース不一致31.928秒、1秒枠の時間切れ1.941秒。3インスタンスすべて Cloudflare 上で `inactive`。台帳の合算時間は83.302秒。Containers の CPU・メモリ・ディスク等の計測値は Analytics に集計行が返らず、実請求額は未検証。
+- 通常設定に戻した版は `c451fdf7-cb4e-4c04-8e03-863eaa65658d`。開発上限は未設定で、通常 Cron は `0 19 * * *` のみ。公開 HTTP は404。ゲームの登録なしスモークは28/28。次の定期実行（2026-12-27 04:00 JST）は試験終了時に未到来。試験の成果物と台帳はレビュー用に保持した。
