@@ -183,3 +183,13 @@ npx wrangler deploy --env="" --config .issue9-smoke.json
 - Cloudflare 上ではローカル専用設定を使わず、HTTPS と公開 IP への TCP の遮断を確認。候補 `c06740ecf2eb7f1de7d5caceb456ebb18ce35c1d` のレポートと Git bundle を停止後に再読込した。台帳は2回、700トークン、3,390,000ナノドル（0.00339ドルの偽応答換算）。既存台帳は同じ名前空間で、直近6世界日の集計が試験前後で一致した。
 - Worker から計測した経過時間は成功52.382秒、ベース不一致31.928秒、1秒枠の時間切れ1.941秒。3インスタンスすべて Cloudflare 上で `inactive`。台帳の合算時間は83.302秒。Containers の CPU・メモリ・ディスク等の計測値は Analytics に集計行が返らず、実請求額は未検証。
 - 通常設定に戻した版は `c451fdf7-cb4e-4c04-8e03-863eaa65658d`。開発上限は未設定で、通常 Cron は `0 19 * * *` のみ。公開 HTTP は404。ゲームの登録なしスモークは28/28。次の定期実行（2026-12-27 04:00 JST）は試験終了時に未到来。試験の成果物と台帳はレビュー用に保持した。
+
+### ヨハンの会話を1回だけ試す
+
+`Staging escort revision trial` は GitHub Actions の手動起動専用。GitHub の Settings → Environments で `staging` を作り、デプロイ許可ブランチを `main` に限定する。`CLOUDFLARE_ACCOUNT_ID` は Environment の変数、`CLOUDFLARE_API_TOKEN` は Environment のシークレットとして登録する。Cloudflare では対象アカウントに限定した API トークンを作り、Workers Scripts Edit（スクリプトと Cron の更新）、Containers Edit（コンテナ更新と Cloudflare 管理レジストリへのイメージ公開）、Workers Tail Read（実行結果の読み取り）を付ける。トークンの権限はアカウント単位なので、ステージング専用アカウントを使える場合はそのアカウントに絞る。Gemini のキーはステージング Worker の既存シークレット `GEMINI_API_KEY` を使う。 [Cloudflare の権限一覧](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
+
+1. ステージングの `/console/daily` で、直近 JST 04:00 の対象世界日のジョブがすべて完了したことを確認する。その世界日を入力し、`確認だけ` でイメージのビルドと通常版・試験版の dry-run を行う。
+2. 2026-12-27 04:00 JST 以降、次の 04:00 JST まで45分以上ある時間に、同じ日次確認をして `1件実行` を選ぶ。一時 Cron は `DailyGate.pendingDays()` で日次の未完了がないことを再確認する。試験専用 ID は `issue12-escort-herbs` に固定し、開始記録があれば再実行しない。
+3. 成果物 `staging-escort-trial` の `result.json` で停止状態、検証項目、呼び出しごとの予約、実測と換算費用を見る。採用候補がある場合は `candidate.diff` も読む。ワークフローは試験版のデプロイを試みた時点から通常設定への復帰を試みる。復帰に失敗した場合は次回の起動を止め、運営者が通常設定と Sandbox の停止を確認する。結果の台帳と固定 ID の開始記録は保持する。
+
+試験では既存の Gemini ゲートウェイと開発用予算を使う。各回の予約上限は入力64,000・出力16,000トークン、単価は入力1,500・出力（思考込み）7,500ナノドル/トークン。2回の最大予約は160,000トークン・432,000,000ナノドル（0.432ドル）。実行前に対象モデルの適用単価を確認する。応答メタデータが得られない場合、実測は不明で台帳の精算は既存ゲートウェイの規則に従う。
