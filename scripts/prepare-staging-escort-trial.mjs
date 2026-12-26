@@ -6,7 +6,7 @@ const now = Date.now();
 const dayMs = 86_400_000;
 const boundary = Math.floor((now - 19 * 3_600_000) / dayMs) * dayMs + 19 * 3_600_000;
 const previousDay = new Date(boundary - 19 * 3_600_000).toISOString().slice(0, 10);
-if (confirmedDay !== previousDay) throw new Error("Confirm the latest finished world day in staging /console/daily.");
+if (confirmedDay !== previousDay) throw new Error("Expected the latest finished world day, confirmed in the staging Evolution Worker logs.");
 
 const raw = readFileSync("apps/evolution/wrangler.jsonc", "utf8");
 const config = JSON.parse(raw.slice(raw.indexOf("{")));
@@ -20,8 +20,8 @@ const save = (name) => writeFileSync(`apps/evolution/.${name}.json`, JSON.string
 save("escort-normal");
 config.main = "../../scripts/stage-escort-trial.ts";
 config.triggers.crons.push("*/2 * * * *");
-const maxInput = 64_000;
-const maxOutput = 16_000;
+const maxInput = 48_000;
+const maxOutput = 32_000;
 const inputPrice = 1500;
 const outputPrice = 7500;
 const reservedNanos = 2 * (maxInput * inputPrice + maxOutput * outputPrice);

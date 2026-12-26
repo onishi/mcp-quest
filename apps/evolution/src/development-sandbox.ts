@@ -126,7 +126,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         },
         ledger: {
           reserve: (runId, attempt, model, _tokens, split) => {
-            if (live && split!.input > 64_000) return Promise.resolve({ ok: false as const, reason: "budget" as const, remaining: 64_000 });
+            if (live && split!.input > 48_000) return Promise.resolve({ ok: false as const, reason: "budget" as const, remaining: 48_000 });
             step = attempt === "revision-1" ? 0 : 1;
             return ledger.reserveDevelopment(lease, runId, `${this.ctx.id}:${attempt}`, model, split!);
           },
