@@ -89,3 +89,17 @@ it("resumes a saved response after a Sandbox failure without making another mode
   expect(state.validation?.ok).toBe(true);
   expect(transport).toHaveBeenCalledOnce();
 });
+
+it("rejects a development request with neither fixtures nor a live gateway", async () => {
+  const state: DevelopmentCheckpoint = {
+    task: { taskId: "fixture", baseCommit: "a".repeat(40), path: "world/scenarios/escort_herbs.json", handoff: "" },
+    attempts: [], reason: "pending", next: "resume",
+  };
+  const source = vi.fn(async () => "{}");
+  await expect(reviseScenario({
+    task: state.task, state, source, runId: "fixture", tokens: 160_000, deadline: Date.now() + 10_000,
+    validate: vi.fn(), save: vi.fn(),
+    ledger: { reserve: vi.fn(), settle: vi.fn() },
+  })).rejects.toThrow("disabled");
+  expect(source).not.toHaveBeenCalled();
+});
