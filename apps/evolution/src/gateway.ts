@@ -34,6 +34,16 @@ export interface GenerateRequest {
   /** Ask for a JSON response (4-5 scenario drafts). */
   json?: boolean;
   developmentDeadline?: number;
+  onDevelopmentUsage?: (usage: DevelopmentUsage) => void;
+}
+
+export interface DevelopmentUsage {
+  reserved: TokenSplit;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  thoughtTokens: number | null;
+  reservedMs: number;
+  elapsedMs: number;
 }
 
 export type GenerateResult =
@@ -65,8 +75,10 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
     if (r.reason === "done") return { ok: false, reason: r.reason, detail: `already ${r.status}` };
     return r;
   }
+  const started = Date.now();
+  const timeout = development ? Math.min(540_000, req.developmentDeadline! - started) : 60_000;
+  let measured: Omit<DevelopmentUsage, "reserved" | "reservedMs" | "elapsedMs"> | undefined;
   try {
-    const timeout = development ? Math.min(540_000, req.developmentDeadline! - Date.now()) : 60_000;
     if (timeout <= 0) {
       await ledger.settle(req.runId, req.step, 0, "failed", "deadline", { input: 0, output: 0 });
       return { ok: false, reason: "time_limit" };
@@ -100,6 +112,10 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
         return { ok: false, reason: "error", detail: "invalid development usage" };
       }
       actual = { input, output };
+      measured = {
+        inputTokens: input, outputTokens: usage?.candidatesTokenCount ?? 0,
+        thoughtTokens: usage?.thoughtsTokenCount ?? 0,
+      };
     }
     const used = actual ? actual.input + actual.output : usage?.totalTokenCount ?? estimate;
     if (actual && split && (actual.input > split.input || actual.output > split.output)) {
@@ -117,5 +133,12 @@ export async function generate(cfg: GatewayConfig, ledger: LedgerApi, req: Gener
     const detail = (e as Error).name === "TimeoutError" ? "timeout" : "network";
     await ledger.settle(req.runId, req.step, estimate, "failed", detail, split);
     return { ok: false, reason: "error", detail };
+  } finally {
+    if (split) req.onDevelopmentUsage?.({
+      reserved: split,
+      reservedMs: Math.max(0, timeout),
+      elapsedMs: Date.now() - started,
+      ...(measured ?? { inputTokens: null, outputTokens: null, thoughtTokens: null }),
+    });
   }
 }

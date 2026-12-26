@@ -1,3 +1,4 @@
+import { escortScope } from "./escort-trial.js";
 import { Files } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import { revisionTaskSchema } from "../../../scripts/scenario-revision-task.js";
@@ -8,6 +9,8 @@ import type { EvolutionLedger } from "./ledger-do.js";
 export interface SandboxEnv extends DevelopmentEnv {
   LEDGER: DurableObjectNamespace<EvolutionLedger>;
   DEVELOPMENT_LOCAL_NETNS?: string;
+  DEVELOPMENT_LIVE_TRIAL?: string;
+  GEMINI_API_KEY?: string;
 }
 
 export interface FakeRevisionResponse {
@@ -32,7 +35,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
   }
 
   /** Internal RPC for a trusted operator-selected task. There is no HTTP entry point. */
-  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[], timeoutMs?: number) {
+  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number) {
     const task = revisionTaskSchema.parse(taskInput);
     if (this.active) throw new Error("already_running");
     this.active = true;
@@ -43,17 +46,25 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     }
   }
 
-  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[], timeoutMs?: number) {
+  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number) {
     const limits = developmentLimits(this.env);
     const ledger = this.env.LEDGER.getByName("ledger");
     const container = this.ctx.container;
     const prior = this.readState();
+    if (fixtures === undefined && prior) return this.artifacts();
     if (prior && JSON.stringify(prior.task) !== JSON.stringify(task)) throw new Error("approval_changed");
     if (prior?.validation?.ok && prior.reason === "complete") return this.artifacts();
     const state: DevelopmentCheckpoint = prior ?? { task, attempts: [], reason: "pending", next: "resume" };
     const save = async () => {
       this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify(state));
     };
+    const live = fixtures === undefined;
+    if (live && (this.env.DEVELOPMENT_LIVE_TRIAL !== "1" || this.env.DEVELOPMENT_LOCAL_NETNS ||
+        !this.env.GEMINI_API_KEY || task.taskId !== "issue12-escort-herbs" ||
+        task.path !== "world/scenarios/escort_herbs.json")) {
+      throw new Error("live_development_disabled");
+    }
+    if (live) await save();
     if (!container || !Object.values(limits).every(Boolean)) {
       state.reason = "disabled";
       await save();
@@ -76,7 +87,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       if (container.running) await container.destroy();
       signal.throwIfAborted();
       container.start({ image: container.images.workspace, instance: "basic", enableInternet: false });
-      await container.setInactivityTimeout(Math.min(60_000, remaining));
+      await container.setInactivityTimeout(live ? remaining : Math.min(60_000, remaining));
       const files = new Files(container);
       const execute = async (args: string[], stage: string) => {
         // Local Wrangler may keep Docker's egress route despite enableInternet: false.
@@ -91,7 +102,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       await execute(["node", "/workspace/source/scripts/check-development-egress.mjs"], "egress_probe");
       await files.writeFile(taskPath, JSON.stringify(task));
       let step = 0;
-      const transport: typeof fetch = async () => {
+      const transport: typeof fetch | undefined = fixtures && (async () => {
         const fixture = fixtures[step];
         if (!fixture) throw new Error("Missing fake response");
         const { inputTokens, outputTokens, thoughtTokens = 0 } = fixture;
@@ -102,9 +113,11 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
             thoughtsTokenCount: thoughtTokens, totalTokenCount: inputTokens + outputTokens + thoughtTokens,
           },
         });
-      };
+      });
       await reviseScenario({
         task, state, save, deadline: slot.deadline, tokens: limits.tokens, transport,
+        liveGateway: live ? { apiKey: this.env.GEMINI_API_KEY, model: "gemini-3.8-flash", dailyTokenBudget: limits.tokens } : undefined,
+        checkScope: live ? escortScope : undefined,
         runId: `local:${slot.day}:development`,
         source: () => execute(["node", "--import", "tsx", script, taskPath], "read_base"),
         validate: async (response) => {
@@ -113,6 +126,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         },
         ledger: {
           reserve: (runId, attempt, model, _tokens, split) => {
+            if (live && split!.input > 64_000) return Promise.resolve({ ok: false as const, reason: "budget" as const, remaining: 64_000 });
             step = attempt === "revision-1" ? 0 : 1;
             return ledger.reserveDevelopment(lease, runId, `${this.ctx.id}:${attempt}`, model, split!);
           },
@@ -123,7 +137,8 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       state.reason = "complete";
       state.next = "review_candidate";
     } catch (error) {
-      state.reason = signal?.aborted ? "time_limit" : (error as Error).message;
+      state.reason = signal?.aborted ? "time_limit" : (live && !["disabled", "validation_failed", "budget", "call_limit", "cost_limit", "time_limit", "done", "error",
+        "response_too_large"].includes((error as Error).message) ? "trial_failed" : (error as Error).message);
       state.next = state.reason === "validation_failed" || state.reason === "done" ? "review_saved_work" : "resume";
     } finally {
       try {
@@ -154,6 +169,15 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     const failed = state.validation?.ok === false ? state.validation.failure.failed : undefined;
     return {
       ...state,
+      measurements: state.measurements?.map((call) => {
+        const { input, output } = developmentLimits(this.env);
+        return {
+          ...call,
+          reservedNanos: call.reserved.input * input + call.reserved.output * output,
+          usedNanos: call.inputTokens === null || call.outputTokens === null || call.thoughtTokens === null
+            ? null : call.inputTokens * input + (call.outputTokens + call.thoughtTokens) * output,
+        };
+      }),
       candidateDiff: state.validation?.ok ? "validation.bundle" : state.attempts.length ? "attempts" : null,
       completed, failed, unrun: validationChecks.filter((check) => !completed.includes(check) && failed !== check),
       usage, running: this.ctx.container?.running ?? false,
