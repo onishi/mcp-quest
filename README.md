@@ -70,5 +70,10 @@ Claude 等の実クライアントから接続するには公開 HTTPS の URL �
 - [`docs/scenario-dsl.md`](docs/scenario-dsl.md) — シナリオの書き方と検証項目
 - [`docs/scenario-authoring.md`](docs/scenario-authoring.md) — シナリオの企画とチェックリスト、成績表の読み方
 - [`docs/phase2-design.md`](docs/phase2-design.md) — フェーズ2の設計と決定事項
+- [`docs/phase3-design.md`](docs/phase3-design.md) — フェーズ3の設計（世界の日次処理と新聞・冒険録の公開）
+- [`docs/phase4-design.md`](docs/phase4-design.md) — フェーズ4の設計（世界の変化に応じた冒険の再構成と在庫管理）
+- [`docs/phase5-design.md`](docs/phase5-design.md) — フェーズ5の設計（冒険の結末による世界設定の確定と知識の伝播）
+- [`docs/phase6-design.md`](docs/phase6-design.md) — フェーズ6の設計（プレイヤーの機能要望の整理と発明史への掲載）
+- [`docs/phase7-design.md`](docs/phase7-design.md) — フェーズ7の設計（日次のシナリオ改訂・検証と下書き PR の作成）
 - [`docs/operations.md`](docs/operations.md) — デプロイ、運営コンソール、障害時の対応
 - [`AGENTS.md`](AGENTS.md) — AI 開発エージェント向けの規約
