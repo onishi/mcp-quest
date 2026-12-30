@@ -51,6 +51,59 @@ describe("repeatable escort jobs", () => {
     expect(JSON.stringify(kernel.consoleSnapshot().facts)).toBe(factsBefore);
   });
 
+  it.each(["way_clear", "both_wolves"])("Yohan's new conversation is gated and once-only (%s)", (route) => {
+    const { kernel } = makeKernel();
+    const acc = newPlayer(kernel);
+    const chr = newCharacter(kernel, acc);
+    const s = kernel.call(acc, "start_adventure", { character_id: chr, adventure_id: "escort_herbs", request_id: rid() }) as any;
+    let turn = s.turn as number;
+    const go = (action_id: string, parameters: Record<string, string> = {}) => {
+      const r = kernel.call(acc, "act", { episode_id: s.episode_id, action_id, parameters, expected_turn: turn, request_id: rid() }) as any;
+      turn = r.turn;
+      return r;
+    };
+    const state = () => JSON.parse(kernel.sql.all<{ state: string }>("SELECT state FROM episodes WHERE episode_id = ?", s.episode_id)[0]!.state);
+    // Stand in for combat results, like setFlag above; all dialogue and movement use player actions.
+    const setDefeated = (defeated: string[]) => {
+      const st = state();
+      st.defeated = defeated;
+      kernel.sql.run("UPDATE episodes SET state = ? WHERE episode_id = ?", JSON.stringify(st), s.episode_id);
+    };
+    const text = "「助かりました……本当に恐ろしかった。さあ、商隊が出発してしまう前に峠へ急ぎましょう」ヨハンは胸をなでおろした。";
+    const factsBefore = JSON.stringify(kernel.consoleSnapshot().facts);
+
+    expect(go("talk", { target_id: "client" }).narration).not.toContain(text);
+    go("move", { to: "road" });
+    expect(go("talk", { target_id: "client" }).narration).not.toContain(text);
+    go("move", { to: "obstacle" });
+    expect(go("talk", { target_id: "client" }).narration).not.toContain(text);
+    expect(() => go("move", { to: "destination" })).toThrow();
+    if (route === "way_clear") {
+      setFlag(kernel, s.episode_id, "way_clear");
+    } else {
+      setDefeated(["wolf_a"]);
+      expect(go("talk", { target_id: "client" }).narration).not.toContain(text);
+      expect(() => go("move", { to: "destination" })).toThrow();
+      setDefeated(["wolf_a", "wolf_b"]);
+    }
+
+    const before = state();
+    const dialogue = go("talk", { target_id: "client" });
+    expect(dialogue.narration).toEqual([text]);
+    expect(dialogue.result).toEqual({ checks: [], combat: [] });
+    expect(dialogue.changes).toEqual({});
+    expect(dialogue.progress.episode_complete).toBe(false);
+    expect(state()).toMatchObject({ node: before.node, flags: before.flags, defeated: before.defeated, clocks: before.clocks });
+    expect(state().usedTriggers).toContain("t_client_after_wolves");
+    expect(go("talk", { target_id: "client" }).narration).not.toContain(text);
+
+    go("move", { to: "destination" });
+    const end = go("talk", { target_id: "client" });
+    expect(end.conclusion).toMatchObject({ title: "無事に到着", rewards: { xp: 25, gold: 15 }, world_changes: [] });
+    expect(end.narration).not.toContain(text);
+    expect(JSON.stringify(kernel.consoleSnapshot().facts)).toBe(factsBefore);
+  });
+
   it("the compiler rejects a repeatable scenario that changes the world", async () => {
     const src = structuredClone(escortHerbs) as any;
     src.resolutions[0].worldEffects = [{ op: "set_fact", fact: "fact_highway_bandits_driven" }];

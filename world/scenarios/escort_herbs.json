@@ -1,6 +1,6 @@
 {
   "id": "escort_herbs",
-  "version": 1,
+  "version": 2,
   "schemaVersion": 1,
   "title": "護衛依頼: 峠の薬草商",
   "kind": "mixed",
@@ -459,6 +459,33 @@
           "id": "arrived"
         }
       ]
+    },
+    {
+      "id": "t_client_after_wolves",
+      "action": "talk",
+      "target": "client",
+      "nodes": [
+        "obstacle"
+      ],
+      "once": true,
+      "when": {
+        "any": [
+          {
+            "flag": "way_clear"
+          },
+          {
+            "all": [
+              {
+                "defeated": "wolf_a"
+              },
+              {
+                "defeated": "wolf_b"
+              }
+            ]
+          }
+        ]
+      },
+      "text": "「助かりました……本当に恐ろしかった。さあ、商隊が出発してしまう前に峠へ急ぎましょう」ヨハンは胸をなでおろした。"
     }
   ],
   "hints": [

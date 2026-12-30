@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import { escortScope } from "../../apps/evolution/src/escort-trial.js";
-import base from "../../world/scenarios/escort_herbs.json";
+import adopted from "../../world/scenarios/escort_herbs.json";
+
+// Recreate the pre-adoption fixture, not a second trigger with the same ID.
+const base = { ...adopted, version: adopted.version - 1,
+  triggers: adopted.triggers.filter((trigger) => trigger.id !== "t_client_after_wolves"),
+};
 
 it("allows only the once-only conversation gated by the existing exit condition", () => {
   const original = JSON.stringify(base);
@@ -11,6 +16,7 @@ it("allows only the once-only conversation gated by the existing exit condition"
     action: "talk", once: true, when, text: "「助かりました。峠まで、あと少しです」",
   };
   const candidate = { ...base, version: base.version + 1, triggers: [...base.triggers, trigger] };
+  expect(escortScope(original, JSON.stringify(adopted))).toBeUndefined();
   expect(escortScope(original, JSON.stringify(candidate))).toBeUndefined();
   for (const change of [
     { version: base.version + 2 },
