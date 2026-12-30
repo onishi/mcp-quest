@@ -186,6 +186,8 @@ npx wrangler deploy --env="" --config .issue9-smoke.json
 
 ### ヨハンの会話を1回だけ試す
 
+**2026-12-30 に試験完了。固定タスクの再実行はしないこと。** 実行（[Actions](https://github.com/onishi/mcp-quest/actions/runs/52711813802)）と通常 Worker への復帰が成功し、Sandbox の停止も `result.json` で確認した。[引き継ぎの計測記録](../evolution/handoff.md#2026-12-30-12-の実-llm-試験完了ステージング) を参照。以下は試験時の手順の保存であり、新たな実行指示ではない。
+
 `Staging escort revision trial` は GitHub Actions の手動起動専用。GitHub の Settings → Environments で `staging` を作り、デプロイ許可ブランチを `main` に限定する。`CLOUDFLARE_ACCOUNT_ID` は Environment の変数、`CLOUDFLARE_API_TOKEN` は Environment のシークレットとして登録する。Cloudflare では対象アカウントに限定した API トークンを作り、Workers Scripts Edit（スクリプトと Cron の更新）、Containers Edit（コンテナ更新と Cloudflare 管理レジストリへのイメージ公開）、Workers Tail Read（実行結果の読み取り）を付ける。トークンの権限はアカウント単位なので、ステージング専用アカウントを使える場合はそのアカウントに絞る。Gemini のキーはステージング Worker の既存シークレット `GEMINI_API_KEY` を使う。 [Cloudflare の権限一覧](https://developers.cloudflare.com/fundamentals/api/reference/permissions/)
 
 1. ステージングの運営コンソールは閉じているため、Cloudflare ダッシュボードの Worker `mcp-quest-evolution` のログで、直近 JST 04:00 の実行に `daily: … 0 failed` が出ていることを確認する。対象の世界日は、その 04:00 に終わった日（前日の日付）。その世界日を入力し、`確認だけ` でイメージのビルドと通常版・試験版の dry-run を行う。
