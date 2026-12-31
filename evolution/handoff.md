@@ -725,6 +725,8 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 
 ## 2026-12-30: #12 の実 LLM 試験完了（ステージング）
 
+**2026-12-31 の追跡確認（7-2）:** 本人が Cloudflare Observability で、通常のステージング Worker の 04:01:43 JST の scheduled イベント（`0 19 * * *`）が `daily: 1 done, 0 failed` で終わったことを確認した。Containers の画面では稼働数0、CPU・メモリ・ディスクの現在使用量0。試験後に通常Workerへ復帰した既存の記録とも一致する。課金画面の現在の期間にはコンテナの課金使用量は表示されていなかった。Google AI Studio でも利用量・費用の画面を確認したが、全キー・全モデルの集計であるため、この開発ジョブ1件だけの実請求額は分離できない。反映遅延の可能性もあり、台帳の換算値や公式単価による概算を実請求額として扱わない。固定IDは再実行せず、試験枠の再有効化、追加モデル呼び出し、本番変更なし。
+
 - 04:01:39 JST の日次処理は `daily: 1 done, 0 failed`（世界日 2026-12-29）。GitHub の `staging` 環境から main のみを許可し、認証情報は Secrets に設定した。
 - [確認だけ](https://github.com/onishi/mcp-quest/actions/runs/52711430673) が成功した後、[1件実行](https://github.com/onishi/mcp-quest/actions/runs/52711813802) を1回だけ実施。試験と通常 Worker への復帰、成果物の保存がすべて成功した。対象は `mcp-quest-evolution` のみ（本番のデプロイなし）。ベース `2e44425703f73635e9f3cc8ee23a7916aeaceaef`。
 - 成果物 `staging-escort-trial`（2027-03-30 まで、SHA-256 `af68b61835c82814cdb18146e2d85817ae93af7ca1157560db7a9ffc50072aa3`）の `result.json` は `reason: complete`、`running: false`、5検証（escort_scope、scope、version、compile、reachability）を通過。全体119.550秒、2呼び出し、28,990トークン。
