@@ -56,6 +56,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     const ledger = this.env.LEDGER.getByName("ledger");
     const container = this.ctx.container;
     const prior = this.readState();
+    const dailyDay = dailyRunId?.split(":")[1];
     if (fixtures === undefined && prior) return this.artifacts();
     // A renewed approval may move the same task to a new base or update its handoff, never its target.
     if (prior && (prior.task.taskId !== task.taskId || prior.task.path !== task.path)) throw new Error("approval_changed");
@@ -63,7 +64,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       if (dailyRunId) {
         // The candidate was finished outside this run: report it as this run's result, without any new work.
         this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify({ ...prior, runId: dailyRunId }));
-        await this.ctx.storage.put("day", dailyRunId.split(":")[1]!);
+        await this.ctx.storage.put("day", dailyDay!);
       }
       return this.artifacts();
     }
@@ -81,7 +82,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     state.reason = "pending";
     state.next = "resume";
     state.runId = dailyRunId;
-    if (dailyRunId) await this.ctx.storage.put("day", dailyRunId.split(":")[1]!);
+    if (dailyRunId) await this.ctx.storage.put("day", dailyDay!);
     await save();
     if (!container || !Object.values(limits).every(Boolean)) {
       state.reason = "disabled";
@@ -89,17 +90,17 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       return this.artifacts();
     }
     const lease = crypto.randomUUID();
-    const slot = await ledger.beginDevelopment(lease, timeoutMs);
+    const slot = await ledger.beginDevelopment(lease, timeoutMs, dailyDay);
     if (!slot) {
       state.reason = "time_limit";
       await save();
       return this.artifacts();
     }
-    await this.ctx.storage.put("day", slot.day);
+    // A daily run keeps its own world day, so another day's usage is never reported as its own.
+    if (!dailyDay) await this.ctx.storage.put("day", slot.day);
     let signal: AbortSignal | undefined;
     try {
-      // The daily run belongs to one world day; its budget must come from the same day.
-      if (dailyRunId && !dailyRunId.endsWith(`:${slot.day}:development`)) throw new Error("time_limit");
+      if (dailyDay && slot.day !== dailyDay) throw new Error("time_limit");
       await this.ctx.storage.setAlarm(slot.deadline);
       const remaining = slot.deadline - Date.now();
       if (remaining <= 0) throw new Error("time_limit");

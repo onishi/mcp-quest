@@ -367,6 +367,83 @@ describe("daily development runs (phase 7, 7-3)", () => {
     expect(await go([first, second])).toMatchObject({ status: "waiting", reason: "review" });
   });
 
+  it("never reserves or reports another world day's budget when the day changes before the start", async () => {
+    const { world, go } = setup();
+    // The claim is made just before 04:00 JST and the Sandbox starts just after it.
+    const lateRunner = (taskId: string): DevelopmentRunner => {
+      const real = world.runner(taskId);
+      return {
+        busy: () => real.busy(), artifacts: () => real.artifacts(),
+        run: async (...args) => {
+          setDay("2027-01-11", 0);
+          await world.box("another").instance.run({ ...second, taskId: "another" }, [good]);
+          return real.run(...args);
+        },
+      };
+    };
+    setDay("2027-01-10", 24 * 60 - 1);
+    const before = { calls: 1, tokens: 300 };
+    const late = await go([first], undefined, lateRunner);
+    expect(late).toMatchObject({
+      run: { worldDay: "2027-01-10", status: "stopped", outcome: { reason: "time_limit", next: "resume", usage: { calls: 0, tokens: 0, nanos: 0, elapsedMs: 0 } } },
+    });
+    expect(world.box(first.taskId).container.starts).toBe(0);
+    expect(world.ledger.developmentUsage("2027-01-11")).toMatchObject({ ...before, elapsedMs: 0 });
+    expect(await go([first])).toMatchObject({ run: { worldDay: "2027-01-11", status: "complete", outcome: { usage: { calls: 2 } } } });
+  });
+
+  it("keeps the run's own day even if the ledger answers with a slot of another day", async () => {
+    const { world, go } = setup();
+    const begin = world.ledger.beginDevelopment.bind(world.ledger);
+    const other = vi.spyOn(world.ledger, "beginDevelopment").mockImplementation((lease, maximum) => {
+      setDay("2027-01-11");
+      return begin(lease, maximum);
+    });
+    expect(await go([first])).toMatchObject({
+      run: { worldDay: "2027-01-10", outcome: { reason: "time_limit", next: "resume", usage: { calls: 0, elapsedMs: 0 } } },
+    });
+    expect(world.box(first.taskId).container.starts).toBe(0);
+    other.mockRestore();
+    // The unused reservation was returned to the new day.
+    expect(world.ledger.developmentUsage("2027-01-11").elapsedMs).toBe(0);
+    expect(await go([first])).toMatchObject({ run: { worldDay: "2027-01-11", status: "complete" } });
+  });
+
+  it("does not report a candidate of the old base as the result for a changed one", async () => {
+    const { world, go } = setup();
+    // The candidate passes every check, then the container cannot be confirmed as stopped.
+    const { container } = world.box(first.taskId);
+    const stop = vi.spyOn(container, "destroy").mockImplementation(async () => { throw new Error("still running"); });
+    const kept = await go([first]);
+    expect(kept).toMatchObject({
+      run: { outcome: { reason: "cleanup_failed", next: "verify_container_stopped", completed: ["scope", "version", "compile", "reachability"], previousWork: null } },
+    });
+    const candidate = (kept as { run: { outcome: { candidate: string } } }).run.outcome.candidate;
+    expect(candidate).toHaveLength(40);
+    stop.mockRestore();
+    container.running = false;
+
+    setDay("2027-01-11");
+    const renewed = { ...first, baseCommit: baseB };
+    world.bases.set(baseB, JSON.stringify({ id: "fixture", version: 1, title: "changed on main" }));
+    const conflict = await go([renewed]);
+    expect(conflict).toMatchObject({
+      run: {
+        task: renewed, status: "stopped",
+        outcome: {
+          reason: "base_changed", next: "review_base", candidate: null, savedResponses: 1,
+          completed: [], failed: null, unrun: ["scope", "version", "compile", "reachability"],
+          previousWork: { baseCommit: baseA, candidate, completed: ["scope", "version", "compile", "reachability"], failed: null },
+        },
+      },
+    });
+    const line = describeDevelopment(conflict);
+    expect(line).toContain(`checks=none previous_base=${baseA} previous_candidate=${candidate}`);
+    expect(line).not.toContain(" candidate=");
+    // The old candidate itself stays available.
+    expect(await world.box(first.taskId).instance.artifacts()).toMatchObject({ task: first, validation: { ok: true, report: { candidate } } });
+  });
+
   it("does not continue a task whose approved path changed", async () => {
     const { world, go } = setup();
     world.hooks.before = () => { throw new Error("container stopped"); };

@@ -49,17 +49,26 @@ export type DailyDevelopmentResult =
   | { status: "recorded" | "finished"; run: DevelopmentRun };
 
 /** What a later day needs to know. Work saved by another run is reported, but its stop reason is not reused. */
-export function outcomeOf(runId: string, saved: Artifacts): DevelopmentOutcome {
-  const settled = saved && saved.runId === runId && saved.reason !== "pending";
+export function outcomeOf(run: DevelopmentRun, saved: Artifacts): DevelopmentOutcome {
+  const own = saved?.runId === run.runId;
+  const settled = saved && own && saved.reason !== "pending";
+  const work = {
+    candidate: saved?.validation?.ok ? saved.validation.report.candidate : null,
+    completed: saved?.completed ?? [],
+    failed: saved?.failed ?? null,
+  };
+  // The checkpoint takes the approved base only after comparing the scenario. Until then its checks belong to the old one.
+  const otherBase = saved && saved.task.baseCommit !== run.task.baseCommit;
   return {
     reason: settled ? saved.reason : "interrupted",
     next: settled ? saved.next : "resume",
-    candidate: saved?.validation?.ok ? saved.validation.report.candidate : null,
     savedResponses: saved?.attempts.length ?? 0,
-    completed: saved?.completed ?? [],
-    failed: saved?.failed ?? null,
-    unrun: saved?.unrun ?? [],
-    usage: saved?.runId === runId ? saved.usage : null,
+    ...(otherBase ? {
+      candidate: null, completed: [], failed: null,
+      unrun: [...work.completed, ...(work.failed ? [work.failed] : []), ...saved.unrun],
+      previousWork: { baseCommit: saved.task.baseCommit, ...work },
+    } : { ...work, unrun: saved?.unrun ?? [], previousWork: null }),
+    usage: own ? saved!.usage : null,
   };
 }
 
@@ -86,7 +95,7 @@ export async function runDailyDevelopment(options: {
     const { run } = claim;
     const sandbox = runner(run.task.taskId);
     if (await sandbox.busy()) return { status: "in_progress", run };
-    await runs.finishDevelopment(run.runId, outcomeOf(run.runId, await sandbox.artifacts()));
+    await runs.finishDevelopment(run.runId, outcomeOf(run, await sandbox.artifacts()));
     claim = await runs.claimDevelopment(config.worldId, config.tasks);
   }
   switch (claim.kind) {
@@ -104,11 +113,11 @@ export async function runDailyDevelopment(options: {
   const sandbox = runner(run.task.taskId);
   let outcome: DevelopmentOutcome;
   try {
-    outcome = outcomeOf(run.runId, await sandbox.run(run.task, responses(run.task) ?? [], undefined, run.runId));
+    outcome = outcomeOf(run, await sandbox.run(run.task, responses(run.task) ?? [], undefined, run.runId));
   } catch (error) {
     // The Sandbox refused before any work: it holds this task ID for another path. Trying again cannot help.
     if (!(error as Error).message.includes("approval_changed")) throw error;
-    outcome = { ...outcomeOf(run.runId, null), reason: "approval_changed", next: nextStep("approval_changed") };
+    outcome = { ...outcomeOf(run, null), reason: "approval_changed", next: nextStep("approval_changed") };
   }
   await runs.finishDevelopment(run.runId, outcome);
   return { status: "finished", run: { ...run, status: outcome.reason === "complete" ? "complete" : "stopped", outcome } };
@@ -127,6 +136,9 @@ export function describeDevelopment(result: DailyDevelopmentResult): string {
     parts.push(`reason=${reasonCode(outcome.reason)}`, `next=${outcome.next}`, `saved_responses=${outcome.savedResponses}`,
       `checks=${outcome.completed.join(",") || "none"}`);
     if (outcome.candidate) parts.push(`candidate=${outcome.candidate}`);
+    if (outcome.previousWork) {
+      parts.push(`previous_base=${outcome.previousWork.baseCommit}`, `previous_candidate=${outcome.previousWork.candidate ?? "none"}`);
+    }
     if (outcome.usage) parts.push(`calls=${outcome.usage.calls}`, `tokens=${outcome.usage.tokens}`, `nanodollars=${outcome.usage.nanos}`);
   }
   return parts.join(" ");

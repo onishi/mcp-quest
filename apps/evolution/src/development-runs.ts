@@ -19,6 +19,8 @@ export interface DevelopmentOutcome {
   completed: string[];
   failed: string | null;
   unrun: string[];
+  /** Work kept from another base. It says nothing about this run's approved base. */
+  previousWork: { baseCommit: string; candidate: string | null; completed: string[]; failed: string | null } | null;
   /** Development usage of the run's world day, as counted by the ledger. */
   usage: { calls: number; tokens: number; nanos: number; elapsedMs: number } | null;
 }
