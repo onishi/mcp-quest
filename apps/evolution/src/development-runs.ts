@@ -68,16 +68,16 @@ const sameApproval = (a: RevisionTask, b: RevisionTask) =>
 /** The stable part of a reason. Detail such as a command's stderr follows the first colon. */
 export function reasonCode(reason: string) {
   const code = reason.split(":")[0]!;
-  return /^[a-z_]+$/.test(code) ? code : "error";
+  return /^[a-z_]+$/.test(code) ? code : "unexpected_error";
 }
 
-/** Consecutive runs that may stop the same way, with nothing new saved, before a human looks. */
+/** Consecutive runs that may stop with nothing new saved or checked before a human looks. */
 const stalledRuns = 3;
 
 function stalled(runs: DevelopmentRun[], approval: RevisionTask) {
   const recent = runs.slice(-stalledRuns);
   const progress = (run: DevelopmentRun) =>
-    JSON.stringify([reasonCode(run.outcome?.reason ?? ""), run.outcome?.savedResponses, run.outcome?.completed]);
+    JSON.stringify([run.outcome?.savedResponses, run.outcome?.completed, run.outcome?.failed]);
   return recent.length === stalledRuns &&
     recent.every((run) => sameApproval(run.task, approval) && progress(run) === progress(recent[0]!));
 }

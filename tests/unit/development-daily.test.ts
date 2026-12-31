@@ -308,6 +308,38 @@ describe("daily development runs (phase 7, 7-3)", () => {
     expect(await go([{ ...first, handoff: "reviewed" }, second])).toMatchObject({ status: "finished" });
   });
 
+  it("counts different stops as one stall, and a response beyond its reservation as lost", async () => {
+    const { world, go } = setup();
+    for (const [day, fails] of [["2027-01-10", true], ["2027-01-11", false], ["2027-01-12", true]] as const) {
+      setDay(day);
+      world.hooks.before = () => { if (fails) throw new Error("container stopped"); };
+      expect(await go([first], () => [])).toMatchObject({ run: { outcome: { next: "resume", savedResponses: 0 } } });
+    }
+    setDay("2027-01-13");
+    expect(await go([first], () => [])).toMatchObject({ status: "waiting", reason: "no_progress" });
+
+    world.hooks.before = undefined;
+    expect(await go([second], () => [{ ...good, outputTokens: 40_001 }])).toMatchObject({
+      run: { outcome: { reason: "error", next: "review_saved_work", savedResponses: 0 } },
+    });
+  });
+
+  it("keeps a saved response usable after an unexpected error", async () => {
+    const { world, go, calls } = setup();
+    const reserve = vi.spyOn(world.ledger, "reserveDevelopment");
+    world.hooks.before = (command) => {
+      if (command === "validate") reserve.mockImplementation(() => { throw new Error("Durable Object reset"); });
+    };
+    const result = await go([first], () => [bad, good]);
+    expect(result).toMatchObject({ run: { outcome: { next: "review_saved_work", savedResponses: 1 } } });
+    expect(describeDevelopment(result)).toContain("reason=unexpected_error ");
+    reserve.mockRestore();
+    world.hooks.before = undefined;
+    setDay("2027-01-11");
+    expect(await go([{ ...first, handoff: "reviewed" }], () => [bad, good])).toMatchObject({ run: { status: "complete" } });
+    expect([calls("2027-01-10"), calls("2027-01-11")]).toEqual([1, 1]);
+  });
+
   it("does not restart after outbound network access or a crashed validator", async () => {
     for (const failing of ["egress", "validate"] as const) {
       setDay("2027-01-10");

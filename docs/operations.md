@@ -177,8 +177,8 @@ curl --fail-with-body http://127.0.0.1:8797/__scheduled
 
 - **必要なもの**: 上の「設定」の入口・バインディング・6つの `LLM_DEVELOPMENT_*`、`DEVELOPMENT_DAILY`、応答の供給元。通常の入口は応答を渡さないので、変数だけを設定しても `development: disabled (no_responses)` と記録して終わる。偽応答で試すときは、`scheduledWith(responses)` を既定の `scheduled` にした試験用の入口を使う。
 - **見る**: Evolution Worker のログの `development:` の行。実行ID、タスクID、停止理由、次の操作、検証、候補コミット、利用量が出る。応答とコマンドの出力は出ない。過去の記録は内部 RPC `EvolutionLedger.developmentRuns()`、保存済みの応答と候補は `DevelopmentSandbox.artifacts()` にある。
-- **確認待ちを解く**: ログの `waiting_for=` と `reason=` を見て原因を直し、`handoff` に確認の結果を書き足すか `baseCommit` を更新して、承認し直す。保存済みの応答がもう使えない場合（`validation_failed`、`error`、`done`、`base_changed`、`approval_changed`）は、そのタスクを一覧から外し、新しいタスクIDで承認する。`read_base_failed` は、承認のベースと同じコミットで実行用イメージを作り直してから承認し直す。`egress_probe_failed` は通信の遮断を、`cleanup_failed` はコンテナの停止を確認するまで承認し直さない。
-- **指示を変える**: 応答を保存したあとに `handoff` の指示を変えても、保存済みの応答は作り直されず、前の指示のまま検証される。変更の内容を変えるときは、新しいタスクIDで承認する。
+- **確認待ちを解く**: ログの `waiting_for=` と `reason=` を見て原因を直し、`handoff` に確認の結果を書き足すか `baseCommit` を更新して、承認し直す。保存済みの応答がもう使えない場合（`validation_failed`、`error`、`done`、`response_too_large`、`base_changed`、`approval_changed`）は、そのタスクを一覧から外し、新しいタスクIDで承認する。`unexpected_error` は、`DevelopmentSandbox.artifacts()` で保存済みの応答を確かめ、同じタスクIDのまま承認し直す。`read_base_failed` は、承認のベースと同じコミットで実行用イメージを作り直してから承認し直す。`egress_probe_failed` は通信の遮断を、`cleanup_failed` はコンテナの停止を確認するまで承認し直さない。
+- **指示を変える**: 応答を保存したあとに `handoff` の指示を変えても、保存済みの応答は作り直されず、前の指示のまま検証される。最初の応答が検証に落ちて2回目の呼び出しが残っていれば、その呼び出しには新しい `handoff` が渡る。変更の内容を変えるときは、新しいタスクIDで承認する。
 - **飛ばす**: 一覧からタスクを外す。記録は残り、次のタスクに進む。
 - **止める**: `DEVELOPMENT_DAILY` を外すか、開発用上限のいずれかを0にする。途中のタスクは、戻したあとの世界日に続きから進む。
 - `issue12-escort-herbs` は再実行できないよう、設定の時点で拒否する。

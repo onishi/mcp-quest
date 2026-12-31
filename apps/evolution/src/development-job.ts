@@ -78,7 +78,8 @@ export async function reviseScenario(options: {
           onDevelopmentUsage: options.liveGateway ? (usage) => (state.measurements ??= []).push(usage) : undefined },
         transport,
       );
-      if (!result.ok) throw new Error(result.detail === "timeout" ? "time_limit" : result.reason);
+      // Usage beyond the reservation loses the response: unlike an exhausted budget, another day cannot help.
+      if (!result.ok) throw new Error(result.detail === "timeout" ? "time_limit" : result.detail === "usage exceeded reservation" ? "error" : result.reason);
       response = result.text;
       if (new TextEncoder().encode(response).length > 256_000) throw new Error("response_too_large");
       state.attempts[index] = response;

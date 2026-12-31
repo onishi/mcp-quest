@@ -112,7 +112,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
           throw new Error(`container_stopped: ${(error as Error).message}`);
         }
       };
-      if (container.running) await container.destroy();
+      if (container.running) await contained(() => container.destroy());
       signal.throwIfAborted();
       await contained(async () => {
         container.start({ image: container.images.workspace, instance: "basic", enableInternet: false });
