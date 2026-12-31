@@ -7,3 +7,4 @@ coverage/
 
 /apps/evolution/.development-image/
 /apps/evolution/.issue9-smoke.json
+/apps/evolution/.daily-trial.json

@@ -1,0 +1,83 @@
+name: Staging daily development trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 操作
+        type: choice
+        options: [確認だけ, 開始, 復帰]
+        default: 確認だけ
+      trial_id:
+        description: 試験ごとに新しい ID（issue90- で始まる英小文字・数字・ハイフン）。復帰では使わない
+        required: true
+        default: issue90-daily-1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-quest-evolution-staging
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    if: github.repository == 'onishi/mcp-quest' && github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Check staging configuration
+        env:
+          TRIAL_ID: ${{ inputs.trial_id }}
+        run: |
+          node --import tsx scripts/prepare-staging-daily-trial.ts "$TRIAL_ID"
+          sh scripts/prepare-development-image.sh apps/evolution/.development-image
+          cd apps/evolution
+          npx --no-install wrangler deploy --dry-run --env="" --config wrangler.jsonc
+          npx --no-install wrangler deploy --dry-run --env="" --config .daily-trial.json
+      - name: Start the trial
+        id: start
+        if: inputs.mode == '開始'
+        timeout-minutes: 12
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          node --import tsx scripts/prepare-staging-daily-trial.ts --check-time
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          touch "$RUNNER_TEMP/trial-started"
+          cd apps/evolution
+          timeout 8m npx --no-install wrangler deploy --env="" --config .daily-trial.json > "$RUNNER_TEMP/deploy.log" 2>&1 ||
+            { tail -n 40 "$RUNNER_TEMP/deploy.log"; exit 1; }
+          echo "試験版をデプロイしました。2回目の 04:30 JST が過ぎたら「復帰」を実行してください。" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore the normal staging Worker
+        if: always() && (inputs.mode == '復帰' || steps.start.outcome == 'failure' || steps.start.outcome == 'cancelled')
+        timeout-minutes: 12
+        env:
+          MODE: ${{ inputs.mode }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # A start that stopped before its deploy changed nothing.
+          if test "$MODE" != "復帰" && ! test -f "$RUNNER_TEMP/trial-started"; then exit 0; fi
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          if test "$MODE" = "復帰"; then node --import tsx scripts/prepare-staging-daily-trial.ts --check-time; fi
+          echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+          cd apps/evolution
+          if ! timeout 5m npx --no-install wrangler deploy --env="" --config wrangler.jsonc > "$RUNNER_TEMP/restore.log" 2>&1; then
+            timeout 5m npx --no-install wrangler deploy --env="" --config wrangler.jsonc >> "$RUNNER_TEMP/restore.log" 2>&1 ||
+              { tail -n 40 "$RUNNER_TEMP/restore.log"; echo "::error::Staging restoration failed. Restore the normal Evolution Worker before another dispatch."; exit 1; }
+          fi
+          echo "通常のステージング版に戻しました。" >> "$GITHUB_STEP_SUMMARY"
