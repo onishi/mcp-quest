@@ -183,6 +183,32 @@ curl --fail-with-body http://127.0.0.1:8797/__scheduled
 - **止める**: `DEVELOPMENT_DAILY` を外すか、開発用上限のいずれかを0にする。途中のタスクは、戻したあとの世界日に続きから進む。
 - `issue12-escort-herbs` は再実行できないよう、設定の時点で拒否する。
 
+### 日次の開発ジョブを、ステージングで2日続けて試す（7-3、未実施）
+
+**開始にも復帰にもステージングへのデプロイが含まれる。人間の明示的な承認を得てから行う。** 実際の Cron・Sandbox・Durable Object で、1日目に止まった開発ジョブが、2日目に保存済みの応答から続くことを確かめる。応答は `scripts/stage-daily-development.ts` に入れた偽応答だけで、開発ジョブはモデルを呼ばない。本番の Worker と Secrets には触れない。
+
+呼び出しの上限を1日1回にするので、1日目は最初の案が検証に落ちたところで `call_limit` で止まる。2日目は2回目の案だけを受け取り、完了する。毎朝 04:30 の Cron は、同じ日の再試行が何もしないことを確かめるために足す。途中で設定を変えたり、Evolution をデプロイし直したりしない。このワークフローの「開始」をもう一度実行する、`Staging escort revision trial` を実行する、のどちらも試験版を置き換えてしまう。
+
+GitHub Actions の `Staging daily development trial` を main から手動で実行する。`staging` 環境の設定は、下の「ヨハンの会話を1回だけ試す」と同じものを使う。
+
+0. **始める前**: 直近の 04:00 のログに `daily: … 0 failed` があることと、ステージングの game が main と同じ版であることを確かめる。開始も復帰も main の Evolution をデプロイするので、game が古ければ、承認を得て game を先にデプロイする。
+1. **確認だけ**: 通常版と試験版の dry-run とイメージのビルドを行う。デプロイしない。`trial_id` には、まだ使っていない ID（`issue90-…`）を入れる。
+2. **開始**: 同じ `trial_id` を入れる。05:00〜03:15 JST だけ実行できる。デプロイに失敗すると、通常版への復帰を試みる。
+3. **2日分の朝を待つ**: Cloudflare ダッシュボードの Worker `mcp-quest-evolution` のログで、`development:` と `daily-trial` の行を下の表と比べる。ログには保存期間があるので、その日のうちに写す。
+4. **復帰**: 2日目の 04:30 が過ぎ、05:00 以降になったら実行する。main の通常の設定をデプロイし、足した Cron と開発用の変数を取り除く。`trial_id` は要らない。終わったら、Cron が `0 19 * * *` だけであること、公開 HTTP が404であること、コンテナが `inactive` であることを確かめる。実行を途中で取り消さない。取り消したら、もう一度「復帰」を実行する。
+
+| 時刻（JST） | `development:` の行 | `daily-trial` の行 |
+|---|---|---|
+| 1日目 04:00 | `finished`、`reason=call_limit`、`next=resume`、`saved_responses=1`、`checks=scope`、`calls=1 tokens=200` | `busy: false`、`candidate: null` |
+| 1日目 04:30 | `recorded`、ほかは同じ | 04:00 と同じ |
+| 2日目 04:00 | `finished`、`resumed_from=` に1日目の実行ID、`reason=complete`、`saved_responses=2`、4つの検証、`candidate=`、`calls=1 tokens=500` | `busy: false`、`bundle: true`、実行が2件 |
+| 2日目 04:30 | `recorded`、ほかは同じ | 04:00 と同じ |
+
+- 毎朝、通常の日次処理も今までどおり動く（新聞などのモデル呼び出しを含む）。`daily: … 0 failed` も確かめる。04:00 に失敗した世界日があれば、04:30 が再試行する。
+- 表と違う結果になったら、ログを写してから復帰する。同じ `trial_id` で始め直さず、原因を直してから新しい ID を使う。`busy: true` か `cleanup_failed` なら、`wrangler containers instances <application-id>` で停止を確かめる。
+- 復帰が遅れても、完了したタスクは再び動かない。コンテナの起動は2回で、Containers の稼働料金がかかる。
+- `EvolutionLedger` の記録と Sandbox の保存内容は、復帰しても残る。
+
 ### ステージングで一度だけ偽応答を試す
 
 ステージングの通常設定は `apps/evolution/wrangler.jsonc` のトップレベル。開発用上限は未設定で、Cron は従来の `0 19 * * *`。本番の dry-run には `--env production --dry-run` を指定し、Sandbox・試験変数・試験 Cron が含まれないことをデプロイ前に確認する。
