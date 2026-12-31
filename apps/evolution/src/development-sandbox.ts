@@ -3,7 +3,7 @@ import { Files } from "@cloudflare/sandbox";
 import { DurableObject } from "cloudflare:workers";
 import { revisionTaskSchema } from "../../../scripts/scenario-revision-task.js";
 import { developmentLimits, type DevelopmentEnv } from "./development-budget.js";
-import { reviseScenario, type DevelopmentCheckpoint, type RevisionTask, type Validation } from "./development-job.js";
+import { nextStep, reviseScenario, type DevelopmentCheckpoint, type RevisionTask, type Validation } from "./development-job.js";
 import type { EvolutionLedger } from "./ledger-do.js";
 
 export interface SandboxEnv extends DevelopmentEnv {
@@ -59,7 +59,14 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     if (fixtures === undefined && prior) return this.artifacts();
     // A renewed approval may move the same task to a new base or update its handoff, never its target.
     if (prior && (prior.task.taskId !== task.taskId || prior.task.path !== task.path)) throw new Error("approval_changed");
-    if (prior?.validation?.ok && prior.reason === "complete" && prior.task.baseCommit === task.baseCommit) return this.artifacts();
+    if (prior?.validation?.ok && prior.reason === "complete" && prior.task.baseCommit === task.baseCommit) {
+      if (dailyRunId) {
+        // The candidate was finished outside this run: report it as this run's result, without any new work.
+        this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify({ ...prior, runId: dailyRunId }));
+        await this.ctx.storage.put("day", dailyRunId.split(":")[1]!);
+      }
+      return this.artifacts();
+    }
     const state: DevelopmentCheckpoint = prior ?? { task, attempts: [], reason: "pending", next: "resume" };
     const save = async () => {
       this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify(state));
@@ -97,23 +104,32 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       const remaining = slot.deadline - Date.now();
       if (remaining <= 0) throw new Error("time_limit");
       signal = AbortSignal.timeout(remaining);
+      // Losing the container is worth another day; a command that ran and failed is not.
+      const contained = async <T>(work: () => T | Promise<T>): Promise<T> => {
+        try {
+          return await work();
+        } catch (error) {
+          throw new Error(`container_stopped: ${(error as Error).message}`);
+        }
+      };
       if (container.running) await container.destroy();
       signal.throwIfAborted();
-      container.start({ image: container.images.workspace, instance: "basic", enableInternet: false });
-      await container.setInactivityTimeout(live ? remaining : Math.min(60_000, remaining));
+      await contained(async () => {
+        container.start({ image: container.images.workspace, instance: "basic", enableInternet: false });
+        await container.setInactivityTimeout(live ? remaining : Math.min(60_000, remaining));
+      });
       const files = new Files(container);
       const execute = async (args: string[], stage: string) => {
         // Local Wrangler may keep Docker's egress route despite enableInternet: false.
         const command = this.env.DEVELOPMENT_LOCAL_NETNS === "1" ? ["unshare", "--net", "--", ...args] : args;
-        const process = await container.exec(command, { signal, cwd: "/workspace/source" });
-        const output = await process.output();
+        const output = await contained(async () => (await container.exec(command, { signal, cwd: "/workspace/source" })).output());
         signal!.throwIfAborted();
         if (output.exitCode !== 0) throw new Error(`${stage}_failed: ${new TextDecoder().decode(output.stderr).slice(0, 800)}`);
         return new TextDecoder().decode(output.stdout);
       };
       // Test egress before transferring the task or any response.
       await execute(["node", "/workspace/source/scripts/check-development-egress.mjs"], "egress_probe");
-      await files.writeFile(taskPath, JSON.stringify(task));
+      await contained(() => files.writeFile(taskPath, JSON.stringify(task)));
       let step = 0;
       const transport: typeof fetch | undefined = fixtures && (async () => {
         const fixture = fixtures[step]!;
@@ -133,7 +149,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         runId: dailyRunId ?? `local:${slot.day}:development`,
         source: () => execute(["node", "--import", "tsx", script, taskPath], "read_base"),
         validate: async (response) => {
-          await files.writeFile(responsePath, response);
+          await contained(() => files.writeFile(responsePath, response));
           return JSON.parse(await execute(["node", "--import", "tsx", script, taskPath, responsePath], "validation_command")) as Validation;
         },
         ledger: {
@@ -153,7 +169,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     } catch (error) {
       state.reason = signal?.aborted ? "time_limit" : (live && !["disabled", "validation_failed", "budget", "call_limit", "cost_limit", "time_limit", "done", "error",
         "response_too_large"].includes((error as Error).message) ? "trial_failed" : (error as Error).message);
-      state.next = ["validation_failed", "done", "base_changed"].includes(state.reason) ? "review_saved_work" : "resume";
+      state.next = nextStep(state.reason);
     } finally {
       try {
         if (container.running) await container.destroy();

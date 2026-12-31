@@ -7,8 +7,8 @@
 import { z } from "zod";
 import { revisionTaskSchema } from "../../../scripts/scenario-revision-task.js";
 import { developmentLimits, type DevelopmentEnv } from "./development-budget.js";
-import type { RevisionTask } from "./development-job.js";
-import type { DevelopmentClaim, DevelopmentOutcome, DevelopmentRun } from "./development-runs.js";
+import { nextStep, type RevisionTask } from "./development-job.js";
+import { type DevelopmentClaim, type DevelopmentOutcome, type DevelopmentRun, reasonCode } from "./development-runs.js";
 import type { DevelopmentSandbox, FakeRevisionResponse } from "./development-sandbox.js";
 
 type Artifacts = Awaited<ReturnType<DevelopmentSandbox["artifacts"]>>;
@@ -101,8 +101,15 @@ export async function runDailyDevelopment(options: {
   }
   const { run } = claim;
   // If this call is cut off, the row stays "running" and a later world day settles it from the saved work.
-  const saved = await runner(run.task.taskId).run(run.task, responses(run.task) ?? [], undefined, run.runId);
-  const outcome = outcomeOf(run.runId, saved);
+  const sandbox = runner(run.task.taskId);
+  let outcome: DevelopmentOutcome;
+  try {
+    outcome = outcomeOf(run.runId, await sandbox.run(run.task, responses(run.task) ?? [], undefined, run.runId));
+  } catch (error) {
+    // The Sandbox refused before any work: it holds this task ID for another path. Trying again cannot help.
+    if (!(error as Error).message.includes("approval_changed")) throw error;
+    outcome = { ...outcomeOf(run.runId, null), reason: "approval_changed", next: nextStep("approval_changed") };
+  }
   await runs.finishDevelopment(run.runId, outcome);
   return { status: "finished", run: { ...run, status: outcome.reason === "complete" ? "complete" : "stopped", outcome } };
 }
@@ -117,8 +124,7 @@ export function describeDevelopment(result: DailyDevelopmentResult): string {
   if ("reason" in result && result.reason) parts.push(`waiting_for=${result.reason}`);
   if (run.outcome) {
     const { outcome } = run;
-    // A failed command's stderr follows the first colon.
-    parts.push(`reason=${outcome.reason.split(":")[0]}`, `next=${outcome.next}`, `saved_responses=${outcome.savedResponses}`,
+    parts.push(`reason=${reasonCode(outcome.reason)}`, `next=${outcome.next}`, `saved_responses=${outcome.savedResponses}`,
       `checks=${outcome.completed.join(",") || "none"}`);
     if (outcome.candidate) parts.push(`candidate=${outcome.candidate}`);
     if (outcome.usage) parts.push(`calls=${outcome.usage.calls}`, `tokens=${outcome.usage.tokens}`, `nanodollars=${outcome.usage.nanos}`);

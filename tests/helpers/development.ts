@@ -56,7 +56,7 @@ export class FakeContainer {
 
   constructor(
     private readonly bases: Map<string, string>,
-    private readonly before: (command: Command) => void | Promise<void>,
+    private readonly hooks: { before?: (command: Command) => void | Promise<void>; exitCode?: (command: Command) => number },
   ) {}
 
   start() {
@@ -73,10 +73,12 @@ export class FakeContainer {
   async exec(args: string[]) {
     const command: Command = args.at(-1)!.endsWith("check-development-egress.mjs") ? "egress"
       : args.at(-1)!.endsWith("response.json") ? "validate" : "source";
-    await this.before(command);
+    await this.hooks.before?.(command);
+    const exitCode = this.hooks.exitCode?.(command) ?? 0;
     const result = (exitCode: number, stdout: string, stderr = "") => ({
       output: async () => ({ exitCode, stdout: new TextEncoder().encode(stdout), stderr: new TextEncoder().encode(stderr) }),
     });
+    if (exitCode !== 0) return result(exitCode, "", "command output");
     if (command === "egress") return result(0, "");
     const task = JSON.parse(this.files.get("/tmp/revision-task.json")!) as RevisionTask;
     const source = this.bases.get(task.baseCommit);
@@ -97,7 +99,7 @@ export class FakeContainer {
 export function developmentWorld(overrides: Partial<typeof developmentLimits> = {}) {
   const env = { ...developmentLimits, ...overrides } as Record<string, unknown>;
   const bases = new Map<string, string>();
-  const hooks: { before?: (command: Command) => void | Promise<void> } = {};
+  const hooks: { before?: (command: Command) => void | Promise<void>; exitCode?: (command: Command) => number } = {};
   const ledgerStorage = storage();
   const boxes = new Map<string, { storage: ReturnType<typeof storage>; container: FakeContainer; instance: DevelopmentSandbox }>();
   let ledger: EvolutionLedger;
@@ -107,7 +109,7 @@ export function developmentWorld(overrides: Partial<typeof developmentLimits> = 
   const box = (taskId: string) => {
     let entry = boxes.get(taskId);
     if (!entry) {
-      const container = new FakeContainer(bases, (command) => hooks.before?.(command));
+      const container = new FakeContainer(bases, hooks);
       const parts = { storage: storage(), container };
       entry = { ...parts, instance: new DevelopmentSandbox({ id: `box-${taskId}`, ...parts } as never, env as never) };
       boxes.set(taskId, entry);

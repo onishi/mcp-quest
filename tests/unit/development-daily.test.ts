@@ -128,21 +128,21 @@ describe("daily development runs (phase 7, 7-3)", () => {
     world.hooks.before = (command) => {
       if (command === "validate") throw new Error("container stopped");
     };
-    for (const [index, day] of ["2027-01-10", "2027-01-11", "2027-01-12"].entries()) {
+    for (const [index, day] of ["2027-01-10", "2027-01-11"].entries()) {
       setDay(day);
       expect(await go([first, second])).toMatchObject({
-        run: { task: { taskId: first.taskId }, status: "stopped", outcome: { reason: "container stopped", next: "resume", savedResponses: 1 } },
+        run: { task: { taskId: first.taskId }, status: "stopped", outcome: { reason: "container_stopped: container stopped", next: "resume", savedResponses: 1 } },
       });
       expect(calls(day)).toBe(index === 0 ? 1 : 0);
       world.restart();
     }
     world.hooks.before = undefined;
-    setDay("2027-01-14"); // A skipped Cron day does not lose the task.
+    setDay("2027-01-13"); // A skipped Cron day does not lose the task.
     expect(await go([first, second])).toMatchObject({
-      run: { resumedFrom: "eldia:2027-01-12:development", status: "complete", outcome: { usage: { calls: 0, tokens: 0 } } },
+      run: { resumedFrom: "eldia:2027-01-11:development", status: "complete", outcome: { usage: { calls: 0, tokens: 0 } } },
     });
     expect(world.ledger.developmentRuns().map((run) => [run.worldDay, run.status])).toEqual([
-      ["2027-01-14", "complete"], ["2027-01-12", "stopped"], ["2027-01-11", "stopped"], ["2027-01-10", "stopped"],
+      ["2027-01-13", "complete"], ["2027-01-11", "stopped"], ["2027-01-10", "stopped"],
     ]);
   });
 
@@ -202,17 +202,23 @@ describe("daily development runs (phase 7, 7-3)", () => {
 
   it("never requests a response again once it was lost, and waits for a human", async () => {
     const { world, go, calls } = setup();
-    expect(await go([first], () => [{ ...good, inputTokens: Number.NaN }])).toMatchObject({ run: { outcome: { reason: "error", savedResponses: 0 } } });
+    expect(await go([first], () => [{ ...good, inputTokens: Number.NaN }])).toMatchObject({
+      run: { outcome: { reason: "error", next: "review_saved_work", savedResponses: 0 } },
+    });
     const reserved = world.ledger.developmentUsage("2027-01-10");
     expect(reserved.tokens).toBeGreaterThan(40_000);
-    setDay("2027-01-11");
-    expect(await go([first])).toMatchObject({ run: { outcome: { reason: "done", next: "review_saved_work", usage: { calls: 0 } } } });
-    for (const day of ["2027-01-12", "2027-01-13"]) {
+    for (const day of ["2027-01-11", "2027-01-12"]) {
       setDay(day);
       expect(await go([first, second])).toMatchObject({ status: "waiting", reason: "review" });
       expect(calls(day)).toBe(0);
     }
-    expect(world.box(first.taskId).container.starts).toBe(2);
+    expect(world.box(first.taskId).container.starts).toBe(1);
+    // Even a renewed approval does not repeat the reserved call.
+    setDay("2027-01-13");
+    expect(await go([{ ...first, handoff: "again" }, second])).toMatchObject({
+      run: { outcome: { reason: "done", next: "review_saved_work", usage: { calls: 0 } } },
+    });
+    setDay("2027-01-14");
     // Withdrawing the approval lets the next task proceed and keeps the record.
     expect(await go([second])).toMatchObject({ status: "finished", run: { task: second } });
   });
@@ -250,7 +256,7 @@ describe("daily development runs (phase 7, 7-3)", () => {
     world.bases.set(baseB, JSON.stringify({ id: "fixture", version: 1, title: "changed on main" }));
     const conflict = await go([renewed, second]);
     expect(conflict).toMatchObject({
-      run: { task: renewed, status: "stopped", outcome: { reason: "base_changed", next: "review_saved_work", savedResponses: 1, usage: { calls: 0 } } },
+      run: { task: renewed, status: "stopped", outcome: { reason: "base_changed", next: "review_base", savedResponses: 1, usage: { calls: 0 } } },
     });
     expect(await world.box(first.taskId).instance.artifacts()).toMatchObject({ task: first, attempts: [good.text] });
     setDay("2027-01-12");
@@ -262,6 +268,71 @@ describe("daily development runs (phase 7, 7-3)", () => {
     expect(result).toMatchObject({ run: { status: "complete", task: { baseCommit: baseC } } });
     expect(await world.box(first.taskId).instance.artifacts()).toMatchObject({ task: { baseCommit: baseC }, attempts: [good.text] });
     expect([calls("2027-01-10"), calls("2027-01-11"), calls("2027-01-12")]).toEqual([1, 0, 0]);
+  });
+
+  it("stops for a human when the approved base is not in the image", async () => {
+    const { world, go } = setup();
+    world.bases.delete(baseA);
+    expect(await go([first, second])).toMatchObject({
+      run: { status: "stopped", outcome: { next: "review_base", savedResponses: 0, usage: { calls: 0 } } },
+    });
+    for (const day of ["2027-01-11", "2027-01-12"]) {
+      setDay(day);
+      expect(await go([first, second])).toMatchObject({ status: "waiting", reason: "review", run: { task: first } });
+    }
+    expect(world.box(first.taskId).container.starts).toBe(1);
+    // Nothing was saved for the old base, so a renewed approval starts from the new content.
+    world.bases.set(baseB, JSON.stringify({ id: "fixture", version: 1, title: "changed on main" }));
+    expect(await go([{ ...first, baseCommit: baseB }, second])).toMatchObject({ run: { status: "complete" } });
+  });
+
+  it("does not hold a task without saved responses to its first base", async () => {
+    const { world, go } = setup();
+    expect(await go([first], () => [])).toMatchObject({ run: { outcome: { reason: "response_missing", savedResponses: 0 } } });
+    world.bases.set(baseB, JSON.stringify({ id: "fixture", version: 1, title: "changed on main" }));
+    setDay("2027-01-11");
+    expect(await go([{ ...first, baseCommit: baseB }])).toMatchObject({ run: { status: "complete" } });
+  });
+
+  it("stops for a human after three runs without progress", async () => {
+    // One reservation needs more than this whole daily budget, so no day can ever make the call.
+    const { world, go, calls } = setup({ LLM_DEVELOPMENT_TOKEN_BUDGET: "30000" });
+    for (const day of ["2027-01-10", "2027-01-11", "2027-01-12"]) {
+      setDay(day);
+      expect(await go([first, second])).toMatchObject({ run: { outcome: { reason: "budget", next: "resume" } } });
+    }
+    setDay("2027-01-13");
+    expect(await go([first, second])).toMatchObject({ status: "waiting", reason: "no_progress" });
+    expect(world.box(first.taskId).container.starts).toBe(3);
+    expect(calls("2027-01-13")).toBe(0);
+    expect(await go([{ ...first, handoff: "reviewed" }, second])).toMatchObject({ status: "finished" });
+  });
+
+  it("does not restart after outbound network access or a crashed validator", async () => {
+    for (const failing of ["egress", "validate"] as const) {
+      setDay("2027-01-10");
+      const { world, go } = setup();
+      world.hooks.exitCode = (command) => command === failing ? 1 : 0;
+      const code = failing === "egress" ? "egress_probe_failed" : "validation_command_failed";
+      const result = await go([first]);
+      expect(result).toMatchObject({ run: { outcome: { next: "review_saved_work" } } });
+      expect(describeDevelopment(result)).toContain(`reason=${code} `);
+      setDay("2027-01-11");
+      expect(await go([first])).toMatchObject({ status: "waiting", reason: "review" });
+    }
+  });
+
+  it("adopts a candidate finished outside the daily run and settles a refused task", async () => {
+    const { world, go, calls } = setup();
+    await world.box(first.taskId).instance.run(first, [good]);
+    await world.box(second.taskId).instance.run({ ...second, path: "world/scenarios/elsewhere.json" }, [good]);
+    const spent = calls("2027-01-10");
+    expect(await go([first, second])).toMatchObject({ run: { status: "complete", outcome: { reason: "complete", savedResponses: 1 } } });
+    expect(calls("2027-01-10")).toBe(spent);
+    setDay("2027-01-11");
+    expect(await go([first, second])).toMatchObject({ run: { task: second, status: "stopped", outcome: { reason: "approval_changed", next: "review_saved_work" } } });
+    setDay("2027-01-12");
+    expect(await go([first, second])).toMatchObject({ status: "waiting", reason: "review" });
   });
 
   it("does not continue a task whose approved path changed", async () => {
@@ -292,7 +363,7 @@ describe("daily development runs (phase 7, 7-3)", () => {
     const { world, go } = setup();
     world.bases.delete(baseA);
     const line = describeDevelopment(await go([first]));
-    expect(line).toContain("eldia:2027-01-10:development finished task=revise-fixture reason=read_base_failed next=resume");
+    expect(line).toContain("eldia:2027-01-10:development finished task=revise-fixture reason=read_base_failed next=review_base");
     expect(line).not.toContain("unknown base");
   });
 

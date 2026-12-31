@@ -41,7 +41,7 @@ export type DevelopmentClaim =
   /** A run of an earlier day never reported its result: settle it from the saved work, then claim again. */
   | { kind: "unsettled"; run: DevelopmentRun }
   /** The unfinished task needs a human before it may continue. Nothing is recorded or spent. */
-  | { kind: "waiting"; reason: "review" | "approval_mismatch"; run: DevelopmentRun }
+  | { kind: "waiting"; reason: "review" | "approval_mismatch" | "no_progress"; run: DevelopmentRun }
   | { kind: "idle" };
 
 interface Row {
@@ -64,6 +64,23 @@ const toRun = (row: Row): DevelopmentRun => ({
 
 const sameApproval = (a: RevisionTask, b: RevisionTask) =>
   a.taskId === b.taskId && a.baseCommit === b.baseCommit && a.path === b.path && a.handoff === b.handoff;
+
+/** The stable part of a reason. Detail such as a command's stderr follows the first colon. */
+export function reasonCode(reason: string) {
+  const code = reason.split(":")[0]!;
+  return /^[a-z_]+$/.test(code) ? code : "error";
+}
+
+/** Consecutive runs that may stop the same way, with nothing new saved, before a human looks. */
+const stalledRuns = 3;
+
+function stalled(runs: DevelopmentRun[], approval: RevisionTask) {
+  const recent = runs.slice(-stalledRuns);
+  const progress = (run: DevelopmentRun) =>
+    JSON.stringify([reasonCode(run.outcome?.reason ?? ""), run.outcome?.savedResponses, run.outcome?.completed]);
+  return recent.length === stalledRuns &&
+    recent.every((run) => sameApproval(run.task, approval) && progress(run) === progress(recent[0]!));
+}
 
 export class DevelopmentRuns {
   constructor(private readonly sql: LedgerSql, private readonly now = Date.now) {}
@@ -101,6 +118,9 @@ export class DevelopmentRuns {
       if (approval.path !== run.task.path) return { kind: "waiting", reason: "approval_mismatch", run };
       // After a stop that needs a human, only a changed approval lets the task continue.
       if (run.outcome?.next !== "resume" && sameApproval(approval, run.task)) return { kind: "waiting", reason: "review", run };
+      if (stalled(rows.filter((item) => item.task.taskId === approval.taskId), approval)) {
+        return { kind: "waiting", reason: "no_progress", run };
+      }
       task = approval;
       previous = run;
       break;

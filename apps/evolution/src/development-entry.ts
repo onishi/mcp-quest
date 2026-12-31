@@ -1,4 +1,5 @@
 // Opt-in Evolution entrypoint for a deployment that has the Sandbox binding.
+import { reasonCode } from "./development-runs.js";
 import { describeDevelopment, runDailyDevelopment, type DailyDevelopmentEnv, type DevelopmentRunner, type DevelopmentRunsApi, type RevisionResponses } from "./development-daily.js";
 import type { DevelopmentSandbox } from "./development-sandbox.js";
 import evolution, { ledgerOf, runDailyJobs, type Env } from "./index.js";
@@ -22,7 +23,7 @@ async function developmentStep(env: DevelopmentEntryEnv, responses?: RevisionRes
     });
     console.log(describeDevelopment(result));
   } catch (error) {
-    console.error(`development: interrupted (${(error as Error).name})`);
+    console.error(`development: interrupted (${reasonCode((error as Error).message)})`);
   }
 }
 

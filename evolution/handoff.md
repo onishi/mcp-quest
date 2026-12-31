@@ -745,5 +745,5 @@ Claude で遊んだプレイヤーから「会話もすべて行動に」「で�
 - 作業ブランチ `claude/daily-development-resume`（onishi/dev-hub#90）。`development-entry.ts` の Cron で、世界の日次処理のあとに開発ジョブを1回進める。`worldId:worldDay:development` ごとに1行を `EvolutionLedger` に記録し、同じ日の再試行では何もしない。翌日は未完了のタスクを先に、保存済みの応答から再開する。
 - 対象シナリオの内容がベースの更新で変わっていれば止める。同じなら、新しいベースで保存済みの応答を検証し直す。人の確認が要る停止は、承認の内容が変わるまで再開しない。
 - 既定は無効。`DEVELOPMENT_DAILY` は未設定で、通常の入口は応答を渡さない。実モデル、本番、Secrets、`wrangler.jsonc` は変えていない。本番の入口は開発ジョブを読み込まない。`EvolutionLedger` には空の表 `development_runs` が次のデプロイで加わる。
-- 自動テストは実物の Ledger と Sandbox のクラスを偽コンテナで動かし、予算切れ、時間切れ、異常停止、報告の消失、ベース不一致、4日にわたる再開を確認する。未確認は、実際の Cron・Sandbox・Durable Object での複数日の実行。
+- 自動テストは実物の Ledger と Sandbox のクラスを偽コンテナで動かし、予算切れ、時間切れ、異常停止、報告の消失、ベース不一致、複数日の再開、進まない繰り返しの停止を確認する。未確認は、実際の Cron・Sandbox・Durable Object での複数日の実行。
 - 次は、人間の承認を得てステージングで偽応答の日次実行を2日続けて確認するか、7-4 の下書き PR に進む。

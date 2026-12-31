@@ -1,4 +1,5 @@
 import { revisionTaskSchema } from "../../../scripts/scenario-revision-task.js";
+import { reasonCode } from "./development-runs.js";
 import { generate, type DevelopmentUsage, type GatewayConfig, type LedgerApi } from "./gateway.js";
 import type { z } from "zod";
 
@@ -16,8 +17,17 @@ export interface DevelopmentCheckpoint {
   next: string;
   /** The daily run that last used this checkpoint (7-3). */
   runId?: string;
-  /** SHA-256 of the approved scenario the saved responses were written for. */
+  /** SHA-256 of the scenario the saved responses were written for. */
   sourceDigest?: string;
+}
+
+/** Stops that a later world day can continue by itself. Every other reason would repeat or needs a decision. */
+const resumable = ["budget", "call_limit", "cost_limit", "time_limit", "response_missing", "container_stopped", "disabled"];
+
+export function nextStep(reason: string) {
+  const code = reasonCode(reason);
+  if (resumable.includes(code)) return "resume";
+  return code === "base_changed" || code === "read_base_failed" ? "review_base" : "review_saved_work";
 }
 
 async function digest(text: string) {
@@ -45,8 +55,8 @@ export async function reviseScenario(options: {
   if (state.validation?.ok && !rebased) return;
   const original = await source();
   const sourceDigest = await digest(original);
-  // Saved work applies only to the scenario it was written for. Without a digest, a new base cannot be compared.
-  if (state.sourceDigest ? state.sourceDigest !== sourceDigest : rebased && state.attempts.length > 0) throw new Error("base_changed");
+  // Saved responses apply only to the scenario they were written for. Without a digest, a new base cannot be compared.
+  if (state.attempts.length > 0 && (state.sourceDigest ? state.sourceDigest !== sourceDigest : rebased)) throw new Error("base_changed");
   state.sourceDigest = sourceDigest;
   // The target is identical on the new base: keep the responses and validate them again there.
   if (rebased) state.validation = undefined;
