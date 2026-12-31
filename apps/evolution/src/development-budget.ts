@@ -51,10 +51,12 @@ export class DevelopmentBudget {
     )[0]!.total;
   }
 
-  begin(id: string, maximum = this.limits.time) {
+  /** Reserve time for one run. With `expectedDay`, nothing is reserved once that world day is over. */
+  begin(id: string, maximum = this.limits.time, expectedDay?: string) {
     if (!Number.isSafeInteger(maximum) || maximum <= 0) return null;
     const start = this.now();
     const day = worldDay(new Date(start));
+    if (expectedDay !== undefined && day !== expectedDay) return null;
     const boundary = Date.parse(day + "T19:00:00Z");
     const remaining = Math.min(maximum, this.limits.time - this.total("development_time", day), boundary - start);
     if (!Object.values(this.limits).every(Boolean) || remaining <= 0) return null;

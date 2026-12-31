@@ -2,11 +2,14 @@
 import { DurableObject } from "cloudflare:workers";
 import { BudgetLedger, type LedgerValue, poolOf, worldDay } from "./ledger.js";
 import { DevelopmentBudget, developmentLimits, type TokenSplit } from "./development-budget.js";
+import { DevelopmentRuns, type DevelopmentOutcome } from "./development-runs.js";
+import type { RevisionTask } from "./development-job.js";
 import type { Env } from "./index.js";
 
 export class EvolutionLedger extends DurableObject<Env> {
   private ledger: BudgetLedger;
   private development: DevelopmentBudget;
+  private runs: DevelopmentRuns;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -27,6 +30,8 @@ export class EvolutionLedger extends DurableObject<Env> {
     this.ledger.init();
     this.development = new DevelopmentBudget(sql, developmentLimits(env));
     this.development.init();
+    this.runs = new DevelopmentRuns(sql);
+    this.runs.init();
   }
 
   reserve(runId: string, step: string, model: string, tokens: number) {
@@ -38,8 +43,8 @@ export class EvolutionLedger extends DurableObject<Env> {
     this.ledger.settle(runId, step, used, status, error);
   }
 
-  beginDevelopment(lease: string, maximum?: number) {
-    return this.development.begin(lease, maximum);
+  beginDevelopment(lease: string, maximum?: number, expectedDay?: string) {
+    return this.development.begin(lease, maximum, expectedDay);
   }
 
   endDevelopment(lease: string) {
@@ -66,6 +71,20 @@ export class EvolutionLedger extends DurableObject<Env> {
       this.ledger.settle(runId, step, split.input + split.output, status, error);
       this.development.settle(step, split);
     });
+  }
+
+  /** Claim today's development run (7-3). Only a "start" claim may run the job. */
+  claimDevelopment(worldId: string, approved: RevisionTask[]) {
+    return this.ctx.storage.transactionSync(() => this.runs.claim(worldId, approved));
+  }
+
+  finishDevelopment(runId: string, outcome: DevelopmentOutcome) {
+    this.runs.finish(runId, outcome);
+  }
+
+  /** Recent development runs for the operator, newest first. */
+  developmentRuns(limit?: number) {
+    return this.runs.list(limit);
   }
 
   developmentUsage(day: string) {
