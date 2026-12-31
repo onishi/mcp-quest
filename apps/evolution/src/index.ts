@@ -51,18 +51,24 @@ export function ledgerOf(env: Env): LedgerApi {
   return env.LEDGER.get(env.LEDGER.idFromName("ledger")) as unknown as LedgerApi;
 }
 
+/** The world's daily jobs. Shared with development-entry.ts, which adds the development step after them. */
+export async function runDailyJobs(env: Env): Promise<void> {
+  const editNews: NewsEditor = (day, report, latest) => {
+    const worldId = String(report.run_id ?? "").split(":")[0] ?? "world";
+    const worldName = typeof report.world_name === "string" ? report.world_name : "この世界";
+    return draftNews(gatewayConfig(env), ledgerOf(env), worldId, worldName, report as unknown as ReportForNews, latest);
+  };
+  const editScenario: ScenarioEditor = (_day, brief, latest) =>
+    draftScenario(scenarioGatewayConfig(env), ledgerOf(env), String(brief.world_id ?? "world"), brief as unknown as ScenarioBrief, latest);
+  const writeEnsemble: EnsembleWriter = (_day, src, latest) => draftEnsemble(ensembleGatewayConfig(env), ledgerOf(env), src as unknown as EnsembleSource, latest);
+  const editTriage: TriageEditor = (_day, src, latest) => draftTriage(triageGatewayConfig(env), ledgerOf(env), src as unknown as TriageSource, latest);
+  const r = await runDaily(env.GAME, console.log, editNews, editScenario, writeEnsemble, editTriage);
+  console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`);
+}
+
 export default {
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    const editNews: NewsEditor = (day, report, latest) => {
-      const worldId = String(report.run_id ?? "").split(":")[0] ?? "world";
-      const worldName = typeof report.world_name === "string" ? report.world_name : "この世界";
-      return draftNews(gatewayConfig(env), ledgerOf(env), worldId, worldName, report as unknown as ReportForNews, latest);
-    };
-    const editScenario: ScenarioEditor = (_day, brief, latest) =>
-      draftScenario(scenarioGatewayConfig(env), ledgerOf(env), String(brief.world_id ?? "world"), brief as unknown as ScenarioBrief, latest);
-    const writeEnsemble: EnsembleWriter = (_day, src, latest) => draftEnsemble(ensembleGatewayConfig(env), ledgerOf(env), src as unknown as EnsembleSource, latest);
-    const editTriage: TriageEditor = (_day, src, latest) => draftTriage(triageGatewayConfig(env), ledgerOf(env), src as unknown as TriageSource, latest);
-    ctx.waitUntil(runDaily(env.GAME, console.log, editNews, editScenario, writeEnsemble, editTriage).then((r) => console.log(`daily: ${r.done.length} done, ${r.failed.length} failed`)));
+    ctx.waitUntil(runDailyJobs(env));
   },
   async fetch(): Promise<Response> {
     return new Response("not found", { status: 404 });

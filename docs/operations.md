@@ -160,6 +160,28 @@ curl --fail-with-body http://127.0.0.1:8797/__scheduled
 
 新規実行を止めるには開発用上限のいずれかを0に設定する。処理中の Sandbox は完了または期限で破棄される。停止確認は内部 RPC の `artifacts()` の `running` と停止理由、および Cloudflare 側のインスタンスの状態で行う。`cleanup_failed` なら期限経過後の停止を確認し、動いていれば運営が停止する。ブランチや SQLite の成果物はレビューまで保持する。
 
+### 日次の開発ジョブ（7-3）
+
+**既定は無効。有効にするデプロイは、そのつど人間の明示的な承認が要る。** 仕組みと停止理由の一覧は [設計](phase7-design.md#7-3-日次起動と翌日の再開)。
+
+`DEVELOPMENT_DAILY` に、承認済みタスクを優先する順に並べた JSON を設定する（最大10件）。`worldId` は世界の日次処理の runId と同じ世界ID。`baseCommit` は、実行用イメージを作ったコミットの完全な SHA。
+
+```json
+{
+  "worldId": "eldia",
+  "tasks": [
+    { "taskId": "revise-example", "baseCommit": "<40桁の SHA>", "path": "world/scenarios/<id>.json", "handoff": "何を変え、何を変えないか" }
+  ]
+}
+```
+
+- **必要なもの**: 上の「設定」の入口・バインディング・6つの `LLM_DEVELOPMENT_*`、`DEVELOPMENT_DAILY`、応答の供給元。通常の入口は応答を渡さないので、変数だけを設定しても `development: disabled (no_responses)` と記録して終わる。偽応答で試すときは、`scheduledWith(responses)` を既定の `scheduled` にした試験用の入口を使う。
+- **見る**: Evolution Worker のログの `development:` の行。実行ID、タスクID、停止理由、次の操作、検証、候補コミット、利用量が出る。応答とコマンドの出力は出ない。過去の記録は内部 RPC `EvolutionLedger.developmentRuns()`、保存済みの応答と候補は `DevelopmentSandbox.artifacts()` にある。
+- **確認待ちを解く**: 保存済みの内容を確認し、`handoff` に確認の結果を書き足すか `baseCommit` を更新して、承認し直す。保存済みの応答がもう使えない場合（`validation_failed`、`done`、`base_changed`）は、そのタスクを一覧から外し、新しいタスクIDで承認する。`cleanup_failed` は、コンテナの停止を確認してから承認し直す。
+- **飛ばす**: 一覧からタスクを外す。記録は残り、次のタスクに進む。
+- **止める**: `DEVELOPMENT_DAILY` を外すか、開発用上限のいずれかを0にする。途中のタスクは、戻したあとの世界日に続きから進む。
+- `issue12-escort-herbs` は再実行できないよう、設定の時点で拒否する。
+
 ### ステージングで一度だけ偽応答を試す
 
 ステージングの通常設定は `apps/evolution/wrangler.jsonc` のトップレベル。開発用上限は未設定で、Cron は従来の `0 19 * * *`。本番の dry-run には `--env production --dry-run` を指定し、Sandbox・試験変数・試験 Cron が含まれないことをデプロイ前に確認する。

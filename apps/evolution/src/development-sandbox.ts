@@ -35,25 +35,31 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
   }
 
   /** Internal RPC for a trusted operator-selected task. There is no HTTP entry point. */
-  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number) {
+  async run(taskInput: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number, dailyRunId?: string) {
     const task = revisionTaskSchema.parse(taskInput);
     if (this.active) throw new Error("already_running");
     this.active = true;
     try {
-      return await this.runTask(task, fixtures, timeoutMs);
+      return await this.runTask(task, fixtures, timeoutMs, dailyRunId);
     } finally {
       this.active = false;
     }
   }
 
-  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number) {
+  /** True while a run or its container is still alive. A saved checkpoint is final only when this is false. */
+  async busy() {
+    return this.active || (this.ctx.container?.running ?? false);
+  }
+
+  private async runTask(task: RevisionTask, fixtures: FakeRevisionResponse[] | undefined, timeoutMs?: number, dailyRunId?: string) {
     const limits = developmentLimits(this.env);
     const ledger = this.env.LEDGER.getByName("ledger");
     const container = this.ctx.container;
     const prior = this.readState();
     if (fixtures === undefined && prior) return this.artifacts();
-    if (prior && JSON.stringify(prior.task) !== JSON.stringify(task)) throw new Error("approval_changed");
-    if (prior?.validation?.ok && prior.reason === "complete") return this.artifacts();
+    // A renewed approval may move the same task to a new base or update its handoff, never its target.
+    if (prior && (prior.task.taskId !== task.taskId || prior.task.path !== task.path)) throw new Error("approval_changed");
+    if (prior?.validation?.ok && prior.reason === "complete" && prior.task.baseCommit === task.baseCommit) return this.artifacts();
     const state: DevelopmentCheckpoint = prior ?? { task, attempts: [], reason: "pending", next: "resume" };
     const save = async () => {
       this.ctx.storage.sql.exec("INSERT OR REPLACE INTO revision_state VALUES (1, ?)", JSON.stringify(state));
@@ -64,7 +70,12 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         task.path !== "world/scenarios/escort_herbs.json")) {
       throw new Error("live_development_disabled");
     }
-    if (live) await save();
+    // Mark the run before any work, so an abrupt stop is not mistaken for the previous run's result.
+    state.reason = "pending";
+    state.next = "resume";
+    state.runId = dailyRunId;
+    if (dailyRunId) await this.ctx.storage.put("day", dailyRunId.split(":")[1]!);
+    await save();
     if (!container || !Object.values(limits).every(Boolean)) {
       state.reason = "disabled";
       await save();
@@ -80,6 +91,8 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     await this.ctx.storage.put("day", slot.day);
     let signal: AbortSignal | undefined;
     try {
+      // The daily run belongs to one world day; its budget must come from the same day.
+      if (dailyRunId && !dailyRunId.endsWith(`:${slot.day}:development`)) throw new Error("time_limit");
       await this.ctx.storage.setAlarm(slot.deadline);
       const remaining = slot.deadline - Date.now();
       if (remaining <= 0) throw new Error("time_limit");
@@ -103,8 +116,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
       await files.writeFile(taskPath, JSON.stringify(task));
       let step = 0;
       const transport: typeof fetch | undefined = fixtures && (async () => {
-        const fixture = fixtures[step];
-        if (!fixture) throw new Error("Missing fake response");
+        const fixture = fixtures[step]!;
         const { inputTokens, outputTokens, thoughtTokens = 0 } = fixture;
         return Response.json({
           candidates: [{ content: { parts: [{ text: fixture.text }] } }],
@@ -118,7 +130,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         task, state, save, deadline: slot.deadline, tokens: limits.tokens, transport,
         liveGateway: live ? { apiKey: this.env.GEMINI_API_KEY, model: "gemini-3.8-flash", dailyTokenBudget: limits.tokens } : undefined,
         checkScope: live ? escortScope : undefined,
-        runId: `local:${slot.day}:development`,
+        runId: dailyRunId ?? `local:${slot.day}:development`,
         source: () => execute(["node", "--import", "tsx", script, taskPath], "read_base"),
         validate: async (response) => {
           await files.writeFile(responsePath, response);
@@ -128,6 +140,8 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
           reserve: (runId, attempt, model, _tokens, split) => {
             if (live && split!.input > 48_000) return Promise.resolve({ ok: false as const, reason: "budget" as const, remaining: 48_000 });
             step = attempt === "revision-1" ? 0 : 1;
+            // Stop before reserving: a reserved step is never requested again.
+            if (fixtures && !fixtures[step]) throw new Error("response_missing");
             return ledger.reserveDevelopment(lease, runId, `${this.ctx.id}:${attempt}`, model, split!);
           },
           settle: (runId, attempt, _tokens, status, error, split) =>
@@ -139,7 +153,7 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     } catch (error) {
       state.reason = signal?.aborted ? "time_limit" : (live && !["disabled", "validation_failed", "budget", "call_limit", "cost_limit", "time_limit", "done", "error",
         "response_too_large"].includes((error as Error).message) ? "trial_failed" : (error as Error).message);
-      state.next = state.reason === "validation_failed" || state.reason === "done" ? "review_saved_work" : "resume";
+      state.next = ["validation_failed", "done", "base_changed"].includes(state.reason) ? "review_saved_work" : "resume";
     } finally {
       try {
         if (container.running) await container.destroy();

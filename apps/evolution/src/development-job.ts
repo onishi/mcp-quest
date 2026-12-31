@@ -14,6 +14,15 @@ export interface DevelopmentCheckpoint {
   measurements?: DevelopmentUsage[];
   reason: string;
   next: string;
+  /** The daily run that last used this checkpoint (7-3). */
+  runId?: string;
+  /** SHA-256 of the approved scenario the saved responses were written for. */
+  sourceDigest?: string;
+}
+
+async function digest(text: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export async function reviseScenario(options: {
@@ -32,8 +41,16 @@ export async function reviseScenario(options: {
 }) {
   const { task, state, source, validate, save, runId, deadline, tokens, ledger, transport } = options;
   if (!transport && !options.liveGateway) throw new Error("disabled");
-  if (state.validation?.ok) return;
+  const rebased = state.task.baseCommit !== task.baseCommit;
+  if (state.validation?.ok && !rebased) return;
   const original = await source();
+  const sourceDigest = await digest(original);
+  // Saved work applies only to the scenario it was written for. Without a digest, a new base cannot be compared.
+  if (state.sourceDigest ? state.sourceDigest !== sourceDigest : rebased && state.attempts.length > 0) throw new Error("base_changed");
+  state.sourceDigest = sourceDigest;
+  // The target is identical on the new base: keep the responses and validate them again there.
+  if (rebased) state.validation = undefined;
+  state.task = task;
   for (let index = 0; index < 2; index++) {
     if (Date.now() >= deadline) throw new Error("time_limit");
     let response = state.attempts[index];
