@@ -394,6 +394,10 @@ describe("daily development runs (phase 7, 7-3)", () => {
 
   it("keeps the run's own day even if the ledger answers with a slot of another day", async () => {
     const { world, go } = setup();
+    // The new day already has usage of its own, which must not appear in this run.
+    setDay("2027-01-11");
+    await world.box("another").instance.run({ ...second, taskId: "another" }, [good]);
+    setDay("2027-01-10");
     const begin = world.ledger.beginDevelopment.bind(world.ledger);
     const other = vi.spyOn(world.ledger, "beginDevelopment").mockImplementation((lease, maximum) => {
       setDay("2027-01-11");
