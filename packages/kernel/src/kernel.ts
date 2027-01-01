@@ -49,7 +49,7 @@ import {
 } from "./rules.js";
 import { GM_INSTRUCTIONS, TOOL_BY_NAME } from "./tools.js";
 import { catalogOf, loreDefinitionErrors } from "./world.js";
-import { DiceStream, addDays, daysBetween, isWorldDay, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
+import { DiceStream, hash53, addDays, daysBetween, isWorldDay, nextDayBoundary, payloadHash, randomId, randomSeed, worldDay } from "./util.js";
 
 export interface KernelOptions {
   sql: Sql;
@@ -2490,7 +2490,7 @@ export class Kernel {
       event_ids: [ev],
       hook: s.hook,
       credits_remaining: creditsRemaining,
-      ...this.sceneView(c, s, st, episodeId, 0, "active"),
+      ...this.sceneView(c, s, st, episodeId, 0, "active", seed),
       narration_guidance: `導入を短く描写し（${s.hook.slice(0, 40)}…）、プレイヤーに最初の行動を尋ねる。${s.gmNotes ?? ""}`,
     };
   }
@@ -2502,9 +2502,12 @@ export class Kernel {
     return ep;
   }
 
-  private sceneView(c: CharacterSheet, s: CompiledScenario, st: EpisodeState, episodeId: string, turn: number, status: string) {
+  private sceneView(c: CharacterSheet, s: CompiledScenario, st: EpisodeState, episodeId: string, turn: number, status: string, seed: string) {
     const hostR = this.readHost(c, turn);
     const node = currentNode(s, st);
+    // Stable across turns and resumes, independent of the action dice stream.
+    const variants = node.descriptionVariants;
+    const choice = variants ? hash53(`scene:${seed}:${node.id}`) % (variants.length + 1) : 0;
     const location = this.world.locations.find((l) => l.id === node.location);
     return {
       episode_id: episodeId,
@@ -2516,7 +2519,7 @@ export class Kernel {
         node: node.id,
         name: node.name,
         location: location?.name ?? node.location,
-        description: node.description,
+        description: variants?.[choice - 1] ?? node.description,
         targets: visibleTargets(s, st, hostR).map((t) => ({ id: t.id, name: t.name, kind: t.kind, description: t.description })),
         exits: availableExits(s, st, hostR).map((x) => ({ to: x.to, label: x.label, open: x.open })),
         ...this.locationChanges(node.location, s, st),
@@ -2551,7 +2554,7 @@ export class Kernel {
     const s = this.scenarioFor(ep);
     const st = parseEpisodeState(ep.state);
     const c = this.loadCharacter(ep.character_id);
-    const view = this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status);
+    const view = this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status, ep.rng_seed);
     if (ep.status === "completed")
       return { ...view, conclusion: { outcome: ep.outcome, summary: ep.summary }, narration_guidance: "この冒険は終了している。結果を振り返り、次の冒険は get_adventures で確認する。" };
     return { ...view, narration_guidance: this.guidance(s, st, c, ep.turn) };
@@ -3354,7 +3357,7 @@ export class Kernel {
     const relDiff = diffItems(before.relations, after.relations);
     if (Object.keys(relDiff).length) changes.relations = relDiff;
 
-    const view = this.sceneView(c, s, st, ep.episode_id, turn, status);
+    const view = this.sceneView(c, s, st, ep.episode_id, turn, status, ep.rng_seed);
     return {
       status: "resolved",
       episode_id: ep.episode_id,
@@ -3667,7 +3670,7 @@ export class Kernel {
         .map((r) => (JSON.parse(r.payload) as Json).summary)
         .reverse();
       active = {
-        ...this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status),
+        ...this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status, ep.rng_seed),
         hook: s.hook,
         recap: recent,
         narration_guidance: `${ep.status === "paused" ? "中断していた冒険を再開する。" : ""}これまでのあらすじ（recap）を短く伝え、現在の場面を描写して次の行動を尋ねる。`,

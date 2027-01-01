@@ -164,6 +164,7 @@ export const NodeSchema = z
     name: ShortText,
     location: Id,
     description: Text,
+    descriptionVariants: z.array(Text).min(1).max(7).optional(),
     targets: z.array(TargetSchema).max(16).default([]),
     exits: z.array(ExitSchema).max(8).default([]),
     onEnter: z.array(EffectSchema).max(8).default([]),
