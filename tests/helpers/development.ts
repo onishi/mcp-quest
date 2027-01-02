@@ -51,6 +51,7 @@ type Command = "egress" | "source" | "validate";
 export class FakeContainer {
   running = false;
   starts = 0;
+  readonly signals: AbortSignal[] = [];
   readonly images = { workspace: "fixture" };
   readonly files = new Map<string, string>();
 
@@ -70,7 +71,8 @@ export class FakeContainer {
 
   async setInactivityTimeout() {}
 
-  async exec(args: string[]) {
+  async exec(args: string[], options?: { signal?: AbortSignal }) {
+    if (options?.signal) this.signals.push(options.signal);
     const command: Command = args.at(-1)!.endsWith("check-development-egress.mjs") ? "egress"
       : args.at(-1)!.endsWith("response.json") ? "validate" : "source";
     await this.hooks.before?.(command);
