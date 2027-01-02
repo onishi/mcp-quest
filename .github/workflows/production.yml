@@ -1,0 +1,70 @@
+name: 本番に反映（手動）
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "すること"
+        required: true
+        type: choice
+        default: 確認だけ
+        options:
+          - 確認だけ
+          - game を反映する
+          - game と evolution を反映する
+          - game を前の版に戻す
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+concurrency:
+  # 途中で止めると、game だけが新しくなることがある
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # 前の版に戻すときは、今の main の検査が通らなくても動かす
+      - name: 検査
+        if: inputs.mode != 'game を前の版に戻す'
+        run: |
+          npm run ci
+      - name: 本番の確認と反映
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          # スマホで貼り付けると、前後に改行や空白が入ることがある。取り除いた値もログで伏せる
+          for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+            value="$(printf '%s' "${!name}" | tr -d '[:space:]')"
+            if [ -z "$value" ]; then
+              echo "::error::本番用の secret に $name を登録してください。"
+              exit 1
+            fi
+            echo "::add-mask::$value"
+            export "$name=$value"
+          done
+          case "$MODE" in
+            "game を反映する") mode=game ;;
+            "game と evolution を反映する") mode=all ;;
+            "game を前の版に戻す") mode=rollback ;;
+            *) mode=check ;;
+          esac
+          npx --no-install tsx scripts/deploy-production.ts "$mode"
