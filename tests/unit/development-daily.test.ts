@@ -472,6 +472,33 @@ describe("daily development runs (phase 7, 7-3)", () => {
     expect(calls("2027-01-10")).toBe(1);
   });
 
+  it.each(["complete", "stopped"])("leaves no time limit behind once a %s run has ended", async (status) => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    setDay("2027-01-10");
+    const { world, go } = setup();
+    if (status === "stopped") world.hooks.exitCode = (command) => command === "validate" ? 1 : 0;
+    expect(await go([first])).toMatchObject({ run: { status } });
+    const { container } = world.box(first.taskId);
+    expect(container.signals).toHaveLength(3);
+    expect(vi.getTimerCount()).toBe(0);
+    // The container is gone: aborting its commands now would only raise "Network connection lost".
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(container.signals.every((signal) => !signal.aborted)).toBe(true);
+  });
+
+  it("aborts a command still running at the time limit and stops the container", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    setDay("2027-01-10");
+    const { world, go } = setup();
+    world.hooks.before = async (command) => {
+      if (command === "validate") await vi.advanceTimersByTimeAsync(600_000);
+    };
+    expect(await go([first])).toMatchObject({ run: { outcome: { reason: "time_limit", next: "resume", savedResponses: 1 } } });
+    const { container } = world.box(first.taskId);
+    expect(container.signals.at(-1)!.aborted).toBe(true);
+    expect(container.running).toBe(false);
+  });
+
   it("logs identifiers and counts, never responses or command output", async () => {
     const { world, go } = setup();
     world.bases.delete(baseA);

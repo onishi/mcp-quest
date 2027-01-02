@@ -99,12 +99,15 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
     // A daily run keeps its own world day, so another day's usage is never reported as its own.
     if (!dailyDay) await this.ctx.storage.put("day", slot.day);
     let signal: AbortSignal | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       if (dailyDay && slot.day !== dailyDay) throw new Error("time_limit");
       await this.ctx.storage.setAlarm(slot.deadline);
       const remaining = slot.deadline - Date.now();
       if (remaining <= 0) throw new Error("time_limit");
-      signal = AbortSignal.timeout(remaining);
+      const controller = new AbortController();
+      signal = controller.signal;
+      timer = setTimeout(() => controller.abort(new DOMException("time_limit", "TimeoutError")), remaining);
       // Losing the container is worth another day; a command that ran and failed is not.
       const contained = async <T>(work: () => T | Promise<T>): Promise<T> => {
         try {
@@ -172,6 +175,8 @@ export class DevelopmentSandbox extends DurableObject<SandboxEnv> {
         "response_too_large"].includes((error as Error).message) ? "trial_failed" : (error as Error).message);
       state.next = nextStep(state.reason);
     } finally {
+      // Aborting commands of a container that is already gone can surface as an uncaught "Network connection lost".
+      clearTimeout(timer);
       try {
         if (container.running) await container.destroy();
         await this.ctx.storage.deleteAlarm();
