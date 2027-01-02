@@ -28,6 +28,26 @@
 
 本番へのデプロイは人間の明示的な指示がある場合のみ（AGENTS.md）。
 
+### GitHub Actions から本番に反映する
+
+Mac がなくても、Actions の「本番に反映（手動）」から `main` を反映できる。人間の指示がそのつど要ることは変わらない。処理は `scripts/deploy-production.ts`。
+
+- **確認だけ**（既定）: `npm run ci` のあと、公開中の版を表示し、本番に smoke を実行する。デプロイしない（smoke は OAuth クライアントを1件登録する）
+- **game を反映する**: 新しい版をアップロードしてから公開し、smoke を実行する。失敗したら前の版を公開し直す
+- **game と evolution を反映する**: game の smoke が通ってから evolution を公開する。evolution は公開 HTTP がないので、翌朝の日次処理のログで確かめる
+- **game を前の版に戻す**: 直前に公開していた別の版を公開する。evolution を戻すときは Cloudflare のダッシュボードを使う
+
+日次処理の前後（03:45〜05:00 JST）は反映しない。World DO のデータは、どの操作でも戻らない。DB のマイグレーションは新しい版が動いたときに適用されるので、前の版のコードでも動く形で書く。
+
+Durable Object のクラスの追加（`migrations`）、`routes`、Cron、`observability` の変更は、この方法では反映できない。変えたときは手元で `npx wrangler deploy --env production` を実行する。
+
+準備として、リポジトリの Environment `production` で使えるブランチを `main` だけにし、次の Environment secrets を登録する。
+
+| 名前 | 内容 |
+|---|---|
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare のアカウント ID |
+| `CLOUDFLARE_API_TOKEN` | この反映だけに使う API トークン。権限は Worker `mcp-quest-game-production` と `mcp-quest-evolution-production` だけの Editor |
+
 ## 日次処理（evolution Worker、フェーズ3）
 
 `apps/evolution` は Cron（`0 19 * * *` = JST 04:00）で動く。game の `DailyGate`（service binding の入口。HTTP には出ない）を呼び、終わった世界日ごとにスナップショットと定型の世界報告（その日に確定した公開の正史の本文。素材がない日は「静かな一日だった。」）を World DO の `daily_runs` に記録する（3-1・3-2。LLM は使わない、Secret なし）。結果は運営コンソールの「日次処理」（`/console/daily`）で見られる。設計は `docs/phase3-design.md`。
