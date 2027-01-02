@@ -7,7 +7,7 @@
 
 | 要素 | 内容 |
 |---|---|
-| `nodes` | 場面。`location`（世界の場所 ID）、`targets`（npc / object / feature / enemy）、`exits`（`requires` 条件付き可）、`onEnter` |
+| `nodes` | 場面。`location`（世界の場所 ID）、`targets`（npc / object / feature / enemy）、`exits`（`requires` 条件付き可）、`onEnter`。任意の `descriptionVariants`（1〜7本）で、`description` を含む候補から冒険ごとに1本を表示する（[執筆ガイド](scenario-authoring.md#冒険ごとに道中の描写を変える)） |
 | `clues` | 手がかり。`fact` を指定するとキャラクターの既知情報になる |
 | `clocks` | 進行する危機。満ちると `onFull` を一度だけ実行 |
 | `enemies` | 戦闘で使う敵（世界の `monsters` を参照） |
