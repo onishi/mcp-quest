@@ -2421,6 +2421,15 @@ export class Kernel {
     };
   }
 
+  private introduction(s: CompiledScenario, st: EpisodeState) {
+    const visit = st.visit ?? 1;
+    const script = visit % 2 === 0 && s.evenVisit ? s.evenVisit : s;
+    const greeting = visit === 1 ? "" : visit === 2
+      ? "受付台に、前にも引き受けた依頼が載っている。"
+      : "受付に顔を出すなり、見慣れた依頼書が差し出された。「この道なら、もうお馴染みですね」";
+    return { hook: greeting + script.hook, gmNotes: script.gmNotes };
+  }
+
   private startAdventure(accountId: string, characterId: string, adventureId: string) {
     const c = this.ownedCharacter(accountId, characterId);
     const open = this.accountOpenEpisode(accountId);
@@ -2446,6 +2455,16 @@ export class Kernel {
 
     const episodeId = randomId("ep");
     const st = initialState(s);
+    // Count accepted jobs across revisions, including withdrawals. Persist the
+    // encounter at start so resuming never consults later history.
+    const previous = s.uniqueness === "repeatable"
+      ? one<{ n: number }>(this.sql,
+          "SELECT COUNT(*) AS n FROM episodes WHERE character_id = ? AND scenario_id = ?",
+          characterId, s.id)!.n
+      : 0;
+    if (previous) st.visit = previous + 1;
+    const { hook, gmNotes } = this.introduction(s, st);
+    if (st.visit && st.visit % 2 === 0 && s.evenVisit) st.flags.push("even_visit");
     const refs = [...new Set([...worldFactRefs(s), ...this.variantFacts])];
     if (refs.length) st.worldFacts = this.establishedAmong(refs);
     const seed = this.seedSource();
@@ -2488,10 +2507,10 @@ export class Kernel {
     return {
       status: "started",
       event_ids: [ev],
-      hook: s.hook,
+      hook,
       credits_remaining: creditsRemaining,
       ...this.sceneView(c, s, st, episodeId, 0, "active", seed),
-      narration_guidance: `導入を短く描写し（${s.hook.slice(0, 40)}…）、プレイヤーに最初の行動を尋ねる。${s.gmNotes ?? ""}`,
+      narration_guidance: `導入を短く描写し（${hook.slice(0, 40)}…）、プレイヤーに最初の行動を尋ねる。${gmNotes ?? ""}`,
     };
   }
 
@@ -3671,7 +3690,7 @@ export class Kernel {
         .reverse();
       active = {
         ...this.sceneView(c, s, st, ep.episode_id, ep.turn, ep.status, ep.rng_seed),
-        hook: s.hook,
+        hook: this.introduction(s, st).hook,
         recap: recent,
         narration_guidance: `${ep.status === "paused" ? "中断していた冒険を再開する。" : ""}これまでのあらすじ（recap）を短く伝え、現在の場面を描写して次の行動を尋ねる。`,
       };
