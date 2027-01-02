@@ -66,6 +66,10 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
 
   // Flags that are ever set (by any effect) — used for satisfiability checks.
   const setFlags = new Set<string>(RESERVED_FLAGS);
+  if (s.evenVisit) {
+    if (s.uniqueness !== "repeatable") err("evenVisit", "requires a repeatable scenario");
+    setFlags.add("even_visit");
+  }
   const revealedClues = new Set<string>();
   const givenItems = new Set<string>();
   const defeatable = new Set<string>();
@@ -293,6 +297,7 @@ export async function compileScenario(source: unknown, catalog: WorldCatalog): P
   // Secrets: public text must not mention secret fact ids.
   if (catalog.secretFacts) {
     for (const f of catalog.secretFacts) {
+      if (s.evenVisit?.hook.includes(f) || s.evenVisit?.gmNotes.includes(f)) err("evenVisit", "public text references a secret fact");
       if (s.hook.includes(f) || s.publicSummary.includes(f)) err("hook", `public text references secret fact ${f}`);
       s.hints.forEach((h, i) => h.text.includes(f) && err(`hints[${i}]`, `hint references secret fact ${f}`));
     }

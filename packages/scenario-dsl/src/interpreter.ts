@@ -12,6 +12,7 @@ export interface EnemyState {
 }
 
 export interface EpisodeState {
+  visit?: number;
   node: string;
   flags: string[];
   clues: string[];

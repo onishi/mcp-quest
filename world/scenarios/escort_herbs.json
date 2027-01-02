@@ -1,6 +1,6 @@
 {
   "id": "escort_herbs",
-  "version": 3,
+  "version": 4,
   "schemaVersion": 1,
   "title": "護衛依頼: 峠の薬草商",
   "kind": "mixed",
@@ -101,7 +101,7 @@
       "id": "obstacle",
       "name": "森の際",
       "location": "loc_spirit_forest",
-      "description": "道が森に最も近づくあたり。茂みの奥で、低い唸り声がいくつも重なった。黄色い目が、こちらを数えるように光っている。",
+      "description": "道が森に最も近づくあたり。茂みの向こうで枝が折れる音がした。ヨハンが荷車を止めた。",
       "onEnter": [
         {
           "op": "advance_clock",
@@ -136,6 +136,9 @@
                       "defeated": "wolf_b"
                     }
                   ]
+                },
+                {
+                  "flag": "even_visit"
                 }
               ]
             }
@@ -152,6 +155,24 @@
           "name": "森狼",
           "kind": "enemy",
           "description": "群れの後ろで唸る、片耳の欠けた狼。"
+        },
+        {
+          "id": "logger",
+          "name": "倒木と木こり",
+          "kind": "npc",
+          "description": "道を横切る大木の脇で、木こりが折れた斧の柄を握っている。「すまん、手を貸してくれ！」",
+          "visibleWhen": {
+            "all": [
+              {
+                "flag": "even_visit"
+              },
+              {
+                "not": {
+                  "flag": "way_clear"
+                }
+              }
+            ]
+          }
         }
       ],
       "exits": [
@@ -175,7 +196,7 @@
               }
             ]
           },
-          "lockedText": "狼の群れが道を塞いでいる。このまま荷車を進めるのは無理だ。"
+          "lockedText": "道が塞がっている。このまま荷車を進めるのは無理だ。"
         },
         {
           "to": "road",
@@ -206,7 +227,11 @@
     },
     {
       "id": "c_sign",
-      "text": "尾根を回る旧道は、狼の縄張りを避けて峠に出られる。少し遠回りになる。"
+      "text": "尾根を回る旧道なら、森の際を通らずに峠に出られる。少し遠回りになる。"
+    },
+    {
+      "id": "c_lever",
+      "text": "太い枝をてこにすれば倒木を動かせそうだ。"
     }
   ],
   "clocks": [
@@ -253,7 +278,12 @@
           "op": "reveal_clue",
           "id": "c_tip"
         }
-      ]
+      ],
+      "when": {
+        "not": {
+          "flag": "even_visit"
+        }
+      }
     },
     {
       "id": "t_client",
@@ -280,7 +310,7 @@
       "action": "investigate",
       "target": "sign",
       "once": true,
-      "text": "道標には二つの道が刻まれている。森の際を行く近道と、尾根を回る旧道。旧道の側に、狩人の印で『狼避け』と彫り足してある。",
+      "text": "道標には森の際を行く近道と、尾根を回る旧道が刻まれている。",
       "effects": [
         {
           "op": "reveal_clue",
@@ -293,16 +323,25 @@
       "action": "attempt",
       "target": "threat",
       "when": {
-        "not": {
-          "any": [
-            {
-              "flag": "way_clear"
-            },
-            {
-              "combat": true
+        "all": [
+          {
+            "not": {
+              "flag": "even_visit"
             }
-          ]
-        }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
       },
       "gmHint": "松明や大声で狼を脅す・保存食を投げて気を逸らす・ゆっくり後ずさって間合いを取る",
       "accepts": [
@@ -342,19 +381,28 @@
       "when": {
         "all": [
           {
-            "clue": "c_sign"
+            "not": {
+              "flag": "even_visit"
+            }
           },
           {
-            "not": {
-              "any": [
-                {
-                  "flag": "way_clear"
-                },
-                {
-                  "combat": true
+            "all": [
+              {
+                "clue": "c_sign"
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "flag": "way_clear"
+                    },
+                    {
+                      "combat": true
+                    }
+                  ]
                 }
-              ]
-            }
+              }
+            ]
           }
         ]
       },
@@ -402,16 +450,25 @@
       "label": "武器を構えて狼を追い払う",
       "once": true,
       "when": {
-        "not": {
-          "any": [
-            {
-              "flag": "way_clear"
-            },
-            {
-              "combat": true
+        "all": [
+          {
+            "not": {
+              "flag": "even_visit"
             }
-          ]
-        }
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
       },
       "text": "武器を抜いて一歩踏み出すと、茂みから二匹の森狼が飛び出してきた。",
       "effects": [
@@ -461,6 +518,170 @@
         {
           "op": "set_flag",
           "id": "arrived"
+        }
+      ]
+    },
+    {
+      "id": "t_marta_tree",
+      "action": "talk",
+      "target": "marta",
+      "nodes": [
+        "guild"
+      ],
+      "once": true,
+      "text": "「斧がなくても、太い枝と支えの石がありゃ大木だって動かせるよ」マルタは羽根ペンで文鎮を持ち上げてみせた。",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_lever"
+        }
+      ],
+      "when": {
+        "flag": "even_visit"
+      }
+    },
+    {
+      "id": "t_talk_down_tree",
+      "action": "attempt",
+      "target": "logger",
+      "when": {
+        "all": [
+          {
+            "flag": "even_visit"
+          },
+          {
+            "not": {
+              "any": [
+                {
+                  "flag": "way_clear"
+                },
+                {
+                  "combat": true
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "gmHint": "枝をてこにする・魔法で幹を浮かせる・声を張って力を合わせる",
+      "accepts": [
+        {
+          "skill": "intimidation",
+          "difficulty": 12
+        },
+        {
+          "skill": "insight",
+          "difficulty": 12
+        },
+        {
+          "skill": "arcana",
+          "difficulty": 12
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        }
+      ],
+      "successText": "掛け声に合わせて幹がごろりと転がった。木こりが笑って道を譲る。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "支えが滑り、幹が元の溝に落ちた。木こりが次の足場を探す。"
+    },
+    {
+      "id": "t_detour_tree",
+      "action": "attempt",
+      "target": "logger",
+      "when": {
+        "all": [
+          {
+            "flag": "even_visit"
+          },
+          {
+            "all": [
+              {
+                "clue": "c_sign"
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "flag": "way_clear"
+                    },
+                    {
+                      "combat": true
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "gmHint": "倒木を避けて旧道へ回る",
+      "accepts": [
+        {
+          "skill": "perception",
+          "difficulty": 10
+        },
+        {
+          "skill": "stealth",
+          "difficulty": 11
+        },
+        {
+          "skill": "athletics",
+          "difficulty": 11
+        }
+      ],
+      "onSuccess": [
+        {
+          "op": "set_flag",
+          "id": "way_clear"
+        },
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "successText": "木こりに別れを告げ、尾根を回って倒木の先に出た。",
+      "onFailure": [
+        {
+          "op": "advance_clock",
+          "id": "delay",
+          "amount": 1
+        }
+      ],
+      "failureText": "旧道は崩れかけていて、荷車の車輪が溝にはまった。押し出すのに手間取る。"
+    },
+    {
+      "id": "t_logger",
+      "action": "talk",
+      "target": "logger",
+      "once": true,
+      "when": {
+        "all": [
+          {
+            "flag": "even_visit"
+          },
+          {
+            "not": {
+              "flag": "way_clear"
+            }
+          }
+        ]
+      },
+      "text": "「幹の下にこの枝を差してくれ。俺が石をかませるから、合図で一緒に押そう」",
+      "effects": [
+        {
+          "op": "reveal_clue",
+          "id": "c_lever"
         }
       ]
     },
@@ -523,6 +744,9 @@
                 "defeated": "wolf_b"
               }
             ]
+          },
+          {
+            "flag": "even_visit"
           }
         ]
       }
@@ -641,5 +865,9 @@
   "impactLimits": {
     "maxXp": 25,
     "maxGold": 15
+  },
+  "evenVisit": {
+    "hook": "マルタがヨハンの荷車を指さした。「今日も峠の茶屋まで頼むよ。昨夜の嵐で木が倒れたらしい。日が傾く前に着けば満額だ」",
+    "gmNotes": "倒木で道が塞がっている。木こりと協力するか、旧道へ迂回できる。遅れが満ちると商隊に間に合わない。"
   }
 }

@@ -92,3 +92,9 @@
 2. 必要な場所・NPC・事実を地域のファイル（`world/initial/riefen.ts` など）に、アイテムを `world/initial/eldia.ts` に追加する。
 3. `world/index.ts` の `scenarioSources` に登録する。
 4. `npm run check:scenarios` と `npm test` を通す。可能ならダイスに頼らない解決経路のテストを `tests/unit/scenarios.test.ts` に追加する。
+
+### 繰り返し依頼の偶数回の受注
+
+`uniqueness: "repeatable"` では、同じキャラクターが同じシナリオ ID を受けた回数（撤退・旧版を含む）に応じて、開始時に再受注の導入を添える。
+任意の `evenVisit: { hook, gmNotes }` があれば、偶数回はこの導入と GM 向け補足に切り替え、開始時に `even_visit` フラグを立てる。
+対象の表示、会話、ヒント、解決行動も同じ条件で出し分ける。中断・再開では回数を数え直さない。

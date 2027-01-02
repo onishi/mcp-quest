@@ -266,6 +266,7 @@ export const ScenarioSourceSchema = z
     maxTurns: z.number().int().min(6).max(40),
     region: Id,
     hook: Text,
+    evenVisit: z.object({ hook: Text, gmNotes: Text }).strict().optional(),
     publicSummary: Text,
     gmNotes: Text.optional(),
     tags: z.array(Id).max(12).default([]),
